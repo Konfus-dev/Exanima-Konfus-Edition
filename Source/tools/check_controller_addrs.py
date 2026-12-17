@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""check_controller_addrs.py - check Good Controller's game addresses still hold
+"""check_controller_addrs.py - check Better Controls's game addresses still hold
 the code they were found at (Exanima 0.9.5.2 x64, EX-00602000-F12F27F3).
 
 Usage:  python3 -I check_controller_addrs.py <Exanima.exe>
 Prints "OK name" or "MISMATCH name" per entry; exits 1 on any mismatch.
 No dependencies (reads the PE section table itself). Findings and what each
-entry proves: docs/reference/exanima-controller-re.md; the RVAs: mods/GoodController/gameaddr.h.
+entry proves: docs/reference/exanima-controller-re.md; the RVAs: mods/BetterControls/gameaddr.h.
 """
 import struct
 import sys

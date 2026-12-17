@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "../mods/GoodController/snap.h"
+#include "../mods/BetterControls/snap.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __func__, __LINE__, #c); fails++; } } while (0)

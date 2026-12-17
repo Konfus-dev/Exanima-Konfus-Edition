@@ -106,12 +106,12 @@ fi
 
 # ---- install ----------------------------------------------------------------------
 for c in AnvilLoader AnvilWinmmBase.dll emtk mods/Cruor "Play Exanima with Cruor.vbs"; do move_aside "$c"; done
-# Good Controller replaces Hearth Controller (and the twin-stick trial)
-for c in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll TwinStickSpike.hearth.ini; do move_aside "HearthLoader/Mods/$c"; done
+# Better Controls replaces Hearth Controller, the twin-stick trial and Good Controller (its settings carry over)
+for c in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll TwinStickSpike.hearth.ini GoodController.dll GoodController.hearth.ini; do move_aside "HearthLoader/Mods/$c"; done
 HINI=$GAME_DIR/HearthLoader/HearthLoader.ini
 if [ -f "$HINI" ] && grep -q '^DisabledMods=' "$HINI"; then   # forget the replaced mods in the switched-off list
     awk 'BEGIN { RS = "\n" } /^DisabledMods=/ { cr = sub(/\r$/, ""); v = substr($0, 14); n = split(v, a, /[,; ]+/); out = "";
-         for (i = 1; i <= n; i++) if (a[i] != "" && a[i] != "HearthController" && a[i] != "TwinStickSpike") out = out (out == "" ? "" : ",") a[i];
+         for (i = 1; i <= n; i++) if (a[i] != "" && a[i] != "HearthController" && a[i] != "TwinStickSpike" && a[i] != "GoodController") out = out (out == "" ? "" : ",") a[i];
          $0 = "DisabledMods=" out (cr ? "\r" : "") } { print }' "$HINI" > "$HINI.tmp" && mv "$HINI.tmp" "$HINI"
 fi
 for c in winmm.dll HearthLoader/HearthCore.dll; do

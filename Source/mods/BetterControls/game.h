@@ -1,0 +1,37 @@
+/* Better Controls - reads and writes the game (Exanima 0.9.5.2 x64). Call on the game thread. */
+#ifndef GC_GAME_H
+#define GC_GAME_H
+#include <stdint.h>
+#include <windows.h>
+
+int  gc_game_init(uint8_t *exe);
+HWND gc_game_hwnd(void);
+int  gc_game_in_world(void);          /* a character is loaded and the 3D view has the keyboard */
+/* What's on screen: GC_WIN_MENU = a window that takes the keyboard or stops play (or no world);
+   GC_WIN_WORLD = inventory-like windows over a running world, *closeKey = the key action that closes
+   the front one (keys.h index; -1 = Esc); GC_WIN_NONE = just the world. */
+enum { GC_WIN_NONE, GC_WIN_MENU, GC_WIN_WORLD };
+int  gc_game_window(int *closeKey);
+int  gc_game_pointer_on_world(void);  /* the mouse pointer is over the 3D view, not a window */
+int  gc_game_key(int action);          /* the game's current key (virtual-key code) for a key action */
+void gc_game_set_key(int action, unsigned vk);
+int  gc_game_combat(void);            /* combat stance on */
+uint32_t gc_game_bind_scan(int idx);  /* the game's current binding (scan code, 0x100 = extended, 0x8000|vk = mouse) */
+void gc_game_write_pad(const float move[3], const float aim[3], int run, int sprint);
+void gc_game_or_bits(uint32_t keys, uint32_t mouse);
+float *gc_game_move_vec(void);
+float *gc_game_aim_vec(void);
+void gc_game_camera_snap(void);
+int  gc_game_cam_axes(float right[3], float up[3]);
+int  gc_game_controller_mode(void);  /* the game's "Controller mode enabled" option */
+int  gc_game_reticle(int *x, int *y);  /* where the game aims (client px); 0 if not available */
+int  gc_game_player_pos(float p[3]);
+int  gc_game_world_to_client(const float p[3], int *x, int *y);
+/* The pad aim vector (world xz, length 0..1) that makes the game's pointer land on world point obj. */
+int  gc_game_aim_for(const float obj[3], float aim[3]);
+void gc_game_cursor_hidden(int hide); /* hide: SetCursor(NULL); show: the game's current cursor */
+/* Ray pick at client px; returns the usable kind (0 = nothing usable; never yourself) and the hit point.
+   Kinds: 1 item, 3 lever etc., 4 container, 8 dead body, 0x10 character, 0x20 door. */
+int  gc_game_pick(float x, float y, float hit[3]);
+
+#endif

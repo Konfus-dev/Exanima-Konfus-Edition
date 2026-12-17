@@ -1,0 +1,596 @@
+/*
+ * Better Controls - the controller each frame.
+ *
+ * Two Hearth CALL hooks (see docs/reference/exanima-controller-re.md):
+ *  - frame hook (0x2699B -> swap wrapper): every drawn frame, on the window thread. Reads
+ *    the controller, chooses the mode, turns buttons into actions, drives menus (pointer,
+ *    clicks, wheel, Esc) and Hearth's F10 menu, and works out the world values.
+ *  - pad-poll hook (0xAA225 -> pad poller): only while the 3D view has the keyboard. Writes
+ *    the world values into the game's built-in pad path (move/aim/run/sprint + state bits).
+ *    Before calling the original it fills the pad globals with a sentinel; if the original
+ *    changed them, Steam Input is feeding the game and this mod steps back.
+ */
+#include <math.h>
+#include <string.h>
+#include <xinput.h>
+#include "input.h"
+#include "game.h"
+#include "gameaddr.h"
+#include "config.h"
+#include "pad.h"
+#include "sticks.h"
+#include "keys.h"
+
+GcConfig g_gcCfg = GC_CONFIG_DEFAULTS;
+void (*gc_input_draw)(void);
+void (*gc_input_poll)(void);
+
+static GcNotifyFn g_notify;
+static GcLogFn g_log;
+static DWORD (WINAPI *g_xget)(DWORD, XINPUT_STATE *);
+static HearthMenuOpenFn g_menuOpen;
+static HearthMenuNavFn g_menuNav;
+static HearthInputCapturedFn g_captured;
+static void (*g_nextFrame)(void);
+static void (*g_nextPoll)(void);
+static uint32_t g_settingsScan;
+
+static GcBindings g_bind, g_bindNext;
+static volatile LONG g_bindDirty;
+static GcPadState g_pad;
+static GcFrameView g_view;
+static int g_steam, g_paused, g_slot;
+static LARGE_INTEGER g_freq, g_last;
+
+/* world values for the next pad poll */
+static struct { int valid; float move[3], aim[3]; int run, sprint; uint32_t keys, mouse; } g_world;
+
+/* ---- outputs held down through SendInput ---- */
+enum { OUT_USE, OUT_COMBAT, OUT_SWITCH, OUT_INVENTORY, OUT_JOURNAL, OUT_PAUSE, OUT_HEARTH,
+       OUT_BACK, OUT_CLICK, OUT_RCLICK, OUT_TALK, OUT_N };
+static struct { int down; uint32_t sc; } g_out[OUT_N];
+static DWORD g_lastSend;
+#define SC_ESC 0x01u
+
+static void send_scan(uint32_t sc, int down)
+{
+    INPUT in; memset(&in, 0, sizeof in);
+    if (sc & 0x8000) {                                   /* a mouse button binding: 0x8000 | VK */
+        static const DWORD dn[] = { 0, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_RIGHTDOWN, 0, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XDOWN };
+        static const DWORD up[] = { 0, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTUP, 0, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_XUP, MOUSEEVENTF_XUP };
+        unsigned vk = sc & 0x3FFF;
+        if (vk >= 7 || !dn[vk]) return;
+        in.type = INPUT_MOUSE;
+        in.mi.dwFlags = down ? dn[vk] : up[vk];
+        if (vk >= 5) in.mi.mouseData = vk == 5 ? XBUTTON1 : XBUTTON2;
+    } else {
+        if (!(sc & 0xFF)) return;
+        in.type = INPUT_KEYBOARD;
+        in.ki.wScan = (WORD)(sc & 0xFF);
+        in.ki.dwFlags = KEYEVENTF_SCANCODE | ((sc & 0x100) ? KEYEVENTF_EXTENDEDKEY : 0) | (down ? 0 : KEYEVENTF_KEYUP);
+    }
+    SendInput(1, &in, sizeof in);
+    if (down) g_lastSend = GetTickCount();
+}
+
+static void set_out(int i, int want, uint32_t sc)
+{
+    if (want && !g_out[i].down && sc) { send_scan(sc, 1); g_out[i].down = 1; g_out[i].sc = sc; }
+    else if (!want && g_out[i].down) { send_scan(g_out[i].sc, 0); g_out[i].down = 0; }
+}
+
+static void release_all(void)
+{
+    for (int i = 0; i < OUT_N; i++) set_out(i, 0, 0);
+    g_world.valid = 0;
+}
+
+/* ---- controller ---- */
+static int read_pad(XINPUT_STATE *s)
+{
+    static DWORD lastScan;
+    if (g_xget(g_slot, s) == ERROR_SUCCESS) return 1;
+    DWORD now = GetTickCount();
+    if (now - lastScan < 1000) return 0;                 /* nothing plugged in: look again once a second */
+    lastScan = now;
+    for (int i = 0; i < 4; i++) if (g_xget(i, s) == ERROR_SUCCESS) { g_slot = i; return 1; }
+    return 0;
+}
+
+static uint32_t button_bits(const XINPUT_GAMEPAD *p)
+{
+    static const struct { WORD x; GcButton b; } m[] = {
+        { XINPUT_GAMEPAD_A, GC_BTN_A }, { XINPUT_GAMEPAD_B, GC_BTN_B }, { XINPUT_GAMEPAD_X, GC_BTN_X },
+        { XINPUT_GAMEPAD_Y, GC_BTN_Y }, { XINPUT_GAMEPAD_LEFT_SHOULDER, GC_BTN_LB },
+        { XINPUT_GAMEPAD_RIGHT_SHOULDER, GC_BTN_RB }, { XINPUT_GAMEPAD_LEFT_THUMB, GC_BTN_L3 },
+        { XINPUT_GAMEPAD_RIGHT_THUMB, GC_BTN_R3 }, { XINPUT_GAMEPAD_START, GC_BTN_START },
+        { XINPUT_GAMEPAD_BACK, GC_BTN_BACK }, { XINPUT_GAMEPAD_DPAD_UP, GC_BTN_DUP },
+        { XINPUT_GAMEPAD_DPAD_DOWN, GC_BTN_DDOWN }, { XINPUT_GAMEPAD_DPAD_LEFT, GC_BTN_DLEFT },
+        { XINPUT_GAMEPAD_DPAD_RIGHT, GC_BTN_DRIGHT } };
+    uint32_t b = 0;
+    for (unsigned i = 0; i < sizeof m / sizeof m[0]; i++) if (p->wButtons & m[i].x) b |= 1u << m[i].b;
+    if (p->bLeftTrigger > 60) b |= 1u << GC_BTN_LT;
+    if (p->bRightTrigger > 60) b |= 1u << GC_BTN_RT;
+    return b;
+}
+
+static float axis(SHORT v) { float f = v / 32767.0f; return f > 1 ? 1 : f < -1 ? -1 : f; }
+
+/* ---- Hearth's F10 menu: its own controller navigation ---- */
+static int nav_dir(uint32_t now, float lx, float ly)
+{
+    if ((now >> GC_BTN_DUP) & 1 || ly > 0.5f) return HEARTH_NAV_UP;
+    if ((now >> GC_BTN_DDOWN) & 1 || ly < -0.5f) return HEARTH_NAV_DOWN;
+    if ((now >> GC_BTN_DLEFT) & 1 || lx < -0.5f) return HEARTH_NAV_LEFT;
+    if ((now >> GC_BTN_DRIGHT) & 1 || lx > 0.5f) return HEARTH_NAV_RIGHT;
+    return -1;
+}
+
+static int g_navLast = -1;
+/* now = buttons not held over from before the menu opened; fresh = the menu just opened */
+static void hearth_nav(uint32_t now, uint32_t prev, float lx, float ly, float dt, int fresh)
+{
+    static float wait;
+    int dir = nav_dir(now, lx, ly);
+    if (fresh) g_navLast = nav_dir(now | prev, lx, ly);   /* the D-pad press that opened it doesn't move */
+    if (dir != g_navLast) { if (dir >= 0) g_menuNav(dir); wait = 0.35f; }
+    else if (dir >= 0 && (wait -= dt) <= 0) { g_menuNav(dir); wait = 0.12f; }
+    g_navLast = dir;
+    uint32_t edge = now & ~prev;
+    if (edge & (1u << GC_BTN_A)) g_menuNav(HEARTH_NAV_OK);
+    if (edge & (1u << GC_BTN_B)) g_menuNav(HEARTH_NAV_BACK);
+    if (edge & (1u << GC_BTN_LB)) g_menuNav(HEARTH_NAV_TAB_PREV);
+    if (edge & (1u << GC_BTN_RB)) g_menuNav(HEARTH_NAV_TAB_NEXT);
+    set_out(OUT_HEARTH, (now & ((1u << GC_BTN_START) | (1u << GC_BTN_BACK))) != 0, g_settingsScan);   /* Start/Back close it */
+}
+
+/* ---- who's driving: the controller, or the mouse and keyboard ---- */
+static POINT g_lastCur; static int g_haveCur; static float g_padIdle;
+
+static int keyboard_used(void)
+{
+    static uint8_t prev[256];
+    int used = 0, ours = GetTickCount() - g_lastSend < 150;   /* key presses we just sent ourselves */
+    for (int vk = 8; vk < 255; vk++) {
+        int down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+        if (down && !prev[vk] && !ours) used = 1;
+        prev[vk] = (uint8_t)down;
+    }
+    return used;
+}
+
+static void track_source(int padUsed, float dt)
+{
+    POINT p; GetCursorPos(&p);
+    int dx = g_haveCur ? p.x - g_lastCur.x : 0, dy = g_haveCur ? p.y - g_lastCur.y : 0;
+    g_lastCur = p; g_haveCur = 1;
+    g_padIdle = padUsed ? 0 : g_padIdle + dt;
+    int clicked = (!g_out[OUT_CLICK].down && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) ||
+                  (!g_out[OUT_RCLICK].down && (GetAsyncKeyState(VK_RBUTTON) & 0x8000));
+    int keys = keyboard_used();
+    if (g_padIdle < 0.3f && !clicked) dx = dy = 0;   /* the game and we move the pointer too */
+    g_view.source = gc_source_step(g_view.source, padUsed, dx, dy, clicked || keys);
+}
+
+static void move_pointer(float dx, float dy)
+{
+    static float fx, fy;
+    fx += dx; fy += dy;
+    int ix = (int)fx, iy = (int)fy;
+    if (!ix && !iy) return;
+    fx -= ix; fy -= iy;
+    HWND h = gc_game_hwnd();
+    RECT r; POINT p, tl = { 0, 0 };
+    if (!h || !GetClientRect(h, &r) || !GetCursorPos(&p)) return;
+    ClientToScreen(h, &tl);
+    p.x += ix; p.y += iy;
+    if (p.x < tl.x) p.x = tl.x;
+    if (p.y < tl.y) p.y = tl.y;
+    if (p.x > tl.x + r.right - 1) p.x = tl.x + r.right - 1;
+    if (p.y > tl.y + r.bottom - 1) p.y = tl.y + r.bottom - 1;
+    SetCursorPos(p.x, p.y);
+    g_lastCur = p;
+}
+
+/* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
+static WNDPROC g_prevProc;
+static volatile int g_hideCursor, g_hand;
+
+static LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
+{
+    if (msg == WM_SETCURSOR && LOWORD(l) == HTCLIENT && (g_hideCursor || g_hand)) {
+        SetCursor(g_hideCursor ? NULL : LoadCursorW(NULL, (LPCWSTR)IDC_HAND));
+        return TRUE;
+    }
+    return CallWindowProcW(g_prevProc, h, msg, w, l);
+}
+
+static void hide_cursor(int hide)
+{
+    static int handShown;
+    HWND h = gc_game_hwnd();
+    if (h && !g_prevProc) g_prevProc = (WNDPROC)SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)cursor_proc);
+    int hand = !hide && g_hand;
+    if (hide == g_hideCursor && hand == handShown) { if (hide) SetCursor(NULL); return; }
+    g_hideCursor = hide; handShown = hand;
+    if (hand) SetCursor(LoadCursorW(NULL, (LPCWSTR)IDC_HAND));
+    else gc_game_cursor_hidden(hide);
+}
+
+/* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */
+static void snap(HWND hwnd)
+{
+    float pos[3]; RECT rc;
+    if (!gc_game_player_pos(pos) || !GetClientRect(hwnd, &rc) || rc.bottom < 64) return;
+    float L = sqrtf(g_world.aim[0] * g_world.aim[0] + g_world.aim[2] * g_world.aim[2]);
+    float k = 50.0f + 250.0f * L;
+    float aimPt[3] = { pos[0] + g_world.aim[0] / (L > 1e-6f ? L : 1) * k, pos[1], pos[2] + g_world.aim[2] / (L > 1e-6f ? L : 1) * k };
+    float s = rc.bottom / 1080.0f, r[2] = { 45 * s, 90 * s };
+    GcObject o[17]; int n = 0;
+    for (int ring = -1; ring < 2 && n < 17; ring++)
+        for (int i = 0; i < (ring < 0 ? 1 : 8); i++) {
+            float a = 6.2831853f * i / 8, x = g_view.rx + (ring < 0 ? 0 : cosf(a) * r[ring]), y = g_view.ry + (ring < 0 ? 0 : sinf(a) * r[ring]);
+            float hit[3]; int kind = gc_game_pick(x, y, hit);
+            if (!kind) continue;
+            int dup = 0;
+            for (int j = 0; j < n && !dup; j++) dup = fabsf(o[j].pos[0] - hit[0]) + fabsf(o[j].pos[2] - hit[2]) < 5;
+            if (dup) continue;
+            memcpy(o[n].pos, hit, 12); o[n].kind = kind; n++;
+        }
+    int best = gc_snap_pick(o, n, aimPt, pos, g_gcCfg.snapRadius);
+    float aim[3];
+    if (best >= 0 && gc_game_aim_for(o[best].pos, aim)) { memcpy(g_world.aim, aim, 12); g_view.snapped = 1; }
+}
+
+/* ---- keyboard & mouse: this mode's keys go into the game's own key table ---- */
+static uint16_t g_keyBase[GC_NKEYACT], g_keyNow[GC_NKEYACT];
+static int g_keyInit;
+
+static void apply_keys(GcMode m)
+{
+    for (int i = 0; i < GC_NKEYACT; i++) {
+        if (!gc_keyact_id(i)) continue;
+        int cur = gc_game_key(i);
+        if (!g_keyInit || cur != g_keyNow[i]) g_keyBase[i] = (uint16_t)cur;   /* set by the game (its Controls screen) */
+        unsigned want = g_bind.key[m][i] ? g_bind.key[m][i] : g_keyBase[i];
+        if (want && want != (unsigned)cur) gc_game_set_key(i, want);
+        g_keyNow[i] = (uint16_t)(want ? want : (unsigned)cur);
+    }
+    g_keyInit = 1;
+}
+
+/* what to send for a key action: scan code (0x100 = extended) or 0x8000|vk for a mouse button */
+static uint32_t key_scan(int i)
+{
+    unsigned vk = g_keyInit ? g_keyNow[i] : (unsigned)gc_game_key(i);
+    if (!vk) return 0;
+    if (vk <= 6) return 0x8000 | vk;
+    UINT sc = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC_EX);
+    return (sc & 0xFF) | ((sc & 0xFF00) == 0xE000 ? 0x100u : 0);
+}
+
+/* ---- interact: logged, and a double-click on a living character also talks ---- */
+static struct { DWORD last; int lastKind; float wait; int check, kind, talkFrames; } g_ia;
+static const wchar_t *kind_name(int k)
+{
+    switch (k) {
+    case 0: return L"nothing"; case 1: return L"item"; case 3: return L"lever/part"; case 4: return L"container";
+    case 8: return L"body"; case 0x10: return L"character"; case 0x20: return L"door"; default: return L"other";
+    }
+}
+
+static void interact_press(int kind, const wchar_t *dev)
+{
+    DWORD now = GetTickCount();
+    int dbl = g_ia.last && now - g_ia.last <= GetDoubleClickTime() && kind == g_ia.lastKind;
+    if (g_log) g_log(L"[BetterControls] interact (%ls): %ls on %ls (kind 0x%x)", dev, dbl ? L"double" : L"press", kind_name(kind), kind);
+    if (dbl) { g_ia.check = 1; g_ia.wait = 0.35f; g_ia.kind = kind; }
+    g_ia.last = dbl ? 0 : now; g_ia.lastKind = kind;
+}
+
+static void interact_frame(float dt)
+{
+    if (g_ia.check && (g_ia.wait -= dt) <= 0) {
+        g_ia.check = 0;
+        int w = gc_game_window(NULL);
+        if (g_log) g_log(L"[BetterControls] interact: after the double on %ls, %ls", kind_name(g_ia.kind),
+                         w == GC_WIN_WORLD ? L"a window opened (inventory/loot)" : w == GC_WIN_MENU ? L"a menu or talk opened" : L"nothing opened");
+        if (g_ia.kind == 0x10 && w == GC_WIN_NONE) {
+            g_ia.talkFrames = 2;
+            if (g_log) g_log(L"[BetterControls] interact: pressing Talk");
+        }
+    }
+    set_out(OUT_TALK, g_ia.talkFrames > 0, key_scan(GC_BIND_TALK));
+    if (g_ia.talkFrames > 0) g_ia.talkFrames--;
+}
+
+/* ---- pointer placement and the hand ---- */
+static void place_pointer(int x, int y)
+{
+    HWND h = gc_game_hwnd();
+    POINT p = { x, y }, c;
+    if (!h || !ClientToScreen(h, &p) || !GetCursorPos(&c) || (c.x == p.x && c.y == p.y)) return;
+    SetCursorPos(p.x, p.y);
+    g_lastCur = p;
+}
+
+static int pointer_client(int *x, int *y)
+{
+    HWND h = gc_game_hwnd();
+    POINT p;
+    if (!h || !GetCursorPos(&p) || !ScreenToClient(h, &p)) return 0;
+    *x = p.x; *y = p.y;
+    return 1;
+}
+
+/* ---- the frame ---- */
+static const float g_zero[3];
+
+/* The controller lets go of the game: keys and buttons up, no movement or aim left in the
+   game's pad globals (they'd stay there behind a window that stops the pad poll). */
+static void stop_driving(uint32_t heldNow)
+{
+    release_all();
+    gc_pad_reset(&g_pad); g_pad.blocked = heldNow;
+    g_view.reticle = 0; g_view.snapped = 0; g_view.canUse = 0;
+    if (!g_steam) gc_game_write_pad(g_zero, g_zero, 0, 0);
+}
+
+static void log_change(GcMode mode, int hearth, int source, int window)
+{
+    static int last = -1, lines;
+    int now = (int)mode | hearth << 4 | source << 5 | window << 8;
+    if (now == last || lines >= 300) return;
+    last = now; lines++;
+    static const wchar_t *mn[] = { L"Explore", L"Combat", L"Menu", L"Inventory" };
+    static const wchar_t *wn[] = { L"none", L"menu", L"world" };
+    if (g_log) g_log(L"[BetterControls] %ls%ls, %ls driving, game window: %ls", mn[mode], hearth ? L" (Hearth menu)" : L"",
+                     source == GC_SRC_PAD ? L"controller" : L"mouse/keyboard", wn[window]);
+}
+
+/* the mouse & keyboard drive: the hand over usable things, interact logging and the talk assist */
+static void mouse_frame(GcMode mode)
+{
+    static int wasDown;
+    int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0, x, y, kind = 0;
+    if ((mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world() && pointer_client(&x, &y))
+        kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
+    g_hand = kind != 0;
+    if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");
+    wasDown = down;
+}
+
+static void tick(void)
+{
+    LARGE_INTEGER now; QueryPerformanceCounter(&now);
+    float dt = g_last.QuadPart ? (float)(now.QuadPart - g_last.QuadPart) / (float)g_freq.QuadPart : 0;
+    g_last = now;
+    if (dt < 0) dt = 0;
+    if (dt > 0.1f) dt = 0.1f;
+    if (InterlockedExchange(&g_bindDirty, 0)) g_bind = g_bindNext;
+
+    /* where the game is: the same modes for both devices */
+    int hearth = (g_menuOpen && g_menuOpen()) || (g_captured && g_captured());
+    int closeKey = -1;
+    int gwin = gc_game_window(&closeKey);
+    GcModeInputs gi = { 0, gwin == GC_WIN_MENU, gc_game_combat(), gwin == GC_WIN_WORLD, !gc_game_in_world() };
+    GcMode gameMode = gc_mode_choose(gi);
+    apply_keys(gameMode);
+    interact_frame(dt);
+    int win = hearth ? GC_WIN_MENU : gwin;
+    GcModeInputs mi = { hearth, win == GC_WIN_MENU, gi.combat, win == GC_WIN_WORLD, gi.outOfWorld };
+    GcMode mode = gc_mode_choose(mi);
+    g_view.mode = mode; g_view.hearthMenu = hearth;
+
+    XINPUT_STATE s;
+    HWND hwnd = gc_game_hwnd();
+    int have = !g_steam && read_pad(&s) && hwnd && GetForegroundWindow() == hwnd;
+    uint32_t raw = have ? button_bits(&s.Gamepad) : 0;
+    static GcChord chord;
+    static uint32_t prevBtn;
+    static int prevHearth;
+    int toggled;
+    uint32_t btn = gc_chord_filter(&chord, raw, dt, &toggled);   /* Back + Start: pause / resume the controller */
+    if (toggled) {
+        g_paused = !g_paused;
+        stop_driving(raw);
+        if (g_notify) g_notify(g_paused ? L"Better Controls: controller paused (Back + Start to resume)" : L"Better Controls: controller on", HEARTH_NOTE_INFO);
+    }
+
+    float lx = 0, ly = 0, rx = 0, ry = 0;
+    if (have) {
+        const XINPUT_GAMEPAD *p = &s.Gamepad;
+        lx = axis(p->sThumbLX); ly = axis(p->sThumbLY); rx = axis(p->sThumbRX); ry = axis(p->sThumbRY);
+        gc_radial(&lx, &ly, g_gcCfg.leftDead);
+        gc_radial(&rx, &ry, g_gcCfg.rightDead);
+    }
+    int was = g_view.source;
+    track_source(have && !g_paused && (raw || lx || ly || rx || ry), dt);
+    log_change(mode, hearth, g_view.source, win);
+
+    if (!have || g_paused || g_view.source != GC_SRC_PAD) {   /* the mouse & keyboard drive: the controller steps right back */
+        if (g_view.active || was == GC_SRC_PAD) stop_driving(raw);
+        g_view.active = 0;
+        if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode); else g_hand = 0;
+        prevBtn = btn; prevHearth = hearth;
+        return;
+    }
+    g_hand = 0;
+    g_view.active = 1;
+
+    GcActions a;
+    if (hearth != prevHearth) gc_pad_block_held(&g_pad);
+    gc_pad_step(&g_pad, &g_bind, mode, btn, &a);
+
+    if (hearth) {
+        for (int i = 0; i < OUT_N; i++) if (i != OUT_HEARTH) set_out(i, 0, 0);
+        g_world.valid = 0; g_view.reticle = 0; g_view.snapped = 0; g_view.canUse = 0;
+        if (!g_steam) gc_game_write_pad(g_zero, g_zero, 0, 0);
+        if (g_menuNav && !(g_captured && g_captured()))
+            hearth_nav(btn & ~g_pad.blocked, prevBtn & ~g_pad.blocked, lx, ly, dt, !prevHearth);
+        prevBtn = btn; prevHearth = hearth;
+        return;
+    }
+    prevBtn = btn; prevHearth = hearth;
+    set_out(OUT_HEARTH, a.pressed[GC_ACT_HEARTH_MENU] || (g_out[OUT_HEARTH].down && a.active[GC_ACT_HEARTH_MENU]), g_settingsScan);
+
+    if (mode == GC_MENU || mode == GC_INVENTORY) {
+        int inv = mode == GC_INVENTORY;
+        g_view.reticle = 0; g_view.snapped = 0; g_view.canUse = 0;
+        /* the pointer: either stick in menus, the right stick in Inventory (the left one walks) */
+        float px = inv ? rx : lx + rx, py = inv ? ry : ly + ry;
+        if (px > 1) px = 1;
+        if (px < -1) px = -1;
+        if (py > 1) py = 1;
+        if (py < -1) py = -1;
+        float dx, dy; static float wheel;
+        gc_pointer_step(px, py, dt, g_gcCfg.pointerSpeed, &dx, &dy);
+        move_pointer(dx, dy);
+        float sy = (a.active[GC_ACT_SCROLL_UP] ? 1.0f : 0) - (a.active[GC_ACT_SCROLL_DOWN] ? 1.0f : 0);
+        int n = gc_scroll_step(sy, dt, &wheel);
+        if (n && hwnd) {
+            POINT c; GetCursorPos(&c);
+            PostMessageW(hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(n * WHEEL_DELTA)), MAKELPARAM(c.x, c.y));
+        }
+        set_out(OUT_CLICK, a.active[GC_ACT_CLICK], 0x8000 | VK_LBUTTON);
+        set_out(OUT_RCLICK, a.active[GC_ACT_RIGHT_CLICK], 0x8000 | VK_RBUTTON);
+        set_out(OUT_BACK, a.active[GC_ACT_BACK], inv && closeKey >= 0 ? key_scan(closeKey) : SC_ESC);   /* inventory & co close with their own key */
+        set_out(OUT_USE, 0, 0); set_out(OUT_COMBAT, 0, 0); set_out(OUT_SWITCH, 0, 0);
+        set_out(OUT_INVENTORY, inv && a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
+        set_out(OUT_JOURNAL, inv && a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
+        set_out(OUT_PAUSE, inv && a.active[GC_ACT_PAUSE], SC_ESC);
+        if (inv && a.pressed[GC_ACT_CLICK] && gc_game_pointer_on_world()) {   /* clicking the world past the window */
+            int x, y; interact_press(pointer_client(&x, &y) ? gc_game_pick((float)x, (float)y, (float[3]){ 0 }) : 0, L"controller");
+        }
+        float R[3], U[3];
+        if (inv && gc_game_cam_axes(R, U)) {           /* the world keeps going: walk with the left stick */
+            gc_cam_relative(R, U, lx, ly, g_world.move);
+            g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
+            g_world.run = lx * lx + ly * ly > 0.8f;
+            g_world.sprint = a.active[GC_ACT_SPRINT];
+            g_world.mouse = 0;
+            g_world.keys = a.active[GC_ACT_CROUCH] ? 0x10u : 0;
+            g_world.valid = 1;
+        } else {
+            g_world.valid = 0;
+            if (!g_steam) gc_game_write_pad(g_zero, g_zero, 0, 0);
+        }
+        return;
+    }
+
+    /* Explore / Combat */
+    set_out(OUT_CLICK, 0, 0); set_out(OUT_RCLICK, 0, 0); set_out(OUT_BACK, 0, 0);
+    float R[3], U[3];
+    if (!gc_game_cam_axes(R, U)) { g_world.valid = 0; return; }
+    int orbit = a.active[GC_ACT_ORBIT];
+    gc_cam_relative(R, U, lx, ly, g_world.move);
+    if (orbit) {
+        g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
+        static float ox;
+        ox += rx * 900.0f * dt;
+        int ix = (int)ox; ox -= ix;
+        if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &in, sizeof in); }
+    } else gc_cam_relative(R, U, rx, ry, g_world.aim);
+    g_world.run = lx * lx + ly * ly > 0.8f;
+    g_world.sprint = a.active[GC_ACT_SPRINT];
+    g_world.mouse = (a.active[GC_ACT_ATTACK] ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
+    g_world.keys = (a.active[GC_ACT_ALT_ATTACK] ? 0x80u : 0) | (a.active[GC_ACT_CROUCH] ? 0x10u : 0) |
+                   (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
+    g_world.valid = 1;
+
+    /* the reticle: where the game aims; snap onto nearby usable things; gold when something usable is under it */
+    int x, y;
+    static int warned;
+    g_view.reticle = gc_game_reticle(&x, &y);
+    if (!g_view.reticle && !gc_game_controller_mode() && !warned) {
+        warned = 1;
+        if (g_notify) g_notify(L"Better Controls: turn on \"Controller mode\" in Exanima's options so the right stick can aim", HEARTH_NOTE_BAD);
+    }
+    g_view.snapped = 0;
+    if (g_view.reticle) {
+        g_view.rx = x; g_view.ry = y;
+        if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd);
+        g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
+        g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
+        place_pointer(x, y);                           /* interact clicks land on the reticle */
+    } else g_view.canUse = 0;
+
+    /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse) */
+    if (a.pressed[GC_ACT_USE]) interact_press(g_view.reticle ? g_view.useKind : 0, L"controller");
+    set_out(OUT_USE, a.active[GC_ACT_USE], 0x8000 | VK_LBUTTON);
+    set_out(OUT_COMBAT, a.active[GC_ACT_TOGGLE_COMBAT], key_scan(GC_BIND_TOGGLE_COMBAT));
+    set_out(OUT_SWITCH, a.active[GC_ACT_SWITCH_EQUIPPED], key_scan(GC_BIND_SWITCH_EQUIP));
+    set_out(OUT_INVENTORY, a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
+    set_out(OUT_JOURNAL, a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
+    set_out(OUT_PAUSE, a.active[GC_ACT_PAUSE], SC_ESC);
+    if (a.pressed[GC_ACT_CAMERA_SNAP]) gc_game_camera_snap();
+}
+
+static void my_frame(void)
+{
+    if (gc_input_poll) gc_input_poll();
+    tick();
+    /* the pointer hides only while the reticle stands in for it */
+    hide_cursor(g_view.active && !g_view.hearthMenu && (g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) &&
+                g_view.reticle && g_gcCfg.reticle);
+    if (gc_input_draw) gc_input_draw();
+    g_nextFrame();
+}
+
+static void my_poll(void)
+{
+    float *m = gc_game_move_vec(), *aim = gc_game_aim_vec();
+    float sm[3], sa[3];
+    memcpy(sm, m, sizeof sm); memcpy(sa, aim, sizeof sa);
+    if (!g_steam) gc_sentinel_fill(m, aim);
+    g_nextPoll();
+    if (g_steam) return;
+    if (gc_steam_wrote(m, aim)) {
+        gc_sentinel_restore(m, sm); gc_sentinel_restore(aim, sa);   /* never leave the sentinel in the game */
+        g_steam = 1;
+        release_all();
+        if (g_notify) g_notify(L"Steam Input is on for Exanima - switch it off in Steam to use Better Controls", HEARTH_NOTE_BAD);
+        return;
+    }
+    if (g_world.valid && g_view.active && !g_view.hearthMenu && g_view.mode != GC_MENU) {
+        gc_game_write_pad(g_world.move, g_world.aim, g_world.run, g_world.sprint);
+        gc_game_or_bits(g_world.keys, g_world.mouse);
+    } else gc_game_write_pad(g_zero, g_zero, 0, 0);
+}
+
+int gc_input_start(uint8_t *exe, HMODULE hc, const HearthCallHookApiV1 *calls,
+                   GcNotifyFn notify, GcLogFn log, unsigned settingsVk)
+{
+    g_notify = notify; g_log = log;
+    gc_game_init(exe);
+    QueryPerformanceFrequency(&g_freq);
+    g_menuOpen = (HearthMenuOpenFn)(void *)GetProcAddress(hc, "HearthMenuOpen");
+    g_menuNav = (HearthMenuNavFn)(void *)GetProcAddress(hc, "HearthMenuNav");
+    g_captured = (HearthInputCapturedFn)(void *)GetProcAddress(hc, "HearthInputCaptured");
+    g_settingsScan = MapVirtualKeyW(settingsVk ? settingsVk : VK_F10, MAPVK_VK_TO_VSC);
+
+    HMODULE xi = LoadLibraryW(L"xinput1_4.dll");
+    if (!xi) xi = LoadLibraryW(L"xinput1_3.dll");
+    if (!xi) xi = LoadLibraryW(L"xinput9_1_0.dll");
+    g_xget = xi ? (DWORD (WINAPI *)(DWORD, XINPUT_STATE *))(void *)GetProcAddress(xi, "XInputGetState") : NULL;
+    if (!g_xget) { if (log) log(L"[BetterControls] No XInput - off."); return -1; }
+
+    HearthHookResult r; memset(&r, 0, sizeof r); r.size = sizeof r;
+    int e = calls->Install(L"BetterControls", exe + GC_RVA_PADPOLL_SITE, exe + GC_RVA_PADPOLL_FN, (void *)my_poll, (void **)&g_nextPoll, &r);
+    if (e) { if (log) log(L"[BetterControls] Hearth refused the pad-poll hook (error %d) - off.", e); return -3; }
+    memset(&r, 0, sizeof r); r.size = sizeof r;
+    e = calls->Install(L"BetterControls", exe + GC_RVA_FRAME_SWAP_SITE, exe + GC_RVA_FRAME_SWAP_FN, (void *)my_frame, (void **)&g_nextFrame, &r);
+    if (e) { if (log) log(L"[BetterControls] Hearth refused the frame hook (error %d) - off.", e); return -4; }
+    return 0;
+}
+
+void gc_input_set_bindings(const GcBindings *b)
+{
+    g_bindNext = *b;
+    InterlockedExchange(&g_bindDirty, 1);
+}
+
+const GcFrameView *gc_input_view(void) { return &g_view; }
+const GcBindings *gc_input_bindings(void) { return &g_bind; }
+
+int gc_input_game_key(int i) { return i >= 0 && i < GC_NKEYACT ? (g_keyInit ? g_keyBase[i] : gc_game_key(i)) : 0; }

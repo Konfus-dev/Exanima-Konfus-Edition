@@ -1,6 +1,7 @@
+#include <string.h>
 #include <math.h>
 #include <stdio.h>
-#include "../mods/GoodController/sticks.h"
+#include "../mods/BetterControls/sticks.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __func__, __LINE__, #c); fails++; } } while (0)
@@ -52,6 +53,11 @@ static void test_sentinel(void)
 
 int main(void)
 {
+    { float m[3] = { 1, 2, 3 }, a2[3] = { 4, 5, 6 }, sm[3], sa[3];
+      memcpy(sm, m, 12); memcpy(sa, a2, 12);
+      gc_sentinel_fill(m, a2); m[0] = 0.5f;                 /* Steam wrote move x only */
+      gc_sentinel_restore(m, sm); gc_sentinel_restore(a2, sa);
+      CHECK(m[0] == 0.5f && m[1] == 2 && m[2] == 3 && a2[0] == 4 && a2[2] == 6); }
     test_radial(); test_cam_relative(); test_pointer(); test_scroll(); test_sentinel();
     printf("test_gc_sticks: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;

@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include "../mods/GoodController/bindings.h"
+#include "../mods/BetterControls/bindings.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __func__, __LINE__, #c); fails++; } } while (0)
@@ -17,22 +17,36 @@ static void expect(const GcBindings *b, GcMode m, GcButton k, GcAction a, GcStyl
 static void test_defaults_match_spec_table(void)
 {
     GcBindings b, want; gc_bindings_default(&b);
-    memset(&want, 0, sizeof want);   /* GC_ACT_NONE everywhere */
+    gc_bindings_default(&want); memset(want.b, 0, sizeof want.b);   /* GC_ACT_NONE everywhere */
 #define W(m, k, a, s) want.b[m][k].action = a, want.b[m][k].style = s
-    W(GC_EXPLORE, GC_BTN_A, GC_ACT_USE, GC_TAP);        W(GC_EXPLORE, GC_BTN_B, GC_ACT_CROUCH, GC_TAP);
-    W(GC_EXPLORE, GC_BTN_X, GC_ACT_SWITCH_EQUIPPED, GC_TAP); W(GC_EXPLORE, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
-    W(GC_EXPLORE, GC_BTN_LB, GC_ACT_ORBIT, GC_HOLD);    W(GC_EXPLORE, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);
-    W(GC_EXPLORE, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP); W(GC_EXPLORE, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
+    /* Explore: A or RT interact */
+    W(GC_EXPLORE, GC_BTN_A, GC_ACT_USE, GC_HOLD);       W(GC_EXPLORE, GC_BTN_RT, GC_ACT_USE, GC_HOLD);
+    W(GC_EXPLORE, GC_BTN_B, GC_ACT_CROUCH, GC_TAP);     W(GC_EXPLORE, GC_BTN_X, GC_ACT_SWITCH_EQUIPPED, GC_TAP);
+    W(GC_EXPLORE, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);  W(GC_EXPLORE, GC_BTN_LB, GC_ACT_ORBIT, GC_HOLD);
+    W(GC_EXPLORE, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);   W(GC_EXPLORE, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
     W(GC_EXPLORE, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE); W(GC_EXPLORE, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP);
     W(GC_EXPLORE, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);  W(GC_EXPLORE, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     W(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_TAP);         W(GC_COMBAT, GC_BTN_B, GC_ACT_ALT_ATTACK, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);     W(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP); W(GC_COMBAT, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP);
-    W(GC_MENU, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);        W(GC_MENU, GC_BTN_X, GC_ACT_RIGHT_CLICK, GC_HOLD);
+    /* Combat: only A interacts, RT attacks */
+    W(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);        W(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
+    W(GC_COMBAT, GC_BTN_B, GC_ACT_ALT_ATTACK, GC_HOLD); W(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);
+    W(GC_COMBAT, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);    W(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
+    W(GC_COMBAT, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP); W(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
+    W(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);   W(GC_COMBAT, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
+    W(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+    /* Menu: A or RT click, X or LT right click */
+    W(GC_MENU, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);        W(GC_MENU, GC_BTN_RT, GC_ACT_CLICK, GC_HOLD);
+    W(GC_MENU, GC_BTN_X, GC_ACT_RIGHT_CLICK, GC_HOLD);  W(GC_MENU, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
     W(GC_MENU, GC_BTN_B, GC_ACT_BACK, GC_TAP);          W(GC_MENU, GC_BTN_START, GC_ACT_BACK, GC_TAP);
-    W(GC_MENU, GC_BTN_BACK, GC_ACT_BACK, GC_TAP);       W(GC_MENU, GC_BTN_LB, GC_ACT_TAB_PREV, GC_TAP);
-    W(GC_MENU, GC_BTN_RB, GC_ACT_TAB_NEXT, GC_TAP);     W(GC_MENU, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+    W(GC_MENU, GC_BTN_BACK, GC_ACT_BACK, GC_TAP);       W(GC_MENU, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD);
+    W(GC_MENU, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD); W(GC_MENU, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+    /* Inventory: the same clicks, B closes, Y inventory */
+    W(GC_INVENTORY, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);   W(GC_INVENTORY, GC_BTN_RT, GC_ACT_CLICK, GC_HOLD);
+    W(GC_INVENTORY, GC_BTN_X, GC_ACT_RIGHT_CLICK, GC_HOLD); W(GC_INVENTORY, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
+    W(GC_INVENTORY, GC_BTN_B, GC_ACT_BACK, GC_TAP);     W(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
+    W(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP); W(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
+    W(GC_INVENTORY, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD); W(GC_INVENTORY, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD);
+    W(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE); W(GC_INVENTORY, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
 #undef W
     for (int m = 0; m < GC_NMODES; m++)
         for (int k = 0; k < GC_NBTN; k++) expect(&b, m, k, want.b[m][k].action, want.b[m][k].style);
@@ -61,6 +75,20 @@ static void test_menu_never_allows_game_actions(void)
         for (int k = 0; k < GC_NBTN; k++) CHECK(gc_action_allowed(m, b.b[m][k].action));
 }
 
+static void test_inventory_mode_rules(void)
+{
+    CHECK(gc_mode_id(GC_INVENTORY) && !strcmp(gc_mode_id(GC_INVENTORY), "Inventory"));
+    CHECK(gc_mode_from_id("Inventory") == GC_INVENTORY);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_CLICK) == 1);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_INVENTORY) == 1);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_SPRINT) == 1);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_ATTACK) == 0);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_TOGGLE_COMBAT) == 0);
+    CHECK(gc_action_allowed(GC_MENU, GC_ACT_SCROLL_UP) == 1);
+    CHECK(gc_action_allowed(GC_EXPLORE, GC_ACT_SCROLL_UP) == 0);
+    CHECK(gc_action_allowed(GC_MENU, GC_ACT_INVENTORY) == 0);
+}
+
 static void test_bar_labels_menu_mode(void)
 {
     GcBindings b; gc_bindings_default(&b);
@@ -71,7 +99,7 @@ static void test_bar_labels_menu_mode(void)
     CHECK(l[GC_BTN_Y] == NULL);
     CHECK(l[GC_BTN_DUP] == NULL);
     gc_bar_labels(&b, GC_EXPLORE, l);
-    CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Attack"));
+    CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Interact"));
 }
 
 static void test_set_rejects_disallowed(void)
@@ -93,6 +121,7 @@ int main(void)
     test_defaults_match_spec_table();
     test_ids_roundtrip();
     test_menu_never_allows_game_actions();
+    test_inventory_mode_rules();
     printf("test_gc_bindings: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;
 }

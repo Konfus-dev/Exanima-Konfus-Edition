@@ -66,17 +66,17 @@ try {
     if (Test-Path (Join-Path $g 'AnvilLoader')) { Bad 'AnvilLoader still there' } else { Ok }
     Check-Installed $g
 
-    # (m) Good Controller replaces Hearth Controller
+    # (m) Better Controls replaces Hearth Controller and Good Controller
     $script:case = 'm'; $script:root = Join-Path $T 'Steam M'; $g = New-Game $script:root
     $mods = Join-Path $g 'HearthLoader\Mods'; $gcc = Join-Path $g 'HearthLoader\Config\GoodController'
     New-Item -ItemType Directory -Force $mods, $gcc | Out-Null
-    $old = 'HearthController.dll', 'HearthController.hearth.ini', 'TwinStickSpike.dll', 'TwinStickSpike.hearth.ini'
+    $old = 'HearthController.dll', 'HearthController.hearth.ini', 'TwinStickSpike.dll', 'TwinStickSpike.hearth.ini', 'GoodController.dll', 'GoodController.hearth.ini'
     foreach ($f in $old) { Set-Content (Join-Path $mods $f) 'old' }
     $bind = Join-Path $gcc 'Bindings.ini'
     [IO.File]::WriteAllText($bind, "[GoodController]`r`nVersion=1`r`n[Explore]`r`nA=Crouch,tap`r`n")
     $bindHash = (Get-FileHash $bind).Hash
     $hini = Join-Path $g 'HearthLoader\HearthLoader.ini'
-    [IO.File]::WriteAllText($hini, "[Loader]`r`nModsFolder=HearthLoader\Mods`r`nDisabledMods=HearthController,Cruor`r`nLogsToKeep=10`r`n")
+    [IO.File]::WriteAllText($hini, "[Loader]`r`nModsFolder=HearthLoader\Mods`r`nDisabledMods=HearthController,GoodController,Cruor`r`nLogsToKeep=10`r`n")
     if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
     foreach ($f in $old) {
         $aside = Get-ChildItem -ErrorAction SilentlyContinue (Join-Path $g '_konfus-replaced') | Where-Object { Test-Path (Join-Path $_.FullName "HearthLoader\Mods\$f") }
@@ -84,7 +84,7 @@ try {
     }
     if ((Get-FileHash $bind).Hash -eq $bindHash) { Ok } else { Bad 'Bindings.ini changed' }
     if ([IO.File]::ReadAllText($hini) -match "DisabledMods=Cruor`r`n") { Ok } else { Bad "DisabledMods not cleaned: $([IO.File]::ReadAllText($hini))" }
-    if (Test-Path (Join-Path $mods 'GoodController.dll')) { Ok } else { Bad 'GoodController.dll not installed' }
+    if (Test-Path (Join-Path $mods 'BetterControls.dll')) { Ok } else { Bad 'BetterControls.dll not installed' }
 
     # (k) two runs in the same second keep both moved-aside files
     $script:case = 'k'; Set-Content (Join-Path $g 'winmm.dll') 'first'; Run @() | Out-Null; Set-Content (Join-Path $g 'winmm.dll') 'second'

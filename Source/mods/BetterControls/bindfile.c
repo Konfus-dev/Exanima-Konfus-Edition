@@ -1,0 +1,143 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "bindfile.h"
+#include "keys.h"
+
+static const char *const k_style[] = { "hold", "tap", "toggle" };
+const char *gc_style_id(GcStyle s) { return (unsigned)s < 3 ? k_style[s] : NULL; }
+int gc_style_from_id(const char *id)
+{
+    for (int i = 0; id && i < 3; i++) if (!strcmp(id, k_style[i])) return i;
+    return -1;
+}
+
+static char *trim(char *s)
+{
+    while (*s == ' ' || *s == '\t') s++;
+    char *e = s + strlen(s);
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r')) *--e = 0;
+    return s;
+}
+
+enum { SEC_NONE = -3, SEC_HEADER = -2, SEC_BAD = -1, SEC_KEYS = 100 };   /* 0..: a mode's buttons; SEC_KEYS+mode: its keys */
+
+static int parse_line(char *l, int *sec, GcBindings *out, int *version)
+{
+    l = trim(l);
+    if (!*l || *l == ';' || *l == '#') return 0;
+    if (*l == '[') {
+        char *e = strchr(l, ']');
+        if (!e) { *sec = SEC_BAD; return 1; }
+        *e = 0;
+        if (!strcmp(l + 1, "BetterControls") || !strcmp(l + 1, "GoodController")) { *sec = SEC_HEADER; return 0; }
+        int m = !strncmp(l + 1, "Keys.", 5) ? gc_mode_from_id(l + 6) : gc_mode_from_id(l + 1);
+        if (m < 0) { *sec = SEC_BAD; return 1; }
+        *sec = !strncmp(l + 1, "Keys.", 5) ? SEC_KEYS + m : m;
+        return 0;
+    }
+    char *eq = strchr(l, '=');
+    if (!eq) return 1;
+    *eq = 0;
+    char *key = trim(l), *val = trim(eq + 1);
+    if (*sec == SEC_HEADER) {
+        if (!strcmp(key, "Version")) { *version = atoi(val); return 0; }
+        return 0;   /* unknown header keys: from a later version, ignore */
+    }
+    if (*sec < 0) return 1;
+    if (*sec >= SEC_KEYS) {
+        int a = gc_keyact_from_id(key), vk = !strcmp(val, "Game") ? 0 : gc_key_from_name(val);
+        if (a < 0 || vk < 0) return 1;
+        out->key[*sec - SEC_KEYS][a] = (uint16_t)vk;
+        return 0;
+    }
+    int btn = gc_button_from_id(key);
+    if (btn < 0) return 1;
+    char *comma = strchr(val, ',');
+    const char *style = "hold";
+    if (comma) { *comma = 0; style = trim(comma + 1); }
+    val = trim(val);
+    int act = (!*val || !strcmp(val, "None")) ? GC_ACT_NONE : gc_action_from_id(val);
+    if (*version < 2 && (!strcmp(val, "TabPrev") || !strcmp(val, "TabNext"))) act = GC_ACT_NONE;   /* 1.0.0's dead tab actions */
+    int st = gc_style_from_id(style);
+    if (act < 0 || st < 0 || !gc_action_allowed((GcMode)*sec, (GcAction)act)) return 1;
+    out->b[*sec][btn].action = (GcAction)act;
+    out->b[*sec][btn].style = act == GC_ACT_NONE ? GC_HOLD : (GcStyle)st;
+    return 0;
+}
+
+/* Good Controller 1.0.0's defaults (file version 1), for upgrading: a button still on it moves to today's default. */
+#define V(a, s) { GC_ACT_##a, GC_##s }
+#define N { GC_ACT_NONE, GC_HOLD }
+static const GcBinding k_v1[3][GC_NBTN] = {
+    /* A, B, X, Y, LB, RB, LT, RT, L3, R3, Start, Back, DUp, DDown, DLeft, DRight */
+    { V(USE, TAP), V(CROUCH, TAP), V(SWITCH_EQUIPPED, TAP), V(INVENTORY, TAP), V(ORBIT, HOLD), V(SPRINT, HOLD),
+      V(TOGGLE_COMBAT, TAP), V(ATTACK, HOLD), V(SPRINT, TOGGLE), V(CAMERA_SNAP, TAP), V(PAUSE, TAP), V(JOURNAL, TAP),
+      N, V(HEARTH_MENU, HOLD), N, N },
+    { V(USE, TAP), V(ALT_ATTACK, HOLD), N, N, V(BLOCK, HOLD), N, V(TOGGLE_COMBAT, TAP), V(ATTACK, HOLD), N,
+      V(CAMERA_SNAP, TAP), N, N, N, N, N, N },
+    { V(CLICK, HOLD), V(BACK, TAP), V(RIGHT_CLICK, HOLD), N, V(NONE, TAP), V(NONE, TAP), N, N, N, N, V(BACK, TAP),
+      V(BACK, TAP), N, V(HEARTH_MENU, HOLD), N, N } };
+#undef V
+#undef N
+
+int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgraded)
+{
+    gc_bindings_default(out);
+    if (newer) *newer = 0;
+    if (upgraded) *upgraded = 0;
+    if (!text) return 0;
+    if (!strncmp(text, "\xEF\xBB\xBF", 3)) text += 3;   /* UTF-8 mark from a text editor */
+    int bad = 0, sec = SEC_NONE, version = GC_BINDFILE_VERSION;   /* no Version line: hand-written, take it as is */
+    char line[512];
+    while (*text) {
+        size_t n = strcspn(text, "\n");
+        size_t c = n < sizeof line - 1 ? n : sizeof line - 1;
+        memcpy(line, text, c); line[c] = 0;
+        bad += n >= sizeof line ? 1 : parse_line(line, &sec, out, &version);
+        text += n; if (*text == '\n') text++;
+    }
+    if (newer && version > GC_BINDFILE_VERSION) *newer = 1;
+    if (version < 2) {
+        GcBindings d; gc_bindings_default(&d);
+        for (int m = 0; m < GC_NMODES; m++)
+            for (int k = 0; k < GC_NBTN; k++)
+                if (m >= 3 || (out->b[m][k].action == k_v1[m][k].action &&
+                               (out->b[m][k].action == GC_ACT_NONE || out->b[m][k].style == k_v1[m][k].style)))
+                    out->b[m][k] = d.b[m][k];
+        if (upgraded) *upgraded = 1;
+    }
+    return bad;
+}
+
+int gc_bindfile_write(const GcBindings *in, char *buf, int cap)
+{
+    int n = snprintf(buf, cap, "[BetterControls]\r\nVersion=%d\r\n", GC_BINDFILE_VERSION);
+    if (n < 0 || n >= cap) return -1;
+    for (int m = 0; m < GC_NMODES; m++) {
+        int k = snprintf(buf + n, cap - n, "[%s]\r\n", gc_mode_id(m));
+        if (k < 0 || k >= cap - n) return -1;
+        n += k;
+        for (int b = 0; b < GC_NBTN; b++) {
+            const GcBinding *x = &in->b[m][b];
+            k = x->action == GC_ACT_NONE
+                ? snprintf(buf + n, cap - n, "%s=None\r\n", gc_button_id(b))
+                : snprintf(buf + n, cap - n, "%s=%s,%s\r\n", gc_button_id(b), gc_action_id(x->action), gc_style_id(x->style));
+            if (k < 0 || k >= cap - n) return -1;
+            n += k;
+        }
+    }
+    for (int m = 0; m < GC_NMODES; m++) {
+        int k = snprintf(buf + n, cap - n, "[Keys.%s]\r\n", gc_mode_id(m));
+        if (k < 0 || k >= cap - n) return -1;
+        n += k;
+        for (int a = 0; a < GC_NKEYACT; a++) {
+            char name[16];
+            if (!in->key[m][a] || !gc_key_name(in->key[m][a], name, sizeof name)) continue;
+            k = snprintf(buf + n, cap - n, "%s=%s\r\n", gc_keyact_id(a), name);
+            if (k < 0 || k >= cap - n) return -1;
+            n += k;
+        }
+    }
+    return n;
+}

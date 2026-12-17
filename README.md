@@ -11,7 +11,7 @@ For Exanima **0.9.5.2 (64-bit, Steam)**.
 | Mod | What it does |
 |---|---|
 | Hearth Loader 0.9.32 | The mod loader and the F10 menu |
-| Good Controller 1.0.0 | Play with an Xbox-style controller: twin-stick movement and aim, menus, reticle (F10 -> Good Controller) |
+| Better Controls 1.0.0 | Simple controls for controller and mouse & keyboard: four modes, one interact button, rebinding (F10 -> Better Controls) |
 | Darrinette | Derrin is a woman (Darrinette), on your existing save. Your save file is never changed. |
 | Cruor (liquid blood) | Physics blood that sprays, drips and stains. Settings in F10 -> Cruor |
 
@@ -41,7 +41,7 @@ the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
 
 - **F10** - Hearth menu (mods on/off, settings, key bindings).
 - **Cruor:** F5 blood on/off, F6 clear blood, numpad to tune; "Test blood stream" is a switch in F10 -> Cruor.
-- **Controller:** see `HearthLoader/Documentation/GoodController-README.txt` (D-pad down opens F10). Switch Steam Input off for Exanima.
+- **Controls:** see `HearthLoader/Documentation/BetterControls-README.txt` (D-pad down opens F10). Switch Steam Input off for Exanima.
 
 ## For developers
 

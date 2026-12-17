@@ -1,8 +1,8 @@
-# Exanima 0.9.5.2 x64 - controller research (Good Controller, Task 1)
+# Exanima 0.9.5.2 x64 - controller research (Better Controls, Task 1)
 
 Static analysis of `Exanima.exe` (Hearth id `EX-00602000-F12F27F3`), no game runs.
 All numbers are RVAs from the exe base. The defines are in
-`mods/GoodController/gameaddr.h`; `tools/check_controller_addrs.py <Exanima.exe>`
+`mods/BetterControls/gameaddr.h`; `tools/check_controller_addrs.py <Exanima.exe>`
 checks every code site named here still holds the bytes it was found at.
 
 Confidence: **high** = read straight from the code, no doubt about meaning;
@@ -36,7 +36,7 @@ either hook point; nothing needs its own thread.
    site through Hearth (`mods/Cruor/hookmap.h`), so Hearth stacks a second hook here.
    High.
 
-   **Ruling:** Good Controller uses both: the pad-poll hook for world input (Explore/
+   **Ruling:** Better Controls uses both: the pad-poll hook for world input (Explore/
    Combat), and the frame hook as the every-frame tick for Menu mode (pointer steering,
    clicks, scroll, mode choice) and for drawing the reticle and the controls bar.
 
@@ -51,7 +51,7 @@ second by `overlay_poll`); a mod must **not** write that pointer (Hearth would t
 back and call the mod's function as its "original" - infinite recursion).
 
 **Ruling:** CALL hook (`HearthGetCallHookApi(1)->Install`) on `0x2699B`, expected
-target `0x21E60` (bytes `e8 c0 b4 ff ff`), owner `L"GoodController"`. In the hook:
+target `0x21E60` (bytes `e8 c0 b4 ff ff`), owner `L"BetterControls"`. In the hook:
 save GL state, draw (OpenGL 3.2 core: the same calls Hearth uses in
 `render_frame`), restore, then call `*next`. Window size: `GetClientRect` of HWND
 `[0x499570]`. The mod draws before Hearth's swap hook, so Hearth's menu and messages
