@@ -45,9 +45,9 @@ the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
 
 ## For developers
 
-    Custom/                  the built install tree (committed; what the installers copy)
+    GameFiles/               built files that go into the Exanima folder (committed; the installers copy these)
     install.sh / install.bat the installers (install.ps1 does the Windows work)
-    Source/build.sh          rebuilds Custom/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
+    Source/build.sh          rebuilds GameFiles/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
     Source/sdk/              hearth_sdk.h from Hearth Loader (MIT) - the mod interface
     Source/mods/<Mod>/       one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
     Source/third_party/      bundled Hearth Loader, Hearth Controller, Cruor (unchanged)

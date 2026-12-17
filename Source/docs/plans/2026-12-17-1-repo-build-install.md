@@ -4,7 +4,7 @@
 
 **Goal:** Turn `~/Source/Mods/Exanima/Custom` into the shareable git repo "Konfus's Exanima" that friends clone (or download as a zip) and install with one script on Windows or Linux.
 
-**Architecture:** The repo holds sources (`mods/`), bundled third-party files (`third_party/`), and a ready-to-copy game layout (`Custom/`) that `build.sh` assembles and that is committed, so friends need no compiler. `install.sh` (Linux) and `install.bat` + `install.ps1` (Windows) find Exanima through Steam, back up saves, move aside conflicting loaders, and copy `Custom/` in.
+**Architecture:** The repo holds sources (`mods/`), bundled third-party files (`third_party/`), and a ready-to-copy game layout (`GameFiles/`) that `build.sh` assembles and that is committed, so friends need no compiler. `install.sh` (Linux) and `install.bat` + `install.ps1` (Windows) find Exanima through Steam, back up saves, move aside conflicting loaders, and copy `GameFiles/` in.
 
 **Tech Stack:** bash, PowerShell 5.1+ (Windows built-in; `pwsh` at /snap/bin/pwsh for tests here), MinGW-w64 cross gcc.
 
@@ -41,12 +41,12 @@
 - Test: `tests/test_build.sh`
 
 **Interfaces:**
-- Produces: `./build.sh` -> for each `mods/<Mod>/` with a `mod.mk.sh` (sourced; defines `MOD_SOURCES` and `MOD_LIBS`), compiles `Custom/HearthLoader/Mods/<Mod>.dll`, copies `<Mod>.hearth.ini` beside it and `README.txt` to `Custom/HearthLoader/Documentation/<Mod>-README.txt`; then copies `third_party/` into `Custom/` in install layout (Cruor's `cruor.dll` -> `Custom/HearthLoader/Mods/Cruor/cruor.dll`).
-- Produces: `Custom/` - the exact tree copied into the Exanima folder (committed).
+- Produces: `./build.sh` -> for each `mods/<Mod>/` with a `mod.mk.sh` (sourced; defines `MOD_SOURCES` and `MOD_LIBS`), compiles `GameFiles/HearthLoader/Mods/<Mod>.dll`, copies `<Mod>.hearth.ini` beside it and `README.txt` to `GameFiles/HearthLoader/Documentation/<Mod>-README.txt`; then copies `third_party/` into `GameFiles/` in install layout (Cruor's `cruor.dll` -> `GameFiles/HearthLoader/Mods/Cruor/cruor.dll`).
+- Produces: `GameFiles/` - the exact tree copied into the Exanima folder (committed).
 - `CC` defaults to `x86_64-w64-mingw32-gcc`; flags `-O2 -Wall -Wextra -shared -static-libgcc -s -Isdk`.
 
 - [ ] **Step 1: Install the compiler** - run `sudo apt install -y mingw-w64` in the user's terminal (they type the password). Expect `x86_64-w64-mingw32-gcc --version` to print a version.
-- [ ] **Step 2: Write `tests/test_build.sh`** - runs `./build.sh` and asserts `game/winmm.dll`, `Custom/HearthLoader/HearthCore.dll`, `Custom/HearthLoader/Mods/HearthController.dll`, `Custom/HearthLoader/Mods/Cruor/cruor.dll` exist and are byte-identical (`cmp`) to their `third_party/` source; exits non-zero on the first miss.
+- [ ] **Step 2: Write `tests/test_build.sh`** - runs `./build.sh` and asserts `game/winmm.dll`, `GameFiles/HearthLoader/HearthCore.dll`, `GameFiles/HearthLoader/Mods/HearthController.dll`, `GameFiles/HearthLoader/Mods/Cruor/cruor.dll` exist and are byte-identical (`cmp`) to their `third_party/` source; exits non-zero on the first miss.
 - [ ] **Step 3: Run it** - `bash tests/test_build.sh`; expect FAIL (`build.sh` missing).
 - [ ] **Step 4: Fill `third_party/`; write `build.sh`, `CREDITS.md`, `LICENSE`, `.gitignore`, README.**
 - [ ] **Step 5: Run it** - expect PASS.
@@ -59,7 +59,7 @@
 - Test: `tests/test_install_linux.sh` (fake `$HOME` in a temp dir)
 
 **Interfaces:**
-- Consumes: `Custom/` from Task 1.
+- Consumes: `GameFiles/` from Task 1.
 - Produces: `./install.sh [--game-dir DIR] [--uninstall] [--set-launch-option] [--yes]`. Exit 0 on success; non-zero with a one-line reason otherwise.
 - Steam roots searched in order: `$STEAM_DIR` (if set), `~/.local/share/Steam`, `~/.steam/steam`, `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`. Libraries = each root plus the `"path"` values in its `steamapps/libraryfolders.vdf`. Game dir = `<lib>/steamapps/common/Exanima` containing `Exanima.exe`.
 - Save folder = `<lib>/steamapps/compatdata/362490/pfx/drive_c/users/steamuser/AppData/Roaming/Exanima`; backup to `~/Exanima-save-backups/<stamp>/`.
@@ -67,7 +67,7 @@
 - `--set-launch-option`: only when no `steam` process runs; for every `userdata/*/config/localconfig.vdf` containing app `362490`, set its `LaunchOptions` to `WINEDLLOVERRIDES=winmm=n,b %command%` (adding the key if absent), after copying the file to `localconfig.vdf.bak-konfus`. Without the flag: print the launch option and how to set it in Steam.
 - `--uninstall`: moves `winmm.dll` and `HearthLoader/` (except `Config/`) into `_konfus-replaced/<stamp>/`.
 
-- [ ] **Step 1: Write `tests/test_install_linux.sh`** with cases: (a) default root, game found, files copied, `cmp` equal to `Custom/`; (b) game only in a second library under a path with spaces; (c) Flatpak root; (d) pre-existing `AnvilLoader/` and a foreign `winmm.dll` end up under `_konfus-replaced/*/`; (e) save folder copied to the backup dir; (f) second run succeeds; (g) `--set-launch-option` on sample `localconfig.vdf` files with and without a `LaunchOptions` line; (h) `--uninstall` keeps `HearthLoader/Config/x.ini`; (i) refuses when a fake `pgrep` on `PATH` reports `Exanima.exe` running.
+- [ ] **Step 1: Write `tests/test_install_linux.sh`** with cases: (a) default root, game found, files copied, `cmp` equal to `GameFiles/`; (b) game only in a second library under a path with spaces; (c) Flatpak root; (d) pre-existing `AnvilLoader/` and a foreign `winmm.dll` end up under `_konfus-replaced/*/`; (e) save folder copied to the backup dir; (f) second run succeeds; (g) `--set-launch-option` on sample `localconfig.vdf` files with and without a `LaunchOptions` line; (h) `--uninstall` keeps `HearthLoader/Config/x.ini`; (i) refuses when a fake `pgrep` on `PATH` reports `Exanima.exe` running.
 - [ ] **Step 2: Run** - expect FAIL (no `install.sh`).
 - [ ] **Step 3: Write `install.sh`.**
 - [ ] **Step 4: Run** - expect all cases PASS.
