@@ -1,0 +1,20 @@
+#!/bin/bash
+# Builds and runs the host (Linux) unit tests for the mods' pure C parts.
+set -u
+cd "$(dirname "$0")"
+mkdir -p out
+rc=0
+t() {   # name, sources...
+    local name=$1; shift
+    if gcc -std=c11 -Wall -Wextra -Werror -g -DFIXTURE="\"$PWD/fixtures/derrin_save_record.bin\"" -o "out/$name" "$@"; then
+        "./out/$name" || rc=1
+    else
+        echo "FAIL: $name did not compile"; rc=1
+    fi
+}
+t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
+[ -f test_emf.c ] && t test_emf test_emf.c ../mods/Cruor/emf/emf.c
+[ -f test_keys.c ] && t test_keys test_keys.c ../mods/Cruor/keys.c
+[ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/Cruor/settings_file.c
+[ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
+exit $rc
