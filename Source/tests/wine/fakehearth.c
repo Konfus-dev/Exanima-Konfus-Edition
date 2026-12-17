@@ -9,6 +9,7 @@ static int WINAPI dummy(void) { return 0; }
 static int InstallPointer(const wchar_t *owner, const HearthPtrHookRequest *rq, HearthHookResult *rs)
 {
     (void)owner;
+    if ((uintptr_t)rq->slot & 7) return -1;                 /* like Hearth: HK_ERR_ARGS for a misaligned slot */
     if (*rq->slot != rq->expected) return HEARTH_HOOK_ERR_MISMATCH;
     DWORD old; VirtualProtect(rq->slot, 8, PAGE_READWRITE, &old);
     if (rq->next) *rq->next = *rq->slot;
@@ -25,14 +26,33 @@ static HearthHooksApiV1 g_hooks = { sizeof g_hooks, 1, InstallPointer, Remove, R
 static void Notify(const wchar_t *t, int k) { printf("fakehearth: notify(%d) %ls\n", k, t); }
 static HearthNotifyApiV1 g_notify = { sizeof g_notify, 1, Notify };
 
+/* like Hearth: the CALL goes to a jump near the game code, which goes to the replacement */
+static uint8_t *near_page(uint8_t *site)
+{
+    SYSTEM_INFO si; GetSystemInfo(&si);
+    uintptr_t g = si.dwAllocationGranularity, a = ((uintptr_t)site & ~(g - 1)) - g;
+    for (int i = 0; i < 4096; i++, a -= g) {
+        void *p = VirtualAlloc((void *)a, 4096, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+        if (p) return p;
+    }
+    return NULL;
+}
 static int CallInstall(const wchar_t *owner, uint8_t *site, void *expected, void *replacement, void **next, HearthHookResult *res)
 {
-    (void)owner; (void)res;
+    (void)owner;
     if (site[0] != 0xE8) return HEARTH_HOOK_ERR_MISMATCH;
     int32_t rel; memcpy(&rel, site + 1, 4);
     if (site + 5 + rel != (uint8_t *)expected) return HEARTH_HOOK_ERR_MISMATCH;
+    static uint8_t *page; static int used;
+    if (!page || used > 4096 - 14) { page = near_page(site); used = 0; if (!page) return -1; }
+    uint8_t *j = page + used; used += 16;
+    j[0] = 0xFF; j[1] = 0x25; memset(j + 2, 0, 4); memcpy(j + 6, &replacement, 8);
     *next = expected;
-    (void)replacement; /* a real jump stub isn't needed by the tests that use this */
+    int32_t nrel = (int32_t)(j - (site + 5));
+    DWORD old; VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &old);
+    memcpy(site + 1, &nrel, 4);
+    VirtualProtect(site, 5, old, &old);
+    static unsigned h; res->handle = 1000 + ++h; res->state = 1;
     return 0;
 }
 static HearthCallHookApiV1 g_call = { sizeof g_call, 1, CallInstall };

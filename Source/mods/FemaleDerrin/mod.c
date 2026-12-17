@@ -4,9 +4,10 @@
  * as the game reads its save file and undone as the game writes it, so the save
  * on disk always keeps normal Derrin: switch the mod off and he's back.
  *
- * Game changes go through Hearth's managed pointer hooks only: the five kernel32
- * entries in Exanima.exe's import table (CreateFileW/A, ReadFile, WriteFile,
- * CloseHandle), each shared with any other mod that hooks the same entry.
+ * Game changes go through Hearth's CALL hooks only. Exanima calls kernel32's
+ * CreateFileW/A, ReadFile, WriteFile and CloseHandle through small jump stubs
+ * ("jmp [import]"); every CALL to those stubs is redirected through Hearth.
+ * (Its import table entries aren't 8-byte aligned, so Hearth won't pointer-hook them.)
  */
 #include <windows.h>
 #include <stdio.h>
@@ -193,7 +194,51 @@ static void **import_slot(uint8_t *base, const char *dll, const char *fn)
     return NULL;
 }
 
-typedef struct { const char *name; void *mine; void **next; } HookDef;
+/* the "jmp [slot]" stub in the game's code, or NULL */
+static uint8_t *find_stub(uint8_t *base, void **slot)
+{
+    IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++, s++) {
+        if (!(s->Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        uint8_t *a = base + s->VirtualAddress, *e = a + s->Misc.VirtualSize - 6;
+        for (uint8_t *p = a; p < e; p++)
+            if (p[0] == 0xFF && p[1] == 0x25) { int32_t r; memcpy(&r, p + 2, 4); if (p + 6 + r == (uint8_t *)slot) return p; }
+    }
+    return NULL;
+}
+
+#define MAXSITES 256
+static void *g_siteNext[MAXSITES];
+static int g_nSites;
+
+/* every CALL to `stub` -> `mine`; returns calls hooked, -1 on a refusal */
+static int hook_calls(const HearthCallHookApiV1 *calls, uint8_t *base, uint8_t *stub, void *mine, const char *name)
+{
+    IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
+    int n = 0, shared = 0;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++, s++) {
+        if (!(s->Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        uint8_t *a = base + s->VirtualAddress, *e = a + s->Misc.VirtualSize - 5;
+        for (uint8_t *p = a; p < e; p++) {
+            if (p[0] != 0xE8) continue;
+            int32_t r; memcpy(&r, p + 1, 4);
+            if (p + 5 + r != stub) continue;
+            if (g_nSites >= MAXSITES) { logf_(L"[FemaleDerrin] Too many calls to %hs.", name); return -1; }
+            HearthHookResult rs; memset(&rs, 0, sizeof rs); rs.size = sizeof rs;
+            int e2 = calls->Install(MOD_ID, p, stub, mine, &g_siteNext[g_nSites++], &rs);
+            if (e2 != 0) { logf_(L"[FemaleDerrin] Hearth refused the call to %hs at +0x%X (error %d).", name, (unsigned)(p - base), e2); return -1; }
+            if (rs.flags & 4) shared++;
+            n++;
+        }
+    }
+    logf_(L"[FemaleDerrin] Hooked %hs: %d call%ls through Hearth%ls.", name, n, n == 1 ? L"" : L"s",
+          shared ? L" (some shared with another mod - it is skipped for these calls)" : L"");
+    return n;
+}
+
+typedef struct { const char *name; void *mine; void **next; int required; } HookDef;
 
 __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
 {
@@ -201,36 +246,38 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     InitializeCriticalSection(&g_lock);
     HMODULE hc = GetModuleHandleW(L"HearthCore.dll");
     HearthGetApiFn getHooks = hc ? (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetHooksApi") : NULL;
+    HearthGetApiFn getCalls = hc ? (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetCallHookApi") : NULL;
     HearthGetApiFn getNotify = hc ? (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetNotifyApi") : NULL;
     const HearthHooksApiV1 *hooks = getHooks ? (const HearthHooksApiV1 *)getHooks(1) : NULL;
+    const HearthCallHookApiV1 *calls = getCalls ? (const HearthCallHookApiV1 *)getCalls(1) : NULL;
     g_notify = getNotify ? (const HearthNotifyApiV1 *)getNotify(1) : NULL;
     logf_(L"[FemaleDerrin] %ls starting.", MOD_VER);
-    if (!hooks) { notify(L"Female Derrin: this Hearth Loader has no hook service - not started.", HEARTH_NOTE_BAD); return; }
+    if (!hooks || !calls) { notify(L"Female Derrin: this Hearth Loader has no hook service - not started.", HEARTH_NOTE_BAD); return; }
 
     uint8_t *exe = (uint8_t *)GetModuleHandleW(NULL);
     HookDef defs[] = {
-        { "CreateFileW", (void *)my_CreateFileW, (void **)&g_nCreateW },
-        { "CreateFileA", (void *)my_CreateFileA, (void **)&g_nCreateA },
-        { "ReadFile",    (void *)my_ReadFile,    (void **)&g_nRead },
-        { "WriteFile",   (void *)my_WriteFile,   (void **)&g_nWrite },
-        { "CloseHandle", (void *)my_CloseHandle, (void **)&g_nClose },
+        { "CreateFileW", (void *)my_CreateFileW, (void **)&g_nCreateW, 0 },
+        { "CreateFileA", (void *)my_CreateFileA, (void **)&g_nCreateA, 0 },
+        { "ReadFile",    (void *)my_ReadFile,    (void **)&g_nRead, 1 },
+        { "WriteFile",   (void *)my_WriteFile,   (void **)&g_nWrite, 1 },
+        { "CloseHandle", (void *)my_CloseHandle, (void **)&g_nClose, 1 },
     };
+    int opened = 0;
+    /* first: where each call should go on to (kernel32's own function, as the stub would) */
     for (unsigned i = 0; i < sizeof defs / sizeof defs[0]; i++) {
         void **slot = import_slot(exe, "kernel32.dll", defs[i].name);
-        if (!slot) {
-            logf_(L"[FemaleDerrin] Exanima.exe doesn't import %hs - skipped.", defs[i].name);
-            if (i >= 2) goto fail;          /* ReadFile, WriteFile, CloseHandle are required */
-            continue;
-        }
-        *defs[i].next = *slot;              /* in case Hearth leaves it alone */
-        HearthPtrHookRequest rq; memset(&rq, 0, sizeof rq);
-        rq.size = sizeof rq; rq.version = 1; rq.slot = slot; rq.expected = *slot;
-        rq.replacement = defs[i].mine; rq.next = defs[i].next;
-        HearthHookResult rs; memset(&rs, 0, sizeof rs); rs.size = sizeof rs;
-        int r = hooks->InstallPointer(MOD_ID, &rq, &rs);
-        if (r != 0) { logf_(L"[FemaleDerrin] Hook on %hs refused by Hearth (error %d, Windows %u).", defs[i].name, r, rs.win32); goto fail; }
-        logf_(L"[FemaleDerrin] Hooked %hs%ls.", defs[i].name, (rs.flags & 4) ? L" (shared with another mod)" : L"");
+        *defs[i].next = slot ? *slot : NULL;
+        if (!*defs[i].next && defs[i].required) { logf_(L"[FemaleDerrin] Exanima.exe doesn't import %hs.", defs[i].name); goto fail; }
     }
+    for (unsigned i = 0; i < sizeof defs / sizeof defs[0]; i++) {
+        if (!*defs[i].next) continue;
+        uint8_t *stub = find_stub(exe, import_slot(exe, "kernel32.dll", defs[i].name));
+        if (!stub) { logf_(L"[FemaleDerrin] No call stub for %hs in this game version.", defs[i].name); if (defs[i].required) goto fail; continue; }
+        int n = hook_calls(calls, exe, stub, defs[i].mine, defs[i].name);
+        if (n < 0 || (n == 0 && defs[i].required)) goto fail;
+        if (i < 2) opened += n;
+    }
+    if (!opened) { logf_(L"[FemaleDerrin] No calls that open files were found."); goto fail; }
     logf_(L"[FemaleDerrin] Ready: Derrin will be female when a save loads.");
     return;
 fail:

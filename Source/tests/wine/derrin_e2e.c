@@ -4,6 +4,22 @@
 #include <string.h>
 #include "hearth_sdk.h"
 
+/* Like Exanima: the program calls kernel32 through small jump stubs ("call stub; stub: jmp [import]").
+ * The mod hooks those calls; everything below goes through them. */
+__asm__(".text\n.p2align 4\n"
+        "s_CreateFileW: jmp *__imp_CreateFileW(%rip)\n.p2align 4\n"
+        "s_ReadFile: jmp *__imp_ReadFile(%rip)\n.p2align 4\n"
+        "s_WriteFile: jmp *__imp_WriteFile(%rip)\n.p2align 4\n"
+        "s_CloseHandle: jmp *__imp_CloseHandle(%rip)\n");
+HANDLE WINAPI s_CreateFileW(LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+BOOL WINAPI s_ReadFile(HANDLE, LPVOID, DWORD, LPDWORD, LPOVERLAPPED);
+BOOL WINAPI s_WriteFile(HANDLE, LPCVOID, DWORD, LPDWORD, LPOVERLAPPED);
+BOOL WINAPI s_CloseHandle(HANDLE);
+#define CreateFileW s_CreateFileW
+#define ReadFile s_ReadFile
+#define WriteFile s_WriteFile
+#define CloseHandle s_CloseHandle
+
 static void wlog(const wchar_t *m) { printf("log: %ls\n", m); }
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); g_fail = 1; } } while (0)
