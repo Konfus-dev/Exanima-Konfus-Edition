@@ -70,6 +70,7 @@ if [ $YES -eq 0 ]; then
 fi
 
 ASIDE=$GAME_DIR/_konfus-replaced/$STAMP
+n=1; while [ -e "$ASIDE" ]; do n=$((n+1)); ASIDE=$GAME_DIR/_konfus-replaced/${STAMP}_$n; done
 move_aside() {   # $1 = path relative to the game folder
     local src=$GAME_DIR/$1
     [ -e "$src" ] || return 0
@@ -98,7 +99,7 @@ if [ $UNINSTALL -eq 1 ]; then
             move_aside "HearthLoader/$n"
         done
     fi
-    say "Uninstalled. Your mod settings stay in HearthLoader/Config; removed files are in _konfus-replaced/$STAMP."
+    say "Uninstalled. Your mod settings stay in HearthLoader/Config; removed files are in ${ASIDE#$GAME_DIR/}."
     say "Remove the Steam launch option ($LAUNCH) if you set it."
     exit 0
 fi

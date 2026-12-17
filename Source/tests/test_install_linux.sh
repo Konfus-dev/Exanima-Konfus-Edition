@@ -61,6 +61,11 @@ done
 [ -e "$G/AnvilLoader" ] && bad "AnvilLoader still there" || ok
 check_installed "$G"
 
+# (k) two runs in the same second keep both sets of moved-aside files
+CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+echo first > "$G/winmm.dll"; run; echo second > "$G/winmm.dll"; run || bad "second quick run failed"
+n=$(cat "$G"/_konfus-replaced/*/winmm.dll 2>/dev/null | sort | tr '\n' ' '); [ "$n" = "first second " ] && ok || bad "moved-aside files lost: '$n'"
+
 # (g) launch option
 CASE=g; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
 mkdir -p "$S/userdata/1/config" "$S/userdata/2/config"

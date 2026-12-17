@@ -1,0 +1,90 @@
+# Tests install.ps1 against fake Steam folders. Runs on Windows PowerShell 5.1 or pwsh (also on Linux).
+$ErrorActionPreference = 'Stop'
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Inst = Join-Path $Repo 'install.ps1'
+$Files = Join-Path $Repo 'GameFiles'
+$T = Join-Path ([IO.Path]::GetTempPath()) ("konfus-test-" + [Guid]::NewGuid())
+New-Item -ItemType Directory $T | Out-Null
+$script:pass = 0; $script:fail = 0; $script:case = ''
+function Ok { $script:pass++ }
+function Bad($m) { Write-Host "FAIL [$($script:case)]: $m"; $script:fail++ }
+
+function New-Game($lib) {
+    $g = Join-Path $lib 'steamapps\common\Exanima'
+    New-Item -ItemType Directory -Force $g | Out-Null
+    New-Item -ItemType File -Force (Join-Path $g 'Exanima.exe') | Out-Null
+    return $g
+}
+function New-Saves {
+    $s = Join-Path $T ("saves" + [Guid]::NewGuid())
+    New-Item -ItemType Directory -Force $s | Out-Null
+    Set-Content (Join-Path $s 'Exanima001.rsg') 'save'
+    return $s
+}
+function Same($a, $b) {
+    if (-not (Test-Path $b)) { return $false }
+    return ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
+}
+function Check-Installed($g) {
+    foreach ($f in Get-ChildItem -Recurse -File $Files) {
+        $rel = $f.FullName.Substring($Files.Length + 1)
+        if (-not (Same $f.FullName (Join-Path $g $rel))) { Bad "not installed: $rel"; return }
+    }
+    Ok
+}
+function Run([string[]]$extra) {
+    $script:backups = Join-Path $T ("backups" + [Guid]::NewGuid())
+    $a = @('-NoProfile', '-File', $Inst, '-Yes', '-SteamRoot', $script:root, '-SaveDir', $script:saves, '-BackupRoot', $script:backups) + $extra
+    $exe = (Get-Process -Id $PID).Path
+    & $exe @a *> (Join-Path $T 'out.txt')
+    return $LASTEXITCODE
+}
+
+try {
+    # (a) default library, (e) saves backed up
+    $script:case = 'a'; $script:root = Join-Path $T 'Steam A'; $g = New-Game $script:root; $script:saves = New-Saves
+    if ((Run @()) -eq 0) { Check-Installed $g } else { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    $script:case = 'e'; if (Get-ChildItem -Recurse -File $script:backups -Filter 'Exanima001.rsg') { Ok } else { Bad 'no save backup' }
+    # (f) second run
+    $script:case = 'f'; Start-Sleep 1; if ((Run @()) -eq 0) { Check-Installed $g } else { Bad 'second run failed' }
+
+    # (b) second library with spaces, listed in libraryfolders.vdf with escaped backslashes
+    $script:case = 'b'; $script:root = Join-Path $T 'Steam B'; New-Item -ItemType Directory -Force (Join-Path $script:root 'steamapps') | Out-Null
+    $lib = Join-Path $T 'Other Drive\Steam Library'; $g = New-Game $lib
+    $esc = $lib.Replace('\', '\\')
+    Set-Content (Join-Path $script:root 'steamapps\libraryfolders.vdf') "`"libraryfolders`"`n{`n`t`"1`"`n`t{`n`t`t`"path`"`t`t`"$esc`"`n`t}`n}`n"
+    if ((Run @()) -eq 0) { Check-Installed $g } else { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+
+    # (d) conflicts moved aside
+    $script:case = 'd'; $script:root = Join-Path $T 'Steam D'; $g = New-Game $script:root
+    New-Item -ItemType Directory -Force (Join-Path $g 'AnvilLoader'), (Join-Path $g 'emtk'), (Join-Path $g 'mods\Cruor') | Out-Null
+    Set-Content (Join-Path $g 'winmm.dll') 'foreign'; Set-Content (Join-Path $g 'AnvilWinmmBase.dll') 'x'
+    if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    foreach ($f in 'AnvilLoader', 'emtk', 'winmm.dll', 'AnvilWinmmBase.dll', 'mods\Cruor') {
+        if (Get-ChildItem (Join-Path $g '_konfus-replaced') | Where-Object { Test-Path (Join-Path $_.FullName $f) }) { Ok } else { Bad "$f not moved aside" }
+    }
+    if (Test-Path (Join-Path $g 'AnvilLoader')) { Bad 'AnvilLoader still there' } else { Ok }
+    Check-Installed $g
+
+    # (k) two runs in the same second keep both moved-aside files
+    $script:case = 'k'; Set-Content (Join-Path $g 'winmm.dll') 'first'; Run @() | Out-Null; Set-Content (Join-Path $g 'winmm.dll') 'second'
+    if ((Run @()) -ne 0) { Bad 'second quick run failed' }
+    $got = (Get-ChildItem -Recurse -File (Join-Path $g '_konfus-replaced') -Filter 'winmm.dll' | ForEach-Object { (Get-Content $_.FullName).Trim() }) -join ','
+    if ($got -match 'first' -and $got -match 'second') { Ok } else { Bad "moved-aside files lost: $got" }
+
+    # (h) uninstall keeps Config
+    $script:case = 'h'; $cfg = Join-Path $g 'HearthLoader\Config\X'; New-Item -ItemType Directory -Force $cfg | Out-Null; Set-Content (Join-Path $cfg 'x.ini') 'k'
+    if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
+    if (Test-Path (Join-Path $cfg 'x.ini')) { Ok } else { Bad 'Config lost' }
+    if ((Test-Path (Join-Path $g 'winmm.dll')) -or (Test-Path (Join-Path $g 'HearthLoader\HearthCore.dll'))) { Bad 'loader still installed' } else { Ok }
+
+    # (j) -GameDir and a missing game
+    $script:case = 'j'; $g = New-Game (Join-Path $T 'manual'); $script:root = Join-Path $T 'NoSteam'
+    if ((Run @('-GameDir', $g)) -eq 0) { Check-Installed $g } else { Bad '-GameDir failed' }
+    if (((Run @()) -ne 0) -and ((Get-Content (Join-Path $T 'out.txt') -Raw) -match 'not find')) { Ok } else { Bad 'missing game not reported' }
+}
+finally {
+    Remove-Item -Recurse -Force $T
+}
+Write-Host "install.ps1: $($script:pass) passed, $($script:fail) failed"
+if ($script:fail -ne 0) { exit 1 }
