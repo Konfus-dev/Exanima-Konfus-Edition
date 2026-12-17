@@ -163,6 +163,31 @@ static void move_pointer(float dx, float dy)
     g_lastCur = p;
 }
 
+/* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */
+static void snap(HWND hwnd)
+{
+    float pos[3]; RECT rc;
+    if (!gc_game_player_pos(pos) || !GetClientRect(hwnd, &rc) || rc.bottom < 64) return;
+    float L = sqrtf(g_world.aim[0] * g_world.aim[0] + g_world.aim[2] * g_world.aim[2]);
+    float k = 50.0f + 250.0f * L;
+    float aimPt[3] = { pos[0] + g_world.aim[0] / (L > 1e-6f ? L : 1) * k, pos[1], pos[2] + g_world.aim[2] / (L > 1e-6f ? L : 1) * k };
+    float s = rc.bottom / 1080.0f, r[2] = { 45 * s, 90 * s };
+    GcObject o[17]; int n = 0;
+    for (int ring = -1; ring < 2 && n < 17; ring++)
+        for (int i = 0; i < (ring < 0 ? 1 : 8); i++) {
+            float a = 6.2831853f * i / 8, x = g_view.rx + (ring < 0 ? 0 : cosf(a) * r[ring]), y = g_view.ry + (ring < 0 ? 0 : sinf(a) * r[ring]);
+            float hit[3]; int kind = gc_game_pick(x, y, hit);
+            if (!kind) continue;
+            int dup = 0;
+            for (int j = 0; j < n && !dup; j++) dup = fabsf(o[j].pos[0] - hit[0]) + fabsf(o[j].pos[2] - hit[2]) < 5;
+            if (dup) continue;
+            memcpy(o[n].pos, hit, 12); o[n].kind = kind; n++;
+        }
+    int best = gc_snap_pick(o, n, aimPt, pos, g_gcCfg.snapRadius);
+    float aim[3];
+    if (best >= 0 && gc_game_aim_for(o[best].pos, aim)) { memcpy(g_world.aim, aim, 12); g_view.snapped = 1; }
+}
+
 /* ---- the frame ---- */
 static void tick(void)
 {
@@ -269,11 +294,18 @@ static void tick(void)
     int x, y;
     g_view.reticle = g_view.source == GC_SRC_PAD && gc_game_reticle(&x, &y);
     if (g_view.reticle) { g_view.rx = x; g_view.ry = y; }
+    g_view.snapped = 0;
+    if (mode == GC_EXPLORE && !orbit && (rx || ry) && g_view.reticle && g_gcCfg.snapRadius > 0) snap(hwnd);
 }
 
 static void my_frame(void)
 {
+    static int hidden;
     tick();
+    int hide = g_view.active && !g_view.hearthMenu && g_view.mode != GC_MENU && g_view.source == GC_SRC_PAD;
+    if (hide) gc_game_cursor_hidden(1);
+    else if (hidden) gc_game_cursor_hidden(0);
+    hidden = hide;
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }

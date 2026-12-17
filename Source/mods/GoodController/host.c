@@ -8,6 +8,7 @@
 #include "bindfile.h"
 #include "gameaddr.h"
 #include "input.h"
+#include "overlay.h"
 
 static HearthLogFn g_log;
 static const HearthNotifyApiV1 *g_notifyApi;
@@ -94,6 +95,7 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     load_bindings(&b);
     gc_input_set_bindings(&b);
 
+    gc_overlay_init();
     if (gc_input_start((uint8_t *)GetModuleHandleW(NULL), hc, calls, notify, logw, settings_vk(ctx ? ctx->loaderDir : NULL)) == 0)
         logw(L"[GoodController] Ready: left stick moves, right stick aims.");
 }

@@ -1,3 +1,3 @@
 MOD_NAME=GoodController
-MOD_SOURCES="host.c input.c game.c bindings.c bindfile.c sticks.c pad.c snap.c"
+MOD_SOURCES="host.c input.c game.c overlay.c bindings.c bindfile.c sticks.c pad.c snap.c"
 MOD_LIBS="-luser32"

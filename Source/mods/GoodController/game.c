@@ -1,5 +1,6 @@
 /* Good Controller - game state glue. Addresses and their evidence: gameaddr.h and
  * docs/reference/exanima-controller-re.md. */
+#include <math.h>
 #include <string.h>
 #include "game.h"
 #include "gameaddr.h"
@@ -165,4 +166,33 @@ int gc_game_pick(float x, float y, float hit[3])
     int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
     if (kind) memcpy(hit, h + GC_OFF_HIT_POINT, 12);
     return kind;
+}
+
+/* The game puts its pointer where the aim point projects: aim point = char pos + aim * (50 + 250 |aim|),
+   at height ground + 80. So aim at where the camera ray through obj meets that plane. */
+int gc_game_aim_for(const float obj[3], float aim[3])
+{
+    uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER), *c = camera();
+    if (!ok(ch) || !ok(c)) return 0;
+    const float *cp = (const float *)(c + GC_OFF_CAM_POS), *pos = (const float *)(ch + GC_OFF_CHAR_POS);
+    float h = *(const float *)(ch + GC_OFF_CHAR_GROUND_Y) + 80.0f;
+    float dy = obj[1] - cp[1];
+    if (dy > -1e-3f && dy < 1e-3f) return 0;
+    float t = (h - cp[1]) / dy;
+    if (t <= 0) return 0;
+    float px = cp[0] + t * (obj[0] - cp[0]) - pos[0], pz = cp[2] + t * (obj[2] - cp[2]) - pos[2];
+    float d = sqrtf(px * px + pz * pz);
+    if (d < 1e-3f) return 0;
+    float L = (d - 50.0f) / 250.0f;
+    if (L < 0.11f) L = 0.11f;      /* below |aim|^2 = 0.01 the game drops pad aim */
+    if (L > 1.0f) L = 1.0f;
+    aim[0] = px / d * L; aim[1] = 0; aim[2] = pz / d * L;
+    return 1;
+}
+
+void gc_game_cursor_hidden(int hide)
+{
+    if (hide) { SetCursor(NULL); return; }
+    int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
+    if (i >= 0 && i < 7) SetCursor(AT(HCURSOR, GC_RVA_CURSOR_TABLE)[i]);
 }
