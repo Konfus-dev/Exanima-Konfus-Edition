@@ -8,7 +8,7 @@
  * then loads cruor.dll and enables it.
  *
  * Cruor's keys and files are redirected in cruor.dll's own import table (not game code):
- * F10 = the "Test blood stream" switch, clear blood and on/off = Hearth key bindings,
+ * F10 (Cruor's stream) = the spray key while "Testing mode" is on; clear blood and on/off = Hearth key bindings,
  * and its settings and log files live in HearthLoader\Config\Cruor.
  */
 #include <windows.h>
@@ -138,6 +138,7 @@ static SHORT WINAPI my_GetAsyncKeyState(int vk)
     s.menuOpen = (g_menuOpen && g_menuOpen()) || (g_inputCaptured && g_inputCaptured());
     s.clearKey = cruor_settings_key(0);
     s.onOffKey = cruor_settings_key(1);
+    s.streamKey = cruor_settings_key(2);
     return cruor_map_key(vk, &s, real_key);
 }
 
