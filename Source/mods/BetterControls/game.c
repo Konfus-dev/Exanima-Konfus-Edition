@@ -228,6 +228,24 @@ int gc_game_char_kind(void *who, uintptr_t cls)
     return ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(who);
 }
 
+/* everyone in the area but you: living characters, from the game's own list */
+int gc_game_characters(void **out, int *aggro, int cap)
+{
+    uint8_t *me = *AT(uint8_t *, GC_RVA_PLAYER), *area = ptr_at(me, GC_OFF_CHAR_AREA);
+    if (!ok(me) || !ok(area)) return 0;
+    int n = *(int32_t *)(area + GC_OFF_AREA_NCHARS), k = 0;
+    uint8_t **arr = *(uint8_t ***)(area + GC_OFF_AREA_CHARS);
+    if (n <= 0 || n > 4096 || !ok(arr)) return 0;
+    for (int i = 0; i < n && k < cap; i++) {
+        uint8_t *c = arr[i];
+        if (!ok(c) || c == me || *(const uintptr_t *)c - (uintptr_t)g_exe >= 0x600000) continue;   /* an object of the game's */
+        if (((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(c) != 0x10) continue;          /* alive */
+        aggro[k] = c[GC_OFF_CHAR_COMBAT] != 0;
+        out[k++] = c;
+    }
+    return k;
+}
+
 void gc_game_char_pos(void *who, float pos[3]) { memcpy(pos, (const uint8_t *)who + GC_OFF_CHAR_POS, 12); }
 
 int gc_game_facing(float f[3])
@@ -294,6 +312,8 @@ int gc_game_aim_for(const float obj[3], float aim[3])
 
 /* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
    0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
+int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
+
 void gc_game_cursor_look(int look)
 {
     static HCURSOR saved[7]; static int cur;

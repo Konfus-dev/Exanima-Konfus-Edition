@@ -27,6 +27,9 @@ CONTROLLER
   LB      hold + right stick: orbit camera (Combat: block)
   RB      sprint (hold)   L3 sprint on/off   LT  combat on/off   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
+  Combat: R3 locks on to the enemy you face (again to let go); flick the right
+          stick left/right to switch. You keep facing it and the camera swings
+          round behind you. It moves on when the target falls, lets go out of reach.
   Menus:      either stick moves the pointer, A/RT click, X/LT right click,
               B back, LB/RB scroll.
   Inventory:  left stick walks, right stick moves the pointer, A/RT click,
@@ -37,6 +40,7 @@ CONTROLLER
 MOUSE & KEYBOARD
   Exanima's own keys, per mode, changeable in F10 (see below). Left click is the
   interact; Exanima's interact key (Ctrl) still grabs things physically.
+  Middle mouse button in combat: lock on (again to let go).
 
 CHANGING CONTROLS
   F10 > Better Controls - Buttons & keys: pick Controller or Keyboard & mouse, a

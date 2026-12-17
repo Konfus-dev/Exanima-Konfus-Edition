@@ -31,10 +31,14 @@ GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int
 int gc_lock_pick(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist)
 {
     float fl = sqrtf(facing[0] * facing[0] + facing[2] * facing[2]);
-    int best = -1; float bestScore = 0;
+    int best = -1; float bestScore = 0, anyAggro = 0;
+    for (int i = 0; i < n; i++) {
+        float dx = c[i].pos[0] - me[0], dz = c[i].pos[2] - me[2];
+        if (c[i].aggro && dx * dx + dz * dz <= maxDist * maxDist) anyAggro = 1;
+    }
     for (int i = 0; i < n; i++) {
         float dx = c[i].pos[0] - me[0], dz = c[i].pos[2] - me[2], d = sqrtf(dx * dx + dz * dz);
-        if (d > maxDist) continue;
+        if (d > maxDist || (anyAggro && !c[i].aggro)) continue;
         float ang = 0;
         if (fl > 1e-6f && d > 1e-6f) {
             float cs = (dx * facing[0] + dz * facing[2]) / (d * fl);

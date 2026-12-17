@@ -253,6 +253,7 @@ static LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
     return CallWindowProcW(g_prevProc, h, msg, w, l);
 }
 
+static int g_cursorLogs;
 static void hide_cursor(int hide)
 {
     HWND h = gc_game_hwnd();
@@ -384,31 +385,17 @@ static int pointer_client(int *x, int *y)
 #define LOCK_RANGE 1500.0f                              /* ~15 m (world units are cm) */
 static struct { void *who; uintptr_t cls; float pos[3]; int on; float flickX; } g_lock;
 
-/* living characters around you, found with the game's own pick: a fan in front, or all round */
-static int lock_scan(GcLockCand *c, int cap, int allRound)
+/* living characters around you, from the game's own list */
+static int lock_scan(GcLockCand *c, int cap)
 {
-    float me[3], f[3];
-    if (!gc_game_player_pos(me) || !gc_game_facing(f)) return 0;
-    float fl = sqrtf(f[0] * f[0] + f[2] * f[2]); f[0] /= fl; f[2] /= fl;
-    float y = gc_game_ground_y() + 100.0f;               /* chest height */
-    static const float dist[] = { 120, 250, 400, 600, 850, 1150, 1450 };
-    int n = 0, steps = allRound ? 24 : 11;
-    for (int di = 0; di < 7; di++)
-        for (int ai = 0; ai < steps && n < cap; ai++) {
-            float a = allRound ? 6.2831853f * ai / steps : (ai - 5) * 0.2618f;   /* 15 deg apart, +-75 in front */
-            float dx = f[0] * cosf(a) - f[2] * sinf(a), dz = f[0] * sinf(a) + f[2] * cosf(a);
-            float p[3] = { me[0] + dx * dist[di], y, me[2] + dz * dist[di] }, hit[3];
-            int x, yy; void *who = NULL;
-            if (!gc_game_world_to_client(p, &x, &yy)) continue;
-            if (gc_game_pick_who((float)x, (float)yy, hit, &who) != 0x10 || !who) continue;
-            int dup = 0;
-            for (int j = 0; j < n && !dup; j++) dup = c[j].who == who;
-            if (dup) continue;
-            c[n].who = who; gc_game_char_pos(who, c[n].pos);
-            float head[3] = { c[n].pos[0], c[n].pos[1] + 100.0f, c[n].pos[2] };
-            c[n].onScreen = gc_game_world_to_client(head, &c[n].sx, &c[n].sy);
-            n++;
-        }
+    void *who[64]; int ag[64];
+    int n = gc_game_characters(who, ag, cap < 64 ? cap : 64);
+    for (int i = 0; i < n; i++) {
+        c[i].who = who[i]; c[i].aggro = ag[i];
+        gc_game_char_pos(who[i], c[i].pos);
+        float head[3] = { c[i].pos[0], c[i].pos[1] + 100.0f, c[i].pos[2] };
+        c[i].onScreen = gc_game_world_to_client(head, &c[i].sx, &c[i].sy);
+    }
     return n;
 }
 
@@ -423,12 +410,13 @@ static void lock_set(void *who, const char *why)
 static int lock_acquire(float maxDist, const char *why)
 {
     GcLockCand c[64]; float me[3], f[3];
-    int n = lock_scan(c, 64, 0);
-    if (!n) n = lock_scan(c, 64, 1);                     /* nobody in front: anyone around */
+    int n = lock_scan(c, 64), fighting = 0;
+    for (int j = 0; j < n; j++) fighting += c[j].aggro;
+    if (g_log) g_log(L"[BetterControls] lock-on: %d alive nearby, %d in combat stance", n, fighting);
     if (!n || !gc_game_player_pos(me) || !gc_game_facing(f)) return 0;
     int i = gc_lock_pick(c, n, me, f, maxDist);
     if (i < 0) return 0;
-    lock_set(c[i].who, why);
+    lock_set(c[i].who, c[i].aggro ? why : "on (nobody fighting you: the nearest)");
     return 1;
 }
 
@@ -454,7 +442,7 @@ static void lock_frame(GcMode mode, int toggle, float flick, float dt)
     if (d > LOCK_RANGE * 1.15f) { lock_set(NULL, "off (out of reach)"); return; }
     /* switch: flick the right stick left or right */
     if (flick != 0 && g_lock.flickX == 0) {
-        GcLockCand c[64]; int n = lock_scan(c, 64, 1), cx, cy;
+        GcLockCand c[64]; int n = lock_scan(c, 64), cx, cy;
         float head[3] = { g_lock.pos[0], g_lock.pos[1] + 100.0f, g_lock.pos[2] };
         if (n && gc_game_world_to_client(head, &cx, &cy)) {
             int i = gc_lock_next(c, n, cx, cy, flick > 0 ? 1 : -1);
@@ -721,6 +709,19 @@ static void my_frame(void)
     hide_cursor((g_view.active && !g_view.hearthMenu &&
                  (g_view.pointer || ((g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) && g_view.reticle && g_gcCfg.reticle)))
                 || (g_view.lock && !g_view.hearthMenu));
+    {   /* the log: whether the pointer is hidden when it should be (and why not) */
+        static int last = -1;
+        CURSORINFO ci; memset(&ci, 0, sizeof ci); ci.cbSize = sizeof ci;
+        int showing = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) && ci.hCursor;
+        int st = g_hideCursor | showing << 1 | g_view.reticle << 2 | gc_game_controller_mode() << 3 |
+                 g_gcCfg.reticle << 4 | (gc_game_cursor_shape() + 1) << 5 | (int)g_view.mode << 10 | g_view.pointer << 13;
+        if (st != last && g_view.active && g_log && g_cursorLogs < 200) {
+            last = st; g_cursorLogs++;
+            g_log(L"[BetterControls] cursor: want %ls, Windows shows %ls; reticle %d, controller mode %d, reticle setting %d, game shape %d",
+                  g_hideCursor ? L"hidden" : L"shown", showing ? L"it" : L"none", g_view.reticle, gc_game_controller_mode(),
+                  g_gcCfg.reticle, gc_game_cursor_shape());
+        }
+    }
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }

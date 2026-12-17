@@ -157,7 +157,10 @@
 #define GC_OFF_CHAR_GROUND_Y     0xA60     /* float; aim plane y = this + 80 */
 #define GC_OFF_CHAR_AIM_SMOOTH   0xCB0     /* float[3] smoothed aim */
 #define GC_OFF_CHAR_AIM          0xCC0     /* float[3] aim target direction */
-#define GC_OFF_CHAR_COMBAT       0x12FE    /* uint8 copy of the combat flag */
+#define GC_OFF_CHAR_COMBAT       0x12FE    /* uint8 copy of the combat flag (NPCs too: taken as "fighting") */
+#define GC_OFF_CHAR_AREA         0x4D0     /* -> the area's character list holder (as Cruor 1.0.1 finds it for 0.9.5.2) */
+#define GC_OFF_AREA_NCHARS       0x60      /* int32 count */
+#define GC_OFF_AREA_CHARS        0x68      /* TSGCharacter** */
 #define GC_OFF_CTL_NAV           0x48      /* TPlayerControl -> nav camera */
 #define GC_OFF_CTL_VIEW          0x60      /* TPlayerControl -> 3D view form */
 #define GC_OFF_CTL_ACTIONS       0xA8      /* uint32 actions allowed now (2 inventory, 4 use power, 8 talk, 0x10 switch equipped) */

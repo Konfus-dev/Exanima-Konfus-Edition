@@ -34,6 +34,8 @@ int  gc_game_pick_who(float x, float y, float hit[3], void **who);   /* gc_game_
 uintptr_t gc_game_class_of(void *who);
 int  gc_game_char_kind(void *who, uintptr_t cls);   /* 0x10 alive, 8 dead...; 0 if who no longer has class cls */
 void gc_game_char_pos(void *who, float pos[3]);
+int  gc_game_characters(void **out, int *aggro, int cap);   /* living characters near you but you; aggro = in combat stance */
+int  gc_game_cursor_shape(void);
 int  gc_game_facing(float f[3]);                     /* where you face (xz), or where the camera looks */
 float gc_game_ground_y(void);
 int  gc_game_camera_dir(float d[2]);                 /* camera's side of you, ground plane x,z (unit) */
