@@ -20,5 +20,6 @@ t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
 [ -f test_gc_bindings.c ] && t test_gc_bindings test_gc_bindings.c ../mods/GoodController/bindings.c
 [ -f test_gc_bindfile.c ] && t test_gc_bindfile test_gc_bindfile.c ../mods/GoodController/bindfile.c ../mods/GoodController/bindings.c
 [ -f test_gc_sticks.c ] && t test_gc_sticks test_gc_sticks.c ../mods/GoodController/sticks.c -lm
+[ -f test_gc_pad.c ] && t test_gc_pad test_gc_pad.c ../mods/GoodController/pad.c ../mods/GoodController/bindings.c
 [ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
 exit $rc
