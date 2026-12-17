@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Konfus's Exanima - Linux installer (Steam + Proton).
+#
+#   ./install.sh                      install (finds Exanima through Steam)
+#   ./install.sh --game-dir DIR       install into this Exanima folder
+#   ./install.sh --set-launch-option  also set Exanima's Steam launch option (Steam must be closed)
+#   ./install.sh --uninstall          remove Hearth Loader and the mods (keeps your mod settings)
+#   ./install.sh --yes                don't ask before going ahead
+#
+# Nothing is deleted: files it replaces are moved to <game>/_konfus-replaced/<date>/,
+# and your saves are copied to ~/Exanima-save-backups/<date>/ first.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+FILES=$HERE/GameFiles
+APPID=362490
+LAUNCH='WINEDLLOVERRIDES=winmm=n,b %command%'
+STAMP=$(date +%Y-%m-%d_%H%M%S)
+
+die()  { echo "ERROR: $*" >&2; exit 1; }
+say()  { echo "$*"; }
+
+GAME_DIR=""; UNINSTALL=0; SET_LAUNCH=0; YES=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --game-dir) [ $# -ge 2 ] || die "--game-dir needs a folder"; GAME_DIR=$2; shift ;;
+        --uninstall) UNINSTALL=1 ;;
+        --set-launch-option) SET_LAUNCH=1 ;;
+        --yes|-y) YES=1 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) die "unknown option: $1 (try --help)" ;;
+    esac
+    shift
+done
+
+[ -d "$FILES/HearthLoader" ] || die "GameFiles/ is missing next to this script - download the whole repo."
+
+# ---- find Steam libraries and the game ---------------------------------------------
+steam_roots() {
+    [ -n "${STEAM_DIR:-}" ] && echo "$STEAM_DIR"
+    echo "$HOME/.local/share/Steam"
+    echo "$HOME/.steam/steam"
+    echo "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+}
+libraries() {
+    local r
+    steam_roots | while IFS= read -r r; do
+        [ -d "$r" ] || continue
+        echo "$r"
+        local vdf=$r/steamapps/libraryfolders.vdf
+        [ -f "$vdf" ] && sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$vdf" | sed 's/\\\\/\\/g'
+    done | awk '!seen[$0]++'
+}
+if [ -z "$GAME_DIR" ]; then
+    while IFS= read -r lib; do
+        if [ -f "$lib/steamapps/common/Exanima/Exanima.exe" ]; then GAME_DIR=$lib/steamapps/common/Exanima; break; fi
+    done < <(libraries)
+    [ -n "$GAME_DIR" ] || die "could not find Exanima in your Steam libraries. Run again with --game-dir /path/to/Exanima"
+fi
+[ -f "$GAME_DIR/Exanima.exe" ] || die "could not find Exanima.exe in $GAME_DIR"
+GAME_DIR=$(cd "$GAME_DIR" && pwd)
+LIB=$(cd "$GAME_DIR/../../.." && pwd)
+
+if pgrep -f 'Exanima.exe' >/dev/null 2>&1; then die "Exanima is running - close it first."; fi
+
+say "Exanima folder: $GAME_DIR"
+if [ $YES -eq 0 ]; then
+    if [ $UNINSTALL -eq 1 ]; then read -r -p "Uninstall Konfus's Exanima from there? [y/N] " a; else read -r -p "Install Konfus's Exanima there? [y/N] " a; fi
+    case "$a" in y|Y|yes|YES) ;; *) say "Nothing changed."; exit 0 ;; esac
+fi
+
+ASIDE=$GAME_DIR/_konfus-replaced/$STAMP
+move_aside() {   # $1 = path relative to the game folder
+    local src=$GAME_DIR/$1
+    [ -e "$src" ] || return 0
+    mkdir -p "$(dirname "$ASIDE/$1")"
+    mv "$src" "$ASIDE/$1"
+    say "  moved aside: $1"
+}
+
+# ---- saves ------------------------------------------------------------------------
+SAVES=$LIB/steamapps/compatdata/$APPID/pfx/drive_c/users/steamuser/AppData/Roaming/Exanima
+if [ -d "$SAVES" ]; then
+    B=$HOME/Exanima-save-backups/$STAMP
+    mkdir -p "$B"; cp -a "$SAVES/." "$B/"
+    say "Saves backed up to: $B"
+else
+    say "No saves found to back up (that's fine for a new install)."
+fi
+
+# ---- uninstall --------------------------------------------------------------------
+if [ $UNINSTALL -eq 1 ]; then
+    move_aside winmm.dll
+    if [ -d "$GAME_DIR/HearthLoader" ]; then
+        for e in "$GAME_DIR/HearthLoader"/* ; do
+            [ -e "$e" ] || continue
+            n=$(basename "$e"); [ "$n" = Config ] && continue
+            move_aside "HearthLoader/$n"
+        done
+    fi
+    say "Uninstalled. Your mod settings stay in HearthLoader/Config; removed files are in _konfus-replaced/$STAMP."
+    say "Remove the Steam launch option ($LAUNCH) if you set it."
+    exit 0
+fi
+
+# ---- install ----------------------------------------------------------------------
+for c in AnvilLoader AnvilWinmmBase.dll emtk mods/Cruor "Play Exanima with Cruor.vbs"; do move_aside "$c"; done
+for c in winmm.dll HearthLoader/HearthCore.dll; do
+    if [ -e "$GAME_DIR/$c" ] && ! cmp -s "$GAME_DIR/$c" "$FILES/$c"; then move_aside "$c"; fi
+done
+cp -r "$FILES/." "$GAME_DIR/"
+say "Installed Hearth Loader and the mods."
+
+# ---- Steam launch option ----------------------------------------------------------
+set_launch_option() {
+    pgrep -x steam >/dev/null 2>&1 && die "Steam is running - close Steam first to set the launch option (or set it by hand)."
+    local found=0 f r
+    while IFS= read -r r; do
+        for f in "$r"/userdata/*/config/localconfig.vdf; do
+            [ -f "$f" ] || continue
+            grep -q "\"$APPID\"" "$f" || continue
+            cp "$f" "$f.bak-konfus"
+            awk -v app="\"$APPID\"" -v val="$LAUNCH" '
+                function indent(s) { match(s, /^[ \t]*/); return substr(s, 1, RLENGTH) }
+                { line = $0; t = line; gsub(/^[ \t]+|[ \t]+$/, "", t) }
+                state == 0 && t == app { state = 1; print; next }
+                state == 1 { if (t == "{") { state = 2; depth = 1; ind = indent(line) "\t"; done = 0 } else state = 0; print; next }
+                state == 2 {
+                    if (t == "{") depth++
+                    if (t == "}") { depth--; if (depth == 0) { if (!done) print ind "\"LaunchOptions\"\t\t\"" val "\""; state = 0; print; next } }
+                    if (depth == 1 && t ~ /^"LaunchOptions"/) { print ind "\"LaunchOptions\"\t\t\"" val "\""; done = 1; next }
+                    print; next
+                }
+                { print }' "$f.bak-konfus" > "$f"
+            found=1; say "Launch option set in $f"
+        done
+    done < <(steam_roots | awk '!seen[$0]++')
+    [ $found -eq 1 ] || die "no Steam user config mentions Exanima - set the launch option by hand."
+}
+if [ $SET_LAUNCH -eq 1 ]; then
+    set_launch_option
+else
+    say ""
+    say "One more step: in Steam, right-click Exanima -> Properties -> Launch Options, and enter:"
+    say "    $LAUNCH"
+    say "(or close Steam and run: ./install.sh --set-launch-option)"
+fi
+say ""
+say "Done. Start Exanima from Steam and press F10 for the mod menu."

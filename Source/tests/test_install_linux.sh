@@ -1,0 +1,93 @@
+#!/bin/bash
+# Tests install.sh against fake Steam installs in a temp HOME.
+set -u
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+INST=$REPO/install.sh
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+pass=0; failn=0
+ok()   { pass=$((pass+1)); }
+bad()  { echo "FAIL [$CASE]: $*"; failn=$((failn+1)); }
+check_installed() {   # $1 game dir
+    local g=$1 f
+    while IFS= read -r f; do
+        cmp -s "$REPO/GameFiles/$f" "$g/$f" || { bad "not installed: $f"; return; }
+    done < <(cd "$REPO/GameFiles" && find . -type f | sed 's|^\./||')
+    ok
+}
+# fake tools: pgrep reports processes listed in $T/running
+mkdir -p "$T/bin"
+cat > "$T/bin/pgrep" <<'EOF'
+#!/bin/bash
+pat="${@: -1}"; [ -f "$FAKE_RUNNING" ] && grep -q -- "$pat" "$FAKE_RUNNING" && exit 0; exit 1
+EOF
+chmod +x "$T/bin/pgrep"
+export PATH="$T/bin:$PATH"
+
+newhome() {           # fresh fake home; echoes its path
+    local h=$T/home$RANDOM; mkdir -p "$h"; echo "$h"
+}
+mkgame() {            # $1 steam library dir -> creates the game + a save
+    mkdir -p "$1/steamapps/common/Exanima" "$1/steamapps/compatdata/362490/pfx/drive_c/users/steamuser/AppData/Roaming/Exanima"
+    : > "$1/steamapps/common/Exanima/Exanima.exe"
+    echo save > "$1/steamapps/compatdata/362490/pfx/drive_c/users/steamuser/AppData/Roaming/Exanima/Exanima001.rsg"
+}
+run() { HOME="$H" FAKE_RUNNING="$T/running" STEAM_DIR= bash "$INST" --yes "$@" > "$T/out" 2>&1; }
+
+# (a) default root
+CASE=a; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
+run && check_installed "$S/steamapps/common/Exanima" || bad "exit $? $(tail -3 "$T/out")"
+# (e) save backed up
+CASE=e; ls "$H"/Exanima-save-backups/*/Exanima001.rsg >/dev/null 2>&1 && ok || bad "no save backup"
+# (f) second run
+CASE=f; sleep 1; run && check_installed "$S/steamapps/common/Exanima" || bad "second run failed"
+[ "$(ls -d "$H"/Exanima-save-backups/* | wc -l)" -ge 2 ] && ok || bad "second backup missing"
+
+# (b) second library, path with spaces
+CASE=b; H=$(newhome); S=$H/.local/share/Steam; mkdir -p "$S/steamapps"; L="$T/Other Drive/Steam Lib"; mkgame "$L"
+printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$S" "$L" > "$S/steamapps/libraryfolders.vdf"
+run && check_installed "$L/steamapps/common/Exanima" || bad "exit $? $(tail -3 "$T/out")"
+
+# (c) flatpak root
+CASE=c; H=$(newhome); S=$H/.var/app/com.valvesoftware.Steam/.local/share/Steam; mkgame "$S"
+run && check_installed "$S/steamapps/common/Exanima" || bad "exit $? $(tail -3 "$T/out")"
+
+# (d) conflicts moved aside
+CASE=d; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+mkdir -p "$G/AnvilLoader" "$G/emtk" "$G/mods/Cruor"; echo x > "$G/AnvilLoader/a.ini"; echo foreign > "$G/winmm.dll"; : > "$G/AnvilWinmmBase.dll"
+run || bad "exit $? $(tail -3 "$T/out")"
+for f in AnvilLoader/a.ini winmm.dll AnvilWinmmBase.dll emtk mods/Cruor; do
+    ls -d "$G"/_konfus-replaced/*/"$f" >/dev/null 2>&1 && ok || bad "$f not moved aside"
+done
+[ -e "$G/AnvilLoader" ] && bad "AnvilLoader still there" || ok
+check_installed "$G"
+
+# (g) launch option
+CASE=g; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
+mkdir -p "$S/userdata/1/config" "$S/userdata/2/config"
+printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t\t\t\t"LaunchOptions"\t\t"old"\n\t\t\t\t\t}\n' > "$S/userdata/1/config/localconfig.vdf"
+printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t\t\t}\n' > "$S/userdata/2/config/localconfig.vdf"
+run --set-launch-option || bad "exit $? $(tail -3 "$T/out")"
+for u in 1 2; do
+    grep -q '"LaunchOptions"[[:space:]]*"WINEDLLOVERRIDES=winmm=n,b %command%"' "$S/userdata/$u/config/localconfig.vdf" && ok || bad "user $u launch option not set"
+    [ -f "$S/userdata/$u/config/localconfig.vdf.bak-konfus" ] && ok || bad "user $u no vdf backup"
+done
+[ "$(grep -c LaunchOptions "$S/userdata/1/config/localconfig.vdf")" = 1 ] && ok || bad "duplicate LaunchOptions"
+echo steam > "$T/running"; run --set-launch-option; [ $? -ne 0 ] && ok || bad "set launch option while Steam runs"; rm -f "$T/running"
+
+# (h) uninstall keeps Config
+CASE=h; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; mkdir -p "$G/HearthLoader/Config/X"; echo k > "$G/HearthLoader/Config/X/x.ini"
+run --uninstall || bad "exit $? $(tail -3 "$T/out")"
+[ -f "$G/HearthLoader/Config/X/x.ini" ] && ok || bad "Config lost"
+[ ! -e "$G/winmm.dll" ] && [ ! -e "$G/HearthLoader/HearthCore.dll" ] && ok || bad "loader still installed"
+
+# (i) game running
+CASE=i; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo Exanima.exe > "$T/running"
+run; [ $? -ne 0 ] && [ ! -e "$S/steamapps/common/Exanima/winmm.dll" ] && ok || bad "installed while game running"; rm -f "$T/running"
+
+# (j) --game-dir, game not found
+CASE=j; H=$(newhome); mkgame "$T/manual"; run --game-dir "$T/manual/steamapps/common/Exanima" && check_installed "$T/manual/steamapps/common/Exanima" || bad "--game-dir failed"
+H=$(newhome); run; [ $? -ne 0 ] && grep -q -i 'not find' "$T/out" && ok || bad "missing game not reported"
+
+echo "install.sh: $pass passed, $failn failed"
+[ $failn -eq 0 ]
