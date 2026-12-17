@@ -76,3 +76,11 @@ void gc_bindings_default(GcBindings *o)
     B(GC_MENU, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
 #undef B
 }
+
+void gc_bar_labels(const GcBindings *b, GcMode mode, const char *out[GC_NBTN])
+{
+    for (int k = 0; k < GC_NBTN; k++) {
+        GcAction a = (unsigned)mode < GC_NMODES ? b->b[mode][k].action : GC_ACT_NONE;
+        out[k] = a == GC_ACT_NONE ? NULL : gc_action_label(a);
+    }
+}

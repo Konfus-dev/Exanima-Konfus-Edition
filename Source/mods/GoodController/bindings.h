@@ -29,4 +29,7 @@ int gc_mode_from_id(const char *id);     /* -1 if unknown */
    game actions (Attack..CameraSnap) never in Menu. None and HearthMenu anywhere. */
 int gc_action_allowed(GcMode, GcAction);
 
+/* Bar text per button for a mode: the action's label, NULL if unbound. */
+void gc_bar_labels(const GcBindings *b, GcMode mode, const char *out[GC_NBTN]);
+
 #endif

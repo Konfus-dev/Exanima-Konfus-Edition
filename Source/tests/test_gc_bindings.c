@@ -61,8 +61,22 @@ static void test_menu_never_allows_game_actions(void)
         for (int k = 0; k < GC_NBTN; k++) CHECK(gc_action_allowed(m, b.b[m][k].action));
 }
 
+static void test_bar_labels_menu_mode(void)
+{
+    GcBindings b; gc_bindings_default(&b);
+    const char *l[GC_NBTN];
+    gc_bar_labels(&b, GC_MENU, l);
+    CHECK(l[GC_BTN_A] && !strcmp(l[GC_BTN_A], "Click"));
+    CHECK(l[GC_BTN_B] && !strcmp(l[GC_BTN_B], "Back"));
+    CHECK(l[GC_BTN_Y] == NULL);
+    CHECK(l[GC_BTN_DUP] == NULL);
+    gc_bar_labels(&b, GC_EXPLORE, l);
+    CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Attack"));
+}
+
 int main(void)
 {
+    test_bar_labels_menu_mode();
     test_defaults_match_spec_table();
     test_ids_roundtrip();
     test_menu_never_allows_game_actions();

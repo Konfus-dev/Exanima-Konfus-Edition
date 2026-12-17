@@ -10,6 +10,7 @@
 #include <string.h>
 #include <windows.h>
 #include "overlay.h"
+#include "bar.h"
 #include "config.h"
 #include "game.h"
 #include "input.h"
@@ -229,8 +230,9 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    if (g_failed || !v->active || v->hearthMenu) return;
     int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD;
+    if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = 0;
+    if (!wantBar) gc_bar_hidden();
     if (!wantReticle && !wantBar) return;
     HWND w = gc_game_hwnd();
     RECT rc;
