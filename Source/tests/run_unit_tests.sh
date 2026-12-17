@@ -13,10 +13,10 @@ t() {   # name, sources...
     fi
 }
 t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
-[ -f test_emf.c ] && t test_emf test_emf.c ../mods/Cruor/emf/emf.c
-[ -f test_keys.c ] && t test_keys test_keys.c ../mods/Cruor/keys.c
-[ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/Cruor/settings_file.c -lm
-[ -f test_spin.c ] && t test_spin test_spin.c ../mods/Cruor/spin.c -lm
+[ -f test_emf.c ] && t test_emf test_emf.c ../mods/BloodGalore/emf/emf.c
+[ -f test_keys.c ] && t test_keys test_keys.c ../mods/BloodGalore/keys.c
+[ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/BloodGalore/settings_file.c -lm
+[ -f test_spin.c ] && t test_spin test_spin.c ../mods/BloodGalore/spin.c -lm
 [ -f test_gc_bindings.c ] && t test_gc_bindings test_gc_bindings.c ../mods/BetterControls/bindings.c
 [ -f test_gc_bindfile.c ] && t test_gc_bindfile test_gc_bindfile.c ../mods/BetterControls/bindfile.c ../mods/BetterControls/bindings.c ../mods/BetterControls/keys.c
 [ -f test_gc_keys.c ] && t test_gc_keys test_gc_keys.c ../mods/BetterControls/keys.c ../mods/BetterControls/bindfile.c ../mods/BetterControls/bindings.c

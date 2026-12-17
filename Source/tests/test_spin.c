@@ -1,7 +1,7 @@
-/* Unit tests for mods/Cruor/spin.c (host build). */
+/* Unit tests for mods/BloodGalore/spin.c (host build). */
 #include <stdio.h>
 #include <math.h>
-#include "../mods/Cruor/spin.h"
+#include "../mods/BloodGalore/spin.h"
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __func__, __LINE__, #c); g_fail++; } } while (0)
 #define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)

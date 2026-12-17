@@ -8,7 +8,8 @@ same() { [ -f "$1" ] || fail "missing $1"; cmp -s "$1" "$2" || fail "$1 differs 
 same ../GameFiles/winmm.dll third_party/Hearth/Loader/winmm.dll
 same ../GameFiles/HearthLoader/HearthCore.dll third_party/Hearth/Loader/HearthLoader/HearthCore.dll
 [ -e ../GameFiles/HearthLoader/Mods/HearthController.dll ] && fail "Hearth Controller is still bundled"
-same ../GameFiles/HearthLoader/Mods/Cruor/cruor.dll third_party/Cruor/cruor.dll
+same ../GameFiles/HearthLoader/Mods/BloodGalore/cruor.dll third_party/Cruor/cruor.dll
+[ -e ../GameFiles/HearthLoader/Mods/CruorHearth.dll ] && fail "the old Cruor mod is still bundled"
 [ -d ../GameFiles/HearthLoader/AddressLibrary ] || fail "missing AddressLibrary"
 for t in tests/build.d/*.sh; do [ -e "$t" ] || continue; . "$t" || fail "$t"; done
 echo "PASS: build layout"

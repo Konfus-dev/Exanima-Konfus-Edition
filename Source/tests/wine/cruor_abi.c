@@ -3,8 +3,8 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
-#include "../../mods/Cruor/emf/emf.h"
-#include "../../mods/Cruor/hookmap.h"
+#include "../../mods/BloodGalore/emf/emf.h"
+#include "../../mods/BloodGalore/hookmap.h"
 
 static uint8_t *g_img;
 static int g_hooks, g_patches, g_bad, g_failOne;

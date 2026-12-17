@@ -1,8 +1,8 @@
-/* Unit tests for mods/Cruor/settings_file.c (host build). */
+/* Unit tests for mods/BloodGalore/settings_file.c (host build). */
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "../mods/Cruor/settings_file.h"
+#include "../mods/BloodGalore/settings_file.h"
 
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __func__, __LINE__, #c); g_fail++; } } while (0)

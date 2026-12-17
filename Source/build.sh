@@ -20,10 +20,9 @@ mkdir -p "$OUT" "$DOC"
 
 # third-party files, in install layout
 cp -r third_party/Hearth/Loader/. "$G/"
-mkdir -p "$OUT/Cruor"
-cp third_party/Cruor/cruor.dll "$OUT/Cruor/"
-cp "third_party/Cruor/README - Cruor.txt" "$DOC/Cruor-original-README.txt"
-cp third_party/Cruor/CREDITS.txt "$DOC/Cruor-CREDITS.txt"
+mkdir -p "$OUT/BloodGalore"
+cp third_party/Cruor/cruor.dll "$OUT/BloodGalore/"                 # Blood Galore's blood engine (penni's Cruor 1.0.1)
+cp third_party/Cruor/CREDITS.txt "$DOC/BloodGalore-CREDITS.txt"
 
 # our mods
 for mk in mods/*/mod.mk.sh; do

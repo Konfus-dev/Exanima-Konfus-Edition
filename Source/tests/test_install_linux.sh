@@ -74,8 +74,18 @@ for f in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll Twi
     [ ! -e "$G/HearthLoader/Mods/$f" ] && ls "$G"/_konfus-replaced/*/HearthLoader/Mods/"$f" >/dev/null 2>&1 && ok || bad "$f not moved aside"
 done
 cmp -s "$T/bind" "$G/HearthLoader/Config/GoodController/Bindings.ini" && ok || bad "Bindings.ini changed"
-grep -q $'^DisabledMods=Cruor\r$' "$G/HearthLoader/HearthLoader.ini" && ok || bad "DisabledMods not cleaned: $(grep DisabledMods "$G/HearthLoader/HearthLoader.ini" | cat -A)"
+grep -q $'^DisabledMods=BloodGalore\r$' "$G/HearthLoader/HearthLoader.ini" && ok || bad "DisabledMods not cleaned: $(grep DisabledMods "$G/HearthLoader/HearthLoader.ini" | cat -A)"
 [ -f "$G/HearthLoader/Mods/BetterControls.dll" ] && ok || bad "BetterControls.dll not installed"
+
+# (n) Blood Galore replaces our Cruor port: the old files moved aside, the new ones in
+CASE=n; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+mkdir -p "$G/HearthLoader/Mods/Cruor"; echo old > "$G/HearthLoader/Mods/Cruor/cruor.dll"
+echo old > "$G/HearthLoader/Mods/CruorHearth.dll"; echo old > "$G/HearthLoader/Mods/CruorHearth.hearth.ini"
+run || bad "exit $? $(tail -3 "$T/out")"
+for f in CruorHearth.dll CruorHearth.hearth.ini Cruor/cruor.dll; do
+    [ ! -e "$G/HearthLoader/Mods/$f" ] && ls "$G"/_konfus-replaced/*/HearthLoader/Mods/"$f" >/dev/null 2>&1 && ok || bad "$f not moved aside"
+done
+[ -f "$G/HearthLoader/Mods/BloodGalore.dll" ] && [ -f "$G/HearthLoader/Mods/BloodGalore/cruor.dll" ] && ok || bad "Blood Galore not installed"
 
 # (k) two runs in the same second keep both sets of moved-aside files
 CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima

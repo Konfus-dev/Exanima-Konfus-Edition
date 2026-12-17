@@ -1,9 +1,9 @@
-/* Unit tests for the EMTK stand-in (mods/Cruor/emf/emf.c), host build with a fake backend. */
+/* Unit tests for the EMTK stand-in (mods/BloodGalore/emf/emf.c), host build with a fake backend. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
-#include "../mods/Cruor/emf/emf.h"
+#include "../mods/BloodGalore/emf/emf.h"
 
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __func__, __LINE__, #c); g_fail++; } } while (0)

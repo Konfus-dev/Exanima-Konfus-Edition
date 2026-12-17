@@ -1,7 +1,7 @@
-/* Unit tests for mods/Cruor/keys.c (host build). */
+/* Unit tests for mods/BloodGalore/keys.c (host build). */
 #include <stdio.h>
 #include <string.h>
-#include "../mods/Cruor/keys.h"
+#include "../mods/BloodGalore/keys.h"
 
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __func__, __LINE__, #c); g_fail++; } } while (0)

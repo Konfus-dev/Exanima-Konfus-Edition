@@ -83,8 +83,19 @@ try {
         if (-not (Test-Path (Join-Path $mods $f)) -and $aside) { Ok } else { Bad "$f not moved aside" }
     }
     if ((Get-FileHash $bind).Hash -eq $bindHash) { Ok } else { Bad 'Bindings.ini changed' }
-    if ([IO.File]::ReadAllText($hini) -match "DisabledMods=Cruor`r`n") { Ok } else { Bad "DisabledMods not cleaned: $([IO.File]::ReadAllText($hini))" }
+    if ([IO.File]::ReadAllText($hini) -match "DisabledMods=BloodGalore`r`n") { Ok } else { Bad "DisabledMods not cleaned: $([IO.File]::ReadAllText($hini))" }
     if (Test-Path (Join-Path $mods 'BetterControls.dll')) { Ok } else { Bad 'BetterControls.dll not installed' }
+
+    # (n) Blood Galore replaces our Cruor port
+    $script:case = 'n'; $script:root = Join-Path $T 'Steam N'; $g = New-Game $script:root
+    $mods = Join-Path $g 'HearthLoader\Mods'; New-Item -ItemType Directory -Force (Join-Path $mods 'Cruor') | Out-Null
+    foreach ($f in 'CruorHearth.dll', 'CruorHearth.hearth.ini', 'Cruor\cruor.dll') { Set-Content (Join-Path $mods $f) 'old' }
+    if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    foreach ($f in 'CruorHearth.dll', 'CruorHearth.hearth.ini', 'Cruor\cruor.dll') {
+        $aside = Get-ChildItem -ErrorAction SilentlyContinue (Join-Path $g '_konfus-replaced') | Where-Object { Test-Path (Join-Path $_.FullName "HearthLoader\Mods\$f") }
+        if (-not (Test-Path (Join-Path $mods $f)) -and $aside) { Ok } else { Bad "$f not moved aside" }
+    }
+    if ((Test-Path (Join-Path $mods 'BloodGalore.dll')) -and (Test-Path (Join-Path $mods 'BloodGalore\cruor.dll'))) { Ok } else { Bad 'Blood Galore not installed' }
 
     # (k) two runs in the same second keep both moved-aside files
     $script:case = 'k'; Set-Content (Join-Path $g 'winmm.dll') 'first'; Run @() | Out-Null; Set-Content (Join-Path $g 'winmm.dll') 'second'

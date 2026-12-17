@@ -117,12 +117,14 @@ if ($Uninstall) {
 foreach ($c in 'AnvilLoader', 'AnvilWinmmBase.dll', 'emtk', 'mods\Cruor', 'Play Exanima with Cruor.vbs') { Move-Aside $c }
 # Better Controls replaces Hearth Controller, the twin-stick trial and Good Controller (its settings carry over)
 foreach ($c in 'HearthController.dll', 'HearthController.hearth.ini', 'TwinStickSpike.dll', 'TwinStickSpike.hearth.ini', 'GoodController.dll', 'GoodController.hearth.ini') { Move-Aside (Join-Path 'HearthLoader\Mods' $c) }
+# Blood Galore replaces our Cruor port (its settings carry over)
+foreach ($c in 'CruorHearth.dll', 'CruorHearth.hearth.ini', 'Cruor') { Move-Aside (Join-Path 'HearthLoader\Mods' $c) }
 $hini = Join-Path $GameDir 'HearthLoader\HearthLoader.ini'
-if (Test-Path $hini) {   # forget the replaced mods in the switched-off list
+if (Test-Path $hini) {   # forget the replaced mods in the switched-off list (a switched-off Cruor stays off as Blood Galore)
     $txt = [IO.File]::ReadAllText($hini)
     $new = [regex]::Replace($txt, '(?m)^DisabledMods=([^\r\n]*)', {
         param($m)
-        $keep = $m.Groups[1].Value -split '[,; ]+' | Where-Object { $_ -and $_ -ne 'HearthController' -and $_ -ne 'TwinStickSpike' -and $_ -ne 'GoodController' }
+        $keep = $m.Groups[1].Value -split '[,; ]+' | Where-Object { $_ -and $_ -ne 'HearthController' -and $_ -ne 'TwinStickSpike' -and $_ -ne 'GoodController' } | ForEach-Object { if ($_ -eq 'Cruor') { 'BloodGalore' } else { $_ } }
         'DisabledMods=' + ($keep -join ',')
     })
     if ($new -ne $txt) { [IO.File]::WriteAllText($hini, $new) }

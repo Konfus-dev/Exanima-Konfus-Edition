@@ -21,7 +21,7 @@
 #include "settings.h"
 #include "spin.h"
 
-#define OWNER L"Cruor"
+#define OWNER L"BloodGalore"
 
 static HearthLogFn g_log;
 static const HearthNotifyApiV1 *g_notify;
@@ -38,8 +38,8 @@ static void logw(const wchar_t *fmt, ...)
     wchar_t b[512]; va_list a; va_start(a, fmt); _vsnwprintf(b, 511, fmt, a); va_end(a); b[511] = 0;
     if (g_log) g_log(b);
 }
-static void loga(const char *line) { logw(L"[Cruor] %hs", line); }
-static void notify(const wchar_t *t, int kind) { if (g_notify) g_notify->Notify(t, kind); logw(L"[Cruor] %ls", t); }
+static void loga(const char *line) { logw(L"[BloodGalore] %hs", line); }
+static void notify(const wchar_t *t, int kind) { if (g_notify) g_notify->Notify(t, kind); logw(L"[BloodGalore] %ls", t); }
 
 /* ---- backend: hooks through Hearth ---- */
 #define MAX_SITES 512
@@ -59,14 +59,14 @@ static int be_hook_install(const char *name, void *target, void *replacement, vo
 {
     uint32_t rva = (uint32_t)((uint8_t *)target - g_exe);
     const CruorHookSite *s = site_for(rva);
-    if (!s || (!s->nCalls && !s->nSlots)) { logw(L"[Cruor] Hook %hs at +0x%X isn't in the map for this game version - skipped.", name, rva); return -20; }
+    if (!s || (!s->nCalls && !s->nSlots)) { logw(L"[BloodGalore] Hook %hs at +0x%X isn't in the map for this game version - skipped.", name, rva); return -20; }
     int first = g_nInst, shared = 0;
     void *orig = target;
     for (uint32_t i = 0; i < s->nCalls; i++) {
         if (g_nInst >= MAX_SITES) goto undo;
         HearthHookResult r; memset(&r, 0, sizeof r); r.size = sizeof r;
         int e = g_calls->Install(OWNER, g_exe + s->calls[i], target, replacement, &g_next[g_nInst], &r);
-        if (e != 0) { logw(L"[Cruor] Hook %hs: Hearth refused the call at +0x%X (error %d).", name, s->calls[i], e); goto undo; }
+        if (e != 0) { logw(L"[BloodGalore] Hook %hs: Hearth refused the call at +0x%X (error %d).", name, s->calls[i], e); goto undo; }
         if (r.flags & 4) shared++;
         g_inst[g_nInst].target = rva; g_inst[g_nInst].handle = r.handle; g_nInst++;
     }
@@ -77,12 +77,12 @@ static int be_hook_install(const char *name, void *target, void *replacement, vo
         q.replacement = replacement; q.next = &g_next[g_nInst];
         HearthHookResult r; memset(&r, 0, sizeof r); r.size = sizeof r;
         int e = g_hooks->InstallPointer(OWNER, &q, &r);
-        if (e != 0) { logw(L"[Cruor] Hook %hs: Hearth refused the table slot at +0x%X (error %d).", name, s->slots[i], e); goto undo; }
+        if (e != 0) { logw(L"[BloodGalore] Hook %hs: Hearth refused the table slot at +0x%X (error %d).", name, s->slots[i], e); goto undo; }
         if (r.flags & 4) { shared++; orig = g_next[g_nInst]; }   /* another mod is below us: call on through it */
         g_inst[g_nInst].target = rva; g_inst[g_nInst].handle = r.handle; g_nInst++;
     }
     *original = orig;
-    logw(L"[Cruor] Hooked %hs (+0x%X) at %u call%ls and %u table slot%ls through Hearth%ls.", name, rva,
+    logw(L"[BloodGalore] Hooked %hs (+0x%X) at %u call%ls and %u table slot%ls through Hearth%ls.", name, rva,
          s->nCalls, s->nCalls == 1 ? L"" : L"s", s->nSlots, s->nSlots == 1 ? L"" : L"s", shared ? L" (shared with another mod)" : L"");
     return 0;
 undo:
@@ -103,13 +103,13 @@ static int be_hook_remove(const char *name, void *target)
 static struct { uint8_t *at; uint32_t handle; } g_patches[MAX_PATCHES];
 static int be_patch_apply(uint8_t *at, const uint8_t *bytes, size_t len, uint8_t *saved)
 {
-    if (!g_patch) { logw(L"[Cruor] This Hearth Loader has no code patch service - patch skipped."); return -1; }
+    if (!g_patch) { logw(L"[BloodGalore] This Hearth Loader has no code patch service - patch skipped."); return -1; }
     memcpy(saved, at, len);
     HearthHookResult r; memset(&r, 0, sizeof r); r.size = sizeof r;
     int e = g_patch->Patch(OWNER, at, saved, (uint32_t)len, 0, bytes, (uint32_t)len, &r);
-    if (e != 0) { logw(L"[Cruor] Hearth refused the patch at +0x%X (error %d).", (unsigned)(at - g_exe), e); return e; }
+    if (e != 0) { logw(L"[BloodGalore] Hearth refused the patch at +0x%X (error %d).", (unsigned)(at - g_exe), e); return e; }
     for (int i = 0; i < MAX_PATCHES; i++) if (!g_patches[i].at) { g_patches[i].at = at; g_patches[i].handle = r.handle; break; }
-    logw(L"[Cruor] Patched %u bytes at +0x%X through Hearth.", (unsigned)len, (unsigned)(at - g_exe));
+    logw(L"[BloodGalore] Patched %u bytes at +0x%X through Hearth.", (unsigned)len, (unsigned)(at - g_exe));
     return 0;
 }
 static int be_patch_revert(uint8_t *at, const uint8_t *saved, size_t len)
@@ -217,7 +217,7 @@ static void spin_patch(uint8_t *cr)
     static const uint8_t zero[14] = { 0 };
     uint8_t *site = cr + 0x2D904, *pad = cr + 0xA8590, *lim = cr + 0x2D70E;
     if (memcmp(site, call, 5) || memcmp(lim, rate, 6) || memcmp(pad, zero, 14)) {
-        logw(L"[Cruor] This cruor.dll isn't the one the spinning test spray was made for - the spray won't turn.");
+        logw(L"[BloodGalore] This cruor.dll isn't the one the spinning test spray was made for - the spray won't turn.");
         return;
     }
     g_emit = (Emit_t)(void *)(cr + 0x4D520);
@@ -226,10 +226,10 @@ static void spin_patch(uint8_t *cr)
     int32_t rel = (int32_t)(pad - (site + 5));
     uint32_t ns = 30000000;                                                   /* 30 ms: a smooth ring */
     if (!write_code(pad, jmp, 14) || !write_code(site + 1, &rel, 4) || !write_code(lim + 2, &ns, 4)) {
-        logw(L"[Cruor] Couldn't set up the spinning test spray (Windows error %u).", GetLastError());
+        logw(L"[BloodGalore] Couldn't set up the spinning test spray (Windows error %u).", GetLastError());
         return;
     }
-    logw(L"[Cruor] Testing mode spray turns around the player and rains back onto them (a full turn every %.1f s).", SPIN_PERIOD);
+    logw(L"[BloodGalore] Testing mode spray turns around the player and rains back onto them (a full turn every %.1f s).", SPIN_PERIOD);
 }
 
 /* Blood on characters (you, Darrinette, everyone): Cruor 1.0.1 walks the game's character
@@ -239,10 +239,10 @@ static void body_list_patch(uint8_t *cr)
 {
     static const uint8_t was[10] = { 0x8B, 0x47, 0x70, 0x31, 0xC9, 0x85, 0xC0, 0x0F, 0x4F, 0xC8 };
     uint8_t *at = cr + 0x2441F;
-    if (memcmp(at, was, sizeof was)) { logw(L"[Cruor] This cruor.dll isn't the one the blood-on-characters fix was made for - left as is."); return; }
+    if (memcmp(at, was, sizeof was)) { logw(L"[BloodGalore] This cruor.dll isn't the one the blood-on-characters fix was made for - left as is."); return; }
     uint8_t b = 0x60;
-    if (!write_code(at + 2, &b, 1)) { logw(L"[Cruor] Couldn't apply the blood-on-characters fix (Windows error %u).", GetLastError()); return; }
-    logw(L"[Cruor] Blood can land on characters (character list fix for Exanima 0.9.5.2).");
+    if (!write_code(at + 2, &b, 1)) { logw(L"[BloodGalore] Couldn't apply the blood-on-characters fix (Windows error %u).", GetLastError()); return; }
+    logw(L"[BloodGalore] Blood can land on characters (character list fix for Exanima 0.9.5.2).");
 }
 
 /* replace one import of `mod` (by name); returns the old function or NULL */
@@ -288,50 +288,61 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     g_inputCaptured = (HearthInputCapturedFn)(void *)GetProcAddress(hc, "HearthInputCaptured");
     g_menuOpen = (HearthMenuOpenFn)(void *)GetProcAddress(hc, "HearthMenuOpen");
     g_exe = (uint8_t *)GetModuleHandleW(NULL);
-    logw(L"[Cruor] Cruor 1.0.1 on Hearth starting.");
+    logw(L"[BloodGalore] Blood Galore starting (Cruor 1.0.1 blood engine).");
 
-    if (!g_hooks || !g_calls || !settings) { notify(L"Cruor needs a newer Hearth Loader - not started.", HEARTH_NOTE_BAD); return; }
+    if (!g_hooks || !g_calls || !settings) { notify(L"Blood Galore needs a newer Hearth Loader - not started.", HEARTH_NOTE_BAD); return; }
     const wchar_t *ver = addr && addr->Version ? addr->Version() : L"?";
     if (wcscmp(ver, CRUOR_MAP_GAME) != 0) {
-        logw(L"[Cruor] Game version %ls, but this build is for %ls.", ver, CRUOR_MAP_GAME);
-        notify(L"Cruor: this Exanima version isn't supported - blood is the game's own.", HEARTH_NOTE_BAD);
+        logw(L"[BloodGalore] Game version %ls, but this build is for %ls.", ver, CRUOR_MAP_GAME);
+        notify(L"Blood Galore: this Exanima version isn't supported - blood is the game's own.", HEARTH_NOTE_BAD);
         return;
     }
 
     wcsncpy(g_cfg, ctx->configDir, MAX_PATH - 1);
+    {   /* carry Cruor's settings over (its F10 page and its own settings file) */
+        static const wchar_t *const from[] = { L"Cruor\\Cruor.ini", L"Cruor\\Cruor-settings.txt" };
+        static const wchar_t *const to[] = { L"BloodGalore.ini", L"Cruor-settings.txt" };
+        for (int i = 0; i < 2; i++) {
+            wchar_t a[MAX_PATH], b[MAX_PATH];
+            _snwprintf(a, MAX_PATH - 1, L"%ls\\..\\%ls", g_cfg, from[i]); a[MAX_PATH - 1] = 0;
+            _snwprintf(b, MAX_PATH - 1, L"%ls\\%ls", g_cfg, to[i]); b[MAX_PATH - 1] = 0;
+            CreateDirectoryW(g_cfg, NULL);
+            if (CopyFileW(a, b, TRUE)) logw(L"[BloodGalore] Took over Cruor's %ls.", to[i]);
+        }
+    }
     CreateDirectoryW(g_cfg, NULL);
     wchar_t path[MAX_PATH];
     _snwprintf(path, MAX_PATH - 1, L"%ls\\Cruor-settings.txt", g_cfg); path[MAX_PATH - 1] = 0;
     cruor_settings_register(settings, path, g_log);
 
-    _snwprintf(path, MAX_PATH - 1, L"%ls\\Mods\\Cruor\\emf.dll", ctx->loaderDir); path[MAX_PATH - 1] = 0;
+    _snwprintf(path, MAX_PATH - 1, L"%ls\\Mods\\BloodGalore\\emf.dll", ctx->loaderDir); path[MAX_PATH - 1] = 0;
     HMODULE emf = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
     void (*setBackend)(const EmfBackend *) = emf ? (void (*)(const EmfBackend *))(void *)GetProcAddress(emf, "emf_set_backend") : NULL;
-    if (!setBackend) { logw(L"[Cruor] Couldn't load %ls (Windows error %u).", path, GetLastError()); notify(L"Cruor couldn't start - see the Hearth log.", HEARTH_NOTE_BAD); return; }
+    if (!setBackend) { logw(L"[BloodGalore] Couldn't load %ls (Windows error %u).", path, GetLastError()); notify(L"Blood Galore couldn't start - see the Hearth log.", HEARTH_NOTE_BAD); return; }
     IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(g_exe + ((IMAGE_DOS_HEADER *)g_exe)->e_lfanew);
     EmfBackend be = { g_exe, nt->OptionalHeader.SizeOfImage, heap_alloc, be_hook_install, be_hook_remove,
                       be_patch_apply, be_patch_revert, be_setting_bool, loga };
     setBackend(&be);
 
-    _snwprintf(path, MAX_PATH - 1, L"%ls\\Mods\\Cruor\\cruor.dll", ctx->loaderDir); path[MAX_PATH - 1] = 0;
+    _snwprintf(path, MAX_PATH - 1, L"%ls\\Mods\\BloodGalore\\cruor.dll", ctx->loaderDir); path[MAX_PATH - 1] = 0;
     HMODULE cruor = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!cruor) {
-        logw(L"[Cruor] Couldn't load %ls (Windows error %u). On Windows, it needs the Microsoft Visual C++ runtime (2015-2022, x64).", path, GetLastError());
-        notify(L"Cruor couldn't start - see the Hearth log.", HEARTH_NOTE_BAD); return;
+        logw(L"[BloodGalore] Couldn't load %ls (Windows error %u). On Windows, it needs the Microsoft Visual C++ runtime (2015-2022, x64).", path, GetLastError());
+        notify(L"Blood Galore couldn't start - see the Hearth log.", HEARTH_NOTE_BAD); return;
     }
     g_realKey = (GetAsyncKeyState_t)patch_import(cruor, "USER32.dll", "GetAsyncKeyState", (void *)my_GetAsyncKeyState);
     g_realCreate = (CreateFileW_t)patch_import(cruor, "KERNEL32.dll", "CreateFileW", (void *)my_CreateFileW);
     g_realMkdir = (CreateDirectoryW_t)patch_import(cruor, "KERNEL32.dll", "CreateDirectoryW", (void *)my_CreateDirectoryW);
     g_realFind = (FindFirstFileExW_t)patch_import(cruor, "KERNEL32.dll", "FindFirstFileExW", (void *)my_FindFirstFileExW);
-    if (!g_realKey) logw(L"[Cruor] cruor.dll's GetAsyncKeyState import wasn't found - its keys are not remapped.");
-    if (!g_realCreate || !g_realMkdir || !g_realFind) logw(L"[Cruor] Some of cruor.dll's file imports weren't found - its files may land in the game folder.");
+    if (!g_realKey) logw(L"[BloodGalore] cruor.dll's GetAsyncKeyState import wasn't found - its keys are not remapped.");
+    if (!g_realCreate || !g_realMkdir || !g_realFind) logw(L"[BloodGalore] Some of cruor.dll's file imports weren't found - its files may land in the game folder.");
 
     spin_patch((uint8_t *)cruor);
     body_list_patch((uint8_t *)cruor);
 
     bool (*enable)(void) = (bool (*)(void))(void *)GetProcAddress(cruor, "enable");
-    if (!enable) { notify(L"Cruor couldn't start: cruor.dll has no enable().", HEARTH_NOTE_BAD); return; }
+    if (!enable) { notify(L"Blood Galore couldn't start: cruor.dll has no enable().", HEARTH_NOTE_BAD); return; }
     bool ok = enable();
-    logw(L"[Cruor] enable() returned %ls; %d game hooks in place through Hearth.", ok ? L"true" : L"false", g_nInst);
-    if (!ok) notify(L"Cruor didn't start - see the Hearth log.", HEARTH_NOTE_BAD);
+    logw(L"[BloodGalore] enable() returned %ls; %d game hooks in place through Hearth.", ok ? L"true" : L"false", g_nInst);
+    if (!ok) notify(L"Blood Galore didn't start - see the Hearth log.", HEARTH_NOTE_BAD);
 }

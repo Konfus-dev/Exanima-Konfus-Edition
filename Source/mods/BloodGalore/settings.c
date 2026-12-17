@@ -65,7 +65,7 @@ static int write_file(const double v[CRUOR_NSET])
     char buf[2048]; size_t n = cruor_format(v, buf, sizeof buf);
     if (!n) return 0;
     HANDLE h = CreateFileW(g_path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, 0, NULL);
-    if (h == INVALID_HANDLE_VALUE) { logf_(L"[Cruor] Couldn't write %ls (Windows error %u).", g_path, GetLastError()); return 0; }
+    if (h == INVALID_HANDLE_VALUE) { logf_(L"[BloodGalore] Couldn't write %ls (Windows error %u).", g_path, GetLastError()); return 0; }
     DWORD w = 0; WriteFile(h, buf, (DWORD)n, &w, NULL); CloseHandle(h);
     file_time(&g_lastWrite);
     return w == n;
@@ -86,7 +86,7 @@ static void on_apply(void *user, uint32_t page, const double *values, uint32_t c
     (void)user; (void)page;
     if (count < CRUOR_NSET) return;
     write_file(values);
-    logf_(L"[Cruor] Settings applied.");
+    logf_(L"[BloodGalore] Settings applied.");
 }
 
 static DWORD WINAPI watcher(void *arg)
@@ -131,18 +131,18 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
     t->help = L"While on, your character sprays blood continuously - no health lost. For trying settings out; switch it off to stop.";
     t->help2 = L"section:Testing";
     HearthSettingV1 *c = &g_set[IDX_CLEAR];
-    c->type = HEARTH_KEY; c->label = L"Cruor: clear all blood"; c->defValue = HEARTH_KEY_VALUE(VK_F6, 0);
+    c->type = HEARTH_KEY; c->label = L"Blood Galore: clear all blood"; c->defValue = HEARTH_KEY_VALUE(VK_F6, 0);
     c->help = L"Removes all blood from the level.";
     HearthSettingV1 *o = &g_set[IDX_ONOFF];
-    o->type = HEARTH_KEY; o->label = L"Cruor: blood on / off"; o->defValue = HEARTH_KEY_VALUE(VK_F5, 0);
-    o->help = L"Switches Cruor's blood off (the game's own blood) and on again.";
+    o->type = HEARTH_KEY; o->label = L"Blood Galore: blood on / off"; o->defValue = HEARTH_KEY_VALUE(VK_F5, 0);
+    o->help = L"Switches Blood Galore's blood off (the game's own blood) and on again.";
 
     static HearthPageV1 page;
     memset(&page, 0, sizeof page);
-    page.size = sizeof page; page.version = 1; page.id = L"Cruor"; page.title = L"Cruor";
+    page.size = sizeof page; page.version = 1; page.id = L"BloodGalore"; page.title = L"Blood Galore";
     page.count = NALL; page.settings = g_set; page.onApply = on_apply; page.modVersion = L"1.0.1-hearth.1";
     g_page = api->RegisterPage(&page);
-    if (g_page <= 0) { logf_(L"[Cruor] Settings page not registered (%d).", g_page); return 0; }
+    if (g_page <= 0) { logf_(L"[BloodGalore] Settings page not registered (%d).", g_page); return 0; }
 
     double all[NALL]; page_values(all);
     double fv[CRUOR_NSET]; memcpy(fv, all, sizeof fv);
