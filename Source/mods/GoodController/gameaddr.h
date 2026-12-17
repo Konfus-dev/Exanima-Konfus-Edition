@@ -1,0 +1,176 @@
+/* Good Controller - Exanima 0.9.5.2 x64 game addresses (EX-00602000-F12F27F3).
+ * RVAs from Exanima.exe's base. Found by static analysis (Task 1); details, excerpts
+ * and confidence in docs/reference/exanima-controller-re.md. Code sites are checked by
+ * tools/check_controller_addrs.py. Every function listed must be called on the game
+ * thread (the window thread: the frame runs inside the game's window procedure). */
+#ifndef GC_GAMEADDR_H
+#define GC_GAMEADDR_H
+
+#define GC_GAME_VERSION L"EX-00602000-F12F27F3"
+
+/* ---- hook sites (Hearth CALL hooks) ---- */
+#define GC_RVA_PADPOLL_SITE      0xAA225   /* CALL in the input poll (MovementA) -> pad poller; runs only while the 3D view has focus */
+#define GC_RVA_PADPOLL_FN        0x22EC60  /* the pad poller (no args, no return) */
+#define GC_PADPOLL_SITE_BYTES    "\xe8\x36\x4a\x18\x00"
+#define GC_RVA_FRAME_SWAP_SITE   0x2699B   /* CALL in the frame function -> swap wrapper; every drawn frame, GL context current (Cruor hooks it too) */
+#define GC_RVA_FRAME_SWAP_FN     0x21E60   /* swap wrapper: calls [GC_RVA_SWAPBUFFERS_PTR] (no args) */
+#define GC_FRAME_SWAP_SITE_BYTES "\xe8\xc0\xb4\xff\xff"
+#define GC_RVA_SWAPBUFFERS_PTR   0x498900  /* game's wglSwapBuffers pointer; Hearth owns it (var.Gl.SwapBuffersPtr) - don't touch */
+
+/* ---- movement / aim (from the trial) ---- */
+#define GC_RVA_MOVE_VEC          0x5B29F0  /* float[3] move, world, y = 0, length 0..1 */
+#define GC_RVA_AIM_VEC           0x5B2A00  /* float[3] aim, world, y = 0, length 0..1 */
+#define GC_RVA_RUN_BYTE          0x5B2A10  /* uint8 run */
+#define GC_RVA_SPRINT_BYTE       0x5B2A20  /* uint8 sprint */
+#define GC_RVA_KEY_BITS          0x49CDC0  /* uint32 game key state bits (1 W .. 0x200 Cursor Look) */
+#define GC_RVA_MOUSE_BITS        0x49CDD0  /* uint32 game mouse bits (1 LMB, 2 RMB) */
+#define GC_RVA_CURSOR_X          0x49CE50  /* int32 game cursor client x; while the pad aims, the projected aim point = the reticle */
+#define GC_RVA_CURSOR_Y          0x49CE60  /* int32 game cursor client y */
+#define GC_RVA_CONTROLLER_MODE   0x2B72D0  /* uint8 the game's "Controller mode enabled" option (pad aim is ignored when 0) */
+#define GC_RVA_PLAYER            0x4F0830  /* TSGCharacter* player */
+#define GC_RVA_CONTROL           0x4EFD70  /* TPlayerControl* (Hearth var.CtlPtr) */
+#define GC_RVA_GAMEEDIT          0x4EFDD0  /* TGameEditControls* (hover/use logic of the 3D view) */
+#define GC_RVA_VIEWPORT          0x4EFC90  /* T3DViewport* (the 3D view form) */
+#define GC_RVA_CAMERA_TURN_FN    0x90460   /* void(float *dir, void *nav): turn the camera; dir = -aim */
+
+/* ---- GUI state ---- */
+#define GC_RVA_GUI_FOCUS         0x49A980  /* TGUIForm* with keyboard focus (Hearth var.GuiMain); != viewport = world input off */
+#define GC_RVA_GUI_ACTIVE_TASK   0x499780  /* TGUITask* active top-level task (screen) */
+#define GC_RVA_GUI_ROOT          0x49A930  /* TGUIForm* root screen (Hearth var.Screen) */
+#define GC_RVA_GUI_CURSOR        0x49A960  /* TCursor* the game's mouse object */
+#define GC_RVA_GUI_MOUSE_FORM    0x49AA60  /* TGUIForm* form taking mouse buttons; world LMB/RMB only when == viewport */
+#define GC_RVA_HWND              0x499570  /* HWND of the game window */
+#define GC_RVA_CURSOR_SHAPE      0x2ABF00  /* int32 current Win32 cursor index (-1 = hidden via ShowCursor) */
+#define GC_RVA_CURSOR_TABLE      0x4996D0  /* HCURSOR[7] CurDflt, CurUpDn, CurLfRt, CurNWSE, CurDLUR, CurPSel, CurAdd */
+#define GC_RVA_SET_FOCUS_FN      0x29AA0   /* void(TGUIForm *f, int idx): set focus (NULL = previous) - read only, don't call */
+#define GC_RVA_CURSOR_SET_FN     0x22780   /* void(int x, int y): put the pointer at client x,y (ClientToScreen + SetCursorPos) */
+#define GC_RVA_CURSOR_GET_FN     0x22710   /* void(int *x, int *y): pointer client position */
+
+/* window classes: VMT RVAs, compare with *(form) - exeBase */
+#define GC_RVA_VMT_TGUITASK      0x2F9280
+#define GC_RVA_VMT_INVENTORY     0x3174E8  /* inventory (and the player's own) */
+#define GC_RVA_VMT_JOURNAL       0x3176C8
+#define GC_RVA_VMT_CHARLOOT      0x317A48  /* containers and bodies */
+#define GC_RVA_VMT_SHOP          0x323270  /* trading */
+#define GC_RVA_VMT_DIALOGUE      0x3276D0  /* TDialogueChoices */
+#define GC_RVA_VMT_MAINMENU      0x312ED0
+#define GC_RVA_VMT_ENDSESSION    0x313290  /* in-game Esc menu (TEndSessionMenu : TMainMenu) */
+#define GC_RVA_VMT_CHARCREATION  0x315280
+#define GC_RVA_VMT_CONFIRM       0x315650
+#define GC_RVA_VMT_RESETPORTAL   0x315468
+#define GC_RVA_VMT_SKILLSELECT   0x317C28
+#define GC_RVA_VMT_SKILLUI       0x339508
+#define GC_RVA_VMT_THAUMTREE     0x32B620
+#define GC_RVA_VMT_MESSAGEBOX    0x2F9840
+#define GC_RVA_VMT_SETTINGS      0x3078F0  /* TSGSettingDlg */
+#define GC_RVA_VMT_READKEY       0x307710  /* "press a key" while rebinding */
+#define GC_RVA_VMT_TRANSITION    0x312CE8
+
+/* ---- bindings ---- */
+#define GC_RVA_BIND_SCAN         0x2B7440  /* uint32[23] current bindings as scan codes (0x100 = extended, 0x8000|vk = mouse button) */
+#define GC_RVA_BIND_SCAN_DEFAULT 0x2B74A0  /* uint32[23] defaults */
+#define GC_BIND_COUNT            23
+#define GC_RVA_BIND_APPLY_FN     0x118C80  /* refreshes the VK variables below from GC_RVA_BIND_SCAN */
+/* VK variables (each 16 bytes apart; read the low 16 bits) */
+#define GC_RVA_VK_FORWARD        0x2B72E0
+#define GC_RVA_VK_LEFT           0x2B72F0
+#define GC_RVA_VK_BACK           0x2B7300
+#define GC_RVA_VK_RIGHT          0x2B7310
+#define GC_RVA_VK_CROUCH         0x2B7320
+#define GC_RVA_VK_RUN            0x2B7330
+#define GC_RVA_VK_ALT_ATTACK     0x2B7340
+#define GC_RVA_VK_ORBIT          0x2B7350
+#define GC_RVA_VK_CURSOR_LOOK    0x2B7360
+#define GC_RVA_VK_INTERACT       0x2B7370
+#define GC_RVA_VK_INVENTORY      0x2B7380
+#define GC_RVA_VK_TOGGLE_COMBAT  0x2B7390
+#define GC_RVA_VK_SKILLS         0x2B73A0
+#define GC_RVA_VK_SWITCH_EQUIP   0x2B73B0
+#define GC_RVA_VK_FLIP_WEAPON    0x2B73C0
+#define GC_RVA_VK_JOURNAL        0x2B73D0
+#define GC_RVA_VK_TALK           0x2B73E0
+#define GC_RVA_VK_POWER_BAR      0x2B73F0
+#define GC_RVA_VK_POWER_TREE     0x2B7400
+#define GC_RVA_VK_USE_POWER      0x2B7410
+#define GC_RVA_VK_NEXT_POWER     0x2B7420
+#define GC_RVA_VK_PREV_POWER     0x2B7430
+/* index into GC_RVA_BIND_SCAN for each action */
+#define GC_BIND_FORWARD 0
+#define GC_BIND_BACK 1
+#define GC_BIND_LEFT 2
+#define GC_BIND_RIGHT 3
+#define GC_BIND_RUN 4
+#define GC_BIND_CROUCH 5
+#define GC_BIND_ORBIT 6
+#define GC_BIND_CURSOR_LOOK 7
+#define GC_BIND_INTERACT 8
+#define GC_BIND_TOGGLE_COMBAT 9
+#define GC_BIND_INVENTORY 10
+#define GC_BIND_SKILLS 11
+#define GC_BIND_JOURNAL 12
+#define GC_BIND_ALT_ATTACK 13
+#define GC_BIND_SWITCH_EQUIP 14
+#define GC_BIND_TALK 15
+#define GC_BIND_POWER_BAR 16
+#define GC_BIND_POWER_TREE 17
+#define GC_BIND_PREV_POWER 18
+#define GC_BIND_NEXT_POWER 19
+#define GC_BIND_USE_POWER 20
+/* 21 unused */
+#define GC_BIND_FLIP_WEAPON 22
+
+/* ---- picking usable objects ---- */
+#define GC_RVA_PICK_FN           0x8FB30   /* bool(T3DViewport*, float x, float y, GcHit *out, bool (*filter)(node*)): ray pick at client px */
+#define GC_RVA_PICK_FILTER_FN    0x11A590  /* the hover filter the game passes to GC_RVA_PICK_FN */
+#define GC_RVA_PICK_CLASSIFY_FN  0x118F80  /* int(object*): 0 = not usable, else kind (see doc) */
+#define GC_RVA_NODE_ROOT_FN      0x4FCB0   /* node* (node*): walk up to the object root */
+#define GC_RVA_HOVER_FN          0x11A690  /* the game's hover/use test (event 0x4001 of the 3D view) */
+
+/* ---- world -> client pixels (pure maths, no call needed) ---- */
+#define GC_RVA_WORLD_TO_CAM_FN   0x18960   /* void(float out[3], const float p[3], const float *cam40) */
+#define GC_RVA_CAM_TO_SCREEN_FN  0x4C5F0   /* void(T3DViewport*, float out[3], const float in[3]) */
+
+/* ---- struct offsets ---- */
+#define GC_OFF_CHAR_BEHAVIOUR    0xD40     /* TPlayerBehaviour* */
+#define GC_OFF_CHAR_POS          0xAB4     /* float[3] character position */
+#define GC_OFF_CHAR_GROUND_Y     0xA60     /* float; aim plane y = this + 80 */
+#define GC_OFF_CHAR_AIM_SMOOTH   0xCB0     /* float[3] smoothed aim */
+#define GC_OFF_CHAR_AIM          0xCC0     /* float[3] aim target direction */
+#define GC_OFF_CHAR_COMBAT       0x12FE    /* uint8 copy of the combat flag */
+#define GC_OFF_CTL_NAV           0x48      /* TPlayerControl -> nav camera */
+#define GC_OFF_CTL_VIEW          0x60      /* TPlayerControl -> 3D view form */
+#define GC_OFF_CTL_ACTIONS       0xA8      /* uint32 actions allowed now (2 inventory, 4 use power, 8 talk, 0x10 switch equipped) */
+#define GC_OFF_CTL_BLOCKED_AC    0xAC      /* uint8 key actions off when set */
+#define GC_OFF_CTL_COMBAT        0xAE      /* uint8 combat stance on (Toggle Combat) */
+#define GC_OFF_CTL_BLOCKED_AF    0xAF      /* uint8 key actions and combat toggle off when set */
+#define GC_OFF_GAMEEDIT_VIEW     0x18      /* TGameEditControls -> T3DViewport */
+#define GC_OFF_GAMEEDIT_HOVER_KIND 0x08    /* uint32 last hover result kind (0 = none) */
+#define GC_OFF_GAMEEDIT_HOVER_OBJ  0x10    /* object* last hover target */
+#define GC_OFF_VIEW_CAMERA       0x1C0     /* T3DViewport -> TCamera */
+#define GC_OFF_VIEW_W            0x19C     /* int32 width px */
+#define GC_OFF_VIEW_H            0x1A0     /* int32 height px */
+#define GC_OFF_VIEW_PROJ         0x1A8     /* float* projection; [+0xA0] x scale, [+0xB4] y scale */
+#define GC_OFF_PROJ_XSCALE       0xA0
+#define GC_OFF_PROJ_YSCALE       0xB4
+#define GC_OFF_CAM_RIGHT         0x40      /* float[3] screen right */
+#define GC_OFF_CAM_UP            0x4C      /* float[3] screen up */
+#define GC_OFF_CAM_BACK          0x58      /* float[3] third row (view z; points behind the camera) */
+#define GC_OFF_CAM_POS           0x64      /* float[3] camera position */
+#define GC_OFF_FORM_VMT          0x00
+#define GC_OFF_FORM_VISIBLE      0x79      /* uint8 shown */
+#define GC_OFF_FORM_OWNER        0xA0      /* owner (walk up to the TGUITask) */
+#define GC_OFF_FORM_NCHILD       0xA8      /* int32 child count */
+#define GC_OFF_FORM_CHILDREN     0xB0      /* TGUIForm** children, front first */
+#define GC_OFF_FORM_TAG          0xB8      /* uint32 form tag (0xCE1C2010 = inventory window) */
+#define GC_OFF_FORM_PARENT       0x128     /* TGUIForm* parent */
+#define GC_INVENTORY_TAG         0xCE1C2010u
+#define GC_OFF_CURSOR_OVER_FORM  0x30      /* TCursor -> form under the pointer */
+#define GC_OFF_CURSOR_SHAPE      0x5C      /* TCursor current shape index */
+#define GC_OFF_HIT_NODE          0x00      /* GcHit (0x38 bytes): node* */
+#define GC_OFF_HIT_POINT         0x08      /* float[3] world hit point */
+#define GC_OFF_HIT_DIR           0x14      /* float[3] ray direction */
+#define GC_OFF_HIT_ORIGIN        0x20      /* float[3] ray origin */
+#define GC_OFF_HIT_DIST          0x2C      /* float distance */
+#define GC_HIT_SIZE              0x38
+
+#endif
