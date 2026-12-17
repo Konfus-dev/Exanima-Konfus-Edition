@@ -10,6 +10,7 @@
 #include "input.h"
 #include "overlay.h"
 #include "bar.h"
+#include "page.h"
 
 static HearthLogFn g_log;
 static const HearthNotifyApiV1 *g_notifyApi;
@@ -96,6 +97,8 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     load_bindings(&b);
     gc_input_set_bindings(&b);
 
+    gc_page_init(hc, &b);
+    gc_input_poll = gc_page_poll;
     gc_overlay_init();
     gc_bar_init();
     if (gc_input_start((uint8_t *)GetModuleHandleW(NULL), hc, calls, notify, logw, settings_vk(ctx ? ctx->loaderDir : NULL)) == 0)

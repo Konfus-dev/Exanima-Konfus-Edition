@@ -22,6 +22,7 @@
 
 GcConfig g_gcCfg = GC_CONFIG_DEFAULTS;
 void (*gc_input_draw)(void);
+void (*gc_input_poll)(void);
 
 static GcNotifyFn g_notify;
 static GcLogFn g_log;
@@ -301,6 +302,7 @@ static void tick(void)
 static void my_frame(void)
 {
     static int hidden;
+    if (gc_input_poll) gc_input_poll();
     tick();
     int hide = g_view.active && !g_view.hearthMenu && g_view.mode != GC_MENU && g_view.source == GC_SRC_PAD;
     if (hide) gc_game_cursor_hidden(1);

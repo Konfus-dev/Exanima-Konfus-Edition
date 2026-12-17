@@ -84,3 +84,12 @@ void gc_bar_labels(const GcBindings *b, GcMode mode, const char *out[GC_NBTN])
         out[k] = a == GC_ACT_NONE ? NULL : gc_action_label(a);
     }
 }
+
+int gc_bindings_set(GcBindings *b, GcMode mode, GcButton btn, GcAction act, GcStyle style)
+{
+    if ((unsigned)mode >= GC_NMODES || (unsigned)btn >= GC_NBTN || (unsigned)style > GC_TOGGLE) return 0;
+    if (!gc_action_allowed(mode, act)) return 0;
+    b->b[mode][btn].action = act;
+    b->b[mode][btn].style = act == GC_ACT_NONE ? GC_HOLD : style;
+    return 1;
+}

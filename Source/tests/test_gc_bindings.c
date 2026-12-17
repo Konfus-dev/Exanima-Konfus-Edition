@@ -74,8 +74,21 @@ static void test_bar_labels_menu_mode(void)
     CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Attack"));
 }
 
+static void test_set_rejects_disallowed(void)
+{
+    GcBindings b; gc_bindings_default(&b);
+    CHECK(gc_bindings_set(&b, GC_MENU, GC_BTN_Y, GC_ACT_ATTACK, GC_TAP) == 0);
+    CHECK(b.b[GC_MENU][GC_BTN_Y].action == GC_ACT_NONE);
+    CHECK(gc_bindings_set(&b, GC_COMBAT, GC_BTN_Y, GC_ACT_JOURNAL, GC_TOGGLE) == 1);
+    CHECK(b.b[GC_COMBAT][GC_BTN_Y].action == GC_ACT_JOURNAL && b.b[GC_COMBAT][GC_BTN_Y].style == GC_TOGGLE);
+    CHECK(gc_bindings_set(&b, GC_NMODES, GC_BTN_Y, GC_ACT_NONE, GC_HOLD) == 0);
+    CHECK(gc_bindings_set(&b, GC_COMBAT, GC_NBTN, GC_ACT_NONE, GC_HOLD) == 0);
+    CHECK(gc_bindings_set(&b, GC_COMBAT, GC_BTN_Y, GC_ACT_USE, (GcStyle)7) == 0);
+}
+
 int main(void)
 {
+    test_set_rejects_disallowed();
     test_bar_labels_menu_mode();
     test_defaults_match_spec_table();
     test_ids_roundtrip();
