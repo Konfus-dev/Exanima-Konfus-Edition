@@ -61,7 +61,7 @@ fi
 GAME_DIR=$(cd "$GAME_DIR" && pwd)
 LIB=$(cd "$GAME_DIR/../../.." && pwd)
 
-if pgrep -f 'Exanima.exe' >/dev/null 2>&1; then die "Exanima is running - close it first."; fi
+if pgrep -f '[\\/]Exanima[.]exe' >/dev/null 2>&1; then die "Exanima is running - close it first."; fi
 
 say "Exanima folder: $GAME_DIR"
 if [ $YES -eq 0 ]; then

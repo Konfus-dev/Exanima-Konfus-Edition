@@ -88,6 +88,10 @@ cmp -s "$T/orig1" "$S/userdata/1/config/localconfig.vdf.bak-konfus" && ok || bad
 for u in 1 2 3 4; do [ "$(grep -c LaunchOptions "$S/userdata/$u/config/localconfig.vdf")" = 1 ] && ok || bad "user $u: duplicate LaunchOptions"; done
 echo steam > "$T/running"; run --set-launch-option; [ $? -ne 0 ] && ok || bad "set launch option while Steam runs"; rm -f "$T/running"
 
+# (l) a shell whose command line merely mentions Exanima.exe doesn't count as the game
+CASE=l; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo "bash -c pgrep -af Exanima.exe" > "$T/running"
+run && ok || bad "blocked by a non-game process: $(tail -2 "$T/out")"; rm -f "$T/running"
+
 # (h) uninstall keeps Config
 CASE=h; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
 run; mkdir -p "$G/HearthLoader/Config/X"; echo k > "$G/HearthLoader/Config/X/x.ini"
@@ -96,7 +100,7 @@ run --uninstall || bad "exit $? $(tail -3 "$T/out")"
 [ ! -e "$G/winmm.dll" ] && [ ! -e "$G/HearthLoader/HearthCore.dll" ] && ok || bad "loader still installed"
 
 # (i) game running
-CASE=i; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo Exanima.exe > "$T/running"
+CASE=i; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo "/proton/wine64 Z:\\steamapps\\common\\Exanima\\Exanima.exe" > "$T/running"
 run; [ $? -ne 0 ] && [ ! -e "$S/steamapps/common/Exanima/winmm.dll" ] && ok || bad "installed while game running"; rm -f "$T/running"
 
 # (j) --game-dir, game not found
