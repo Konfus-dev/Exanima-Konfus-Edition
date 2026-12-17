@@ -53,12 +53,24 @@ static int CallInstall(const wchar_t *owner, uint8_t *site, void *expected, void
     memcpy(site + 1, &nrel, 4);
     VirtualProtect(site, 5, old, &old);
     static unsigned h; res->handle = 1000 + ++h; res->state = 1;
+    printf("fakehearth: call hook at %p\n", (void *)site);
     return 0;
 }
 static HearthCallHookApiV1 g_call = { sizeof g_call, 1, CallInstall };
 
+/* game version: FAKEHEARTH_VERSION, or one no mod supports */
+static const wchar_t *Version(void)
+{
+    static wchar_t v[64];
+    if (!GetEnvironmentVariableW(L"FAKEHEARTH_VERSION", v, 64)) wcscpy(v, L"EX-00000000-00000000");
+    return v;
+}
+static void *AddrGet(const char *n) { (void)n; return NULL; }
+static HearthAddressApiV1 g_addr = { sizeof g_addr, 1, AddrGet, NULL, Version, NULL, NULL };
+
 __declspec(dllexport) const void *HearthGetHooksApi(uint32_t v) { return v == 1 ? &g_hooks : NULL; }
 __declspec(dllexport) const void *HearthGetNotifyApi(uint32_t v) { return v == 1 ? &g_notify : NULL; }
 __declspec(dllexport) const void *HearthGetCallHookApi(uint32_t v) { return v == 1 ? &g_call : NULL; }
+__declspec(dllexport) const void *HearthGetAddressApi(uint32_t v) { return v == 1 ? &g_addr : NULL; }
 __declspec(dllexport) int HearthInputCaptured(void) { return 0; }
 __declspec(dllexport) int HearthMenuOpen(void) { return 0; }
