@@ -1,5 +1,5 @@
 /*
- * Female Derrin - a Hearth Loader mod (Exanima 0.9.5.2 x64).
+ * Darrinette (female Derrin) - a Hearth Loader mod (Exanima 0.9.5.2 x64).
  * While on, Derrin uses the female body on your existing save. The change is made
  * as the game reads its save file and undone as the game writes it, so the save
  * on disk always keeps normal Derrin: switch the mod off and he's back.
@@ -121,7 +121,7 @@ static BOOL WINAPI my_ReadFile(HANDLE h, LPVOID buf, DWORD n, LPDWORD got, LPOVE
     LeaveCriticalSection(&g_lock);
     if (changed) {
         logf_(L"[FemaleDerrin] Derrin switched to the female body as the save loaded.");
-        if (!InterlockedExchange(&g_announced, 1)) notify(L"Female Derrin: on", HEARTH_NOTE_INFO);
+        if (!InterlockedExchange(&g_announced, 1)) notify(L"Darrinette: on", HEARTH_NOTE_INFO);
     }
     return ok;
 }
@@ -252,7 +252,7 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     const HearthCallHookApiV1 *calls = getCalls ? (const HearthCallHookApiV1 *)getCalls(1) : NULL;
     g_notify = getNotify ? (const HearthNotifyApiV1 *)getNotify(1) : NULL;
     logf_(L"[FemaleDerrin] %ls starting.", MOD_VER);
-    if (!hooks || !calls) { notify(L"Female Derrin: this Hearth Loader has no hook service - not started.", HEARTH_NOTE_BAD); return; }
+    if (!hooks || !calls) { notify(L"Darrinette: this Hearth Loader has no hook service - not started.", HEARTH_NOTE_BAD); return; }
 
     uint8_t *exe = (uint8_t *)GetModuleHandleW(NULL);
     HookDef defs[] = {
@@ -283,5 +283,5 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
 fail:
     { HearthReleaseResult rr; memset(&rr, 0, sizeof rr); rr.size = sizeof rr; hooks->ReleaseOwner(MOD_ID, &rr); }
     InterlockedExchange(&g_count, 0);
-    notify(L"Female Derrin couldn't start - see the Hearth log. Your save is untouched.", HEARTH_NOTE_BAD);
+    notify(L"Darrinette couldn't start - see the Hearth log. Your save is untouched.", HEARTH_NOTE_BAD);
 }

@@ -1,4 +1,4 @@
-FEMALE DERRIN 1.0.0 - a Hearth Loader mod (Konfus's Exanima)
+DARRINETTE 1.0.0 - female Derrin, a Hearth Loader mod (Konfus's Exanima)
 Requires Exanima 0.9.5.2 x64 and Hearth Loader 0.9.32 or later.
 
 WHAT IT DOES
@@ -6,7 +6,7 @@ Derrin, your companion, is a woman - on the save you already have, in the normal
 game. No new game needed.
 
 ON / OFF
-F10 -> Mods -> Female Derrin. The change applies the next time you start the game.
+F10 -> Mods -> Darrinette. The change applies the next time you start the game.
 
 YOUR SAVE IS SAFE
 The mod changes Derrin as the game loads your save and puts him back as the game

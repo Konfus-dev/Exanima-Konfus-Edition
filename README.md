@@ -12,7 +12,7 @@ For Exanima **0.9.5.2 (64-bit, Steam)**.
 |---|---|
 | Hearth Loader 0.9.32 | The mod loader and the F10 menu |
 | Hearth Controller 1.0.3 | Play with an Xbox-style controller (F10 -> Controller) |
-| Female Derrin | Derrin is a woman, on your existing save. Your save file is never changed. |
+| Darrinette | Derrin is a woman (Darrinette), on your existing save. Your save file is never changed. |
 | Cruor (liquid blood) | Physics blood that sprays, drips and stains. Settings in F10 -> Cruor |
 
 ## Install
