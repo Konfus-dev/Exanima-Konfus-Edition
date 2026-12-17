@@ -61,6 +61,22 @@ done
 [ -e "$G/AnvilLoader" ] && bad "AnvilLoader still there" || ok
 check_installed "$G"
 
+# (m) Good Controller replaces Hearth Controller: old controller and the trial moved aside,
+#     the player's Bindings.ini kept, the old controller no longer switched off by name
+CASE=m; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+mkdir -p "$G/HearthLoader/Mods" "$G/HearthLoader/Config/GoodController"
+for f in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll TwinStickSpike.hearth.ini; do echo old > "$G/HearthLoader/Mods/$f"; done
+printf '[GoodController]\r\nVersion=1\r\n[Explore]\r\nA=Crouch,tap\r\n' > "$G/HearthLoader/Config/GoodController/Bindings.ini"
+cp "$G/HearthLoader/Config/GoodController/Bindings.ini" "$T/bind"
+printf '[Loader]\r\nModsFolder=HearthLoader\\Mods\r\nDisabledMods=HearthController,Cruor\r\nLogsToKeep=10\r\n' > "$G/HearthLoader/HearthLoader.ini"
+run || bad "exit $? $(tail -3 "$T/out")"
+for f in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll TwinStickSpike.hearth.ini; do
+    [ ! -e "$G/HearthLoader/Mods/$f" ] && ls "$G"/_konfus-replaced/*/HearthLoader/Mods/"$f" >/dev/null 2>&1 && ok || bad "$f not moved aside"
+done
+cmp -s "$T/bind" "$G/HearthLoader/Config/GoodController/Bindings.ini" && ok || bad "Bindings.ini changed"
+grep -q $'^DisabledMods=Cruor\r$' "$G/HearthLoader/HearthLoader.ini" && ok || bad "DisabledMods not cleaned: $(grep DisabledMods "$G/HearthLoader/HearthLoader.ini" | cat -A)"
+[ -f "$G/HearthLoader/Mods/GoodController.dll" ] && ok || bad "GoodController.dll not installed"
+
 # (k) two runs in the same second keep both sets of moved-aside files
 CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
 echo first > "$G/winmm.dll"; run; echo second > "$G/winmm.dll"; run || bad "second quick run failed"

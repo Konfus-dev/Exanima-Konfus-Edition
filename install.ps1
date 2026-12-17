@@ -115,6 +115,18 @@ if ($Uninstall) {
 
 # ---- install ----
 foreach ($c in 'AnvilLoader', 'AnvilWinmmBase.dll', 'emtk', 'mods\Cruor', 'Play Exanima with Cruor.vbs') { Move-Aside $c }
+# Good Controller replaces Hearth Controller (and the twin-stick trial)
+foreach ($c in 'HearthController.dll', 'HearthController.hearth.ini', 'TwinStickSpike.dll', 'TwinStickSpike.hearth.ini') { Move-Aside (Join-Path 'HearthLoader\Mods' $c) }
+$hini = Join-Path $GameDir 'HearthLoader\HearthLoader.ini'
+if (Test-Path $hini) {   # forget the replaced mods in the switched-off list
+    $txt = [IO.File]::ReadAllText($hini)
+    $new = [regex]::Replace($txt, '(?m)^DisabledMods=([^\r\n]*)', {
+        param($m)
+        $keep = $m.Groups[1].Value -split '[,; ]+' | Where-Object { $_ -and $_ -ne 'HearthController' -and $_ -ne 'TwinStickSpike' }
+        'DisabledMods=' + ($keep -join ',')
+    })
+    if ($new -ne $txt) { [IO.File]::WriteAllText($hini, $new) }
+}
 foreach ($c in 'winmm.dll', 'HearthLoader\HearthCore.dll') {
     $mine = Join-Path $Files $c; $theirs = Join-Path $GameDir $c
     if ((Test-Path $theirs) -and -not (Same-File $mine $theirs)) { Move-Aside $c }

@@ -11,7 +11,7 @@ For Exanima **0.9.5.2 (64-bit, Steam)**.
 | Mod | What it does |
 |---|---|
 | Hearth Loader 0.9.32 | The mod loader and the F10 menu |
-| Hearth Controller 1.0.3 | Play with an Xbox-style controller (F10 -> Controller) |
+| Good Controller 1.0.0 | Play with an Xbox-style controller: twin-stick movement and aim, menus, reticle (F10 -> Good Controller) |
 | Darrinette | Derrin is a woman (Darrinette), on your existing save. Your save file is never changed. |
 | Cruor (liquid blood) | Physics blood that sprays, drips and stains. Settings in F10 -> Cruor |
 
@@ -41,7 +41,7 @@ the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
 
 - **F10** - Hearth menu (mods on/off, settings, key bindings).
 - **Cruor:** F5 blood on/off, F6 clear blood, numpad to tune; "Test blood stream" is a switch in F10 -> Cruor.
-- **Controller:** see `HearthLoader/Documentation/HearthController-README.txt` (D-pad down opens F10).
+- **Controller:** see `HearthLoader/Documentation/GoodController-README.txt` (D-pad down opens F10). Switch Steam Input off for Exanima.
 
 ## For developers
 
@@ -50,7 +50,7 @@ the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
     Source/build.sh          rebuilds GameFiles/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
     Source/third_party/Hearth/ Hearth Loader: Loader/ (shipped files), SDK/ (mod interface)
     Source/mods/<Mod>/       one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
-    Source/third_party/      bundled Hearth Loader, Hearth Controller, Cruor (unchanged)
+    Source/third_party/      bundled Hearth Loader and Cruor (unchanged)
     Source/tools/            helpers (Steam launch wrapper, reverse-engineering scripts)
     Source/tests/            run_unit_tests.sh, test_build.sh, installer tests
     Source/docs/             designs and plans

@@ -20,8 +20,6 @@ mkdir -p "$OUT" "$DOC"
 
 # third-party files, in install layout
 cp -r third_party/Hearth/Loader/. "$G/"
-cp third_party/HearthController/HearthController.dll third_party/HearthController/HearthController.hearth.ini "$OUT/"
-cp third_party/HearthController/HearthController-README.txt third_party/HearthController/HearthController-LICENSE.txt "$DOC/"
 mkdir -p "$OUT/Cruor"
 cp third_party/Cruor/cruor.dll "$OUT/Cruor/"
 cp "third_party/Cruor/README - Cruor.txt" "$DOC/Cruor-original-README.txt"

@@ -2,7 +2,7 @@
 
 Konfus's Exanima bundles and builds on:
 
-- **Hearth Loader** 0.9.32 and **Hearth Controller** 1.0.3 by ColtonDev - MIT License
+- **Hearth Loader** 0.9.32 by ColtonDev - MIT License
   (https://www.nexusmods.com/exanima/mods/26, /31; source: https://github.com/cmfyanon12/Hearth_Loader).
   `Source/third_party/Hearth/SDK/hearth_sdk.h` is from Hearth Loader (MIT, see `hearth_sdk-LICENSE.txt` beside it).
 - **Cruor** 1.0.1 by penni (https://www.nexusmods.com/exanima/mods/20) - shipped unchanged,
