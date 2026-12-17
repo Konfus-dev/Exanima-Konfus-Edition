@@ -78,25 +78,47 @@ static void test_restore(void)
     CHECK(memcmp(b, g_rec, g_len) == 0);
 }
 
+/* The game may write the record in pieces, each from its own buffer: what reaches the
+ * "file" (the pieces in order, plus the fix-ups the stream asks for afterwards) must be
+ * exactly the original. */
 static void test_restore_split(void)
 {
     for (size_t cut = 1; cut <= 0x60; cut++) {
-        uint8_t b[1200]; memcpy(b, g_rec, g_len);
-        FdStream r; fd_stream_reset(&r); fd_patch_read(&r, b, g_len);
+        uint8_t patched[1200]; memcpy(patched, g_rec, g_len);
+        FdStream r; fd_stream_reset(&r); fd_patch_read(&r, patched, g_len);
+        uint8_t file[1200], a[1200], b[1200];
+        memcpy(a, patched, cut); memcpy(b, patched + cut, g_len - cut);    /* separate buffers */
         FdStream w; fd_stream_reset(&w);
-        int n = fd_restore_write(&w, &r, b, cut) + fd_restore_write(&w, &r, b + cut, g_len - cut);
-        if (n != 1 || memcmp(b, g_rec, g_len)) { printf("FAIL test_restore_split at cut %zu (n=%d)\n", cut, n); g_fail++; return; }
+        int n = fd_restore_write(&w, &r, a, cut);
+        memcpy(file, a, cut); for (int k = 0; k < w.nFix; k++) file[cut - w.fix[k].back] = w.fix[k].val;
+        n += fd_restore_write(&w, &r, b, g_len - cut);
+        memcpy(file + cut, b, g_len - cut); for (int k = 0; k < w.nFix; k++) file[cut - w.fix[k].back] = w.fix[k].val;
+        if (n != 1 || memcmp(file, g_rec, g_len)) { printf("FAIL test_restore_split at cut %zu (n=%d)\n", cut, n); g_fail++; return; }
     }
 }
 
-static void test_restore_default(void)
+/* nothing was changed on read (no originals): a female Derrin is written as she is */
+static void test_restore_without_originals(void)
 {
-    uint8_t b[1200]; memcpy(b, g_rec, g_len);
-    FdStream r; fd_stream_reset(&r); fd_patch_read(&r, b, g_len);
+    uint8_t b[1200]; memcpy(b, g_rec, g_len); memcpy(b + 0x48, "HF01", 4); b[0x5C] = 1;
+    uint8_t c[1200]; memcpy(c, b, g_len);
     FdStream none; fd_stream_reset(&none);
     FdStream w; fd_stream_reset(&w);
-    CHECK(fd_restore_write(&w, &none, b, g_len) == 1);
-    CHECK(memcmp(b + 0x48, "vi04", 4) == 0 && b[0x5C] == 0);
+    CHECK(fd_restore_write(&w, &none, b, g_len) == 0);
+    CHECK(fd_restore_write(&w, NULL, b, g_len) == 0);
+    CHECK(memcmp(b, c, g_len) == 0);
+}
+
+/* a save that already had a female Derrin (another mod, an edited save) stays female */
+static void test_already_female_roundtrip(void)
+{
+    uint8_t b[1200]; memcpy(b, g_rec, g_len); memcpy(b + 0x48, "HF01", 4); b[0x5C] = 1;
+    uint8_t c[1200]; memcpy(c, b, g_len);
+    FdStream r; fd_stream_reset(&r);
+    CHECK(fd_patch_read(&r, b, g_len) == 0);
+    FdStream w; fd_stream_reset(&w);
+    CHECK(fd_restore_write(&w, &r, b, g_len) == 0);
+    CHECK(memcmp(b, c, g_len) == 0);
 }
 
 static void test_restore_leaves_male_alone(void)
@@ -125,7 +147,7 @@ int main(void)
 {
     load();
     test_patch_whole_record(); test_patch_split(); test_no_magic(); test_already_female();
-    test_restore(); test_restore_split(); test_restore_default(); test_restore_leaves_male_alone();
+    test_restore(); test_restore_split(); test_restore_without_originals(); test_already_female_roundtrip(); test_restore_leaves_male_alone();
     test_split_not_contiguous();
     printf("test_derrin: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;

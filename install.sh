@@ -115,27 +115,44 @@ say "Installed Hearth Loader and the mods."
 # ---- Steam launch option ----------------------------------------------------------
 set_launch_option() {
     pgrep -x steam >/dev/null 2>&1 && die "Steam is running - close Steam first to set the launch option (or set it by hand)."
-    local found=0 f r
-    while IFS= read -r r; do
-        for f in "$r"/userdata/*/config/localconfig.vdf; do
-            [ -f "$f" ] || continue
-            grep -q "\"$APPID\"" "$f" || continue
-            cp "$f" "$f.bak-konfus"
-            awk -v app="\"$APPID\"" -v val="$LAUNCH" '
-                function indent(s) { match(s, /^[ \t]*/); return substr(s, 1, RLENGTH) }
-                { line = $0; t = line; gsub(/^[ \t]+|[ \t]+$/, "", t) }
-                state == 0 && t == app { state = 1; print; next }
-                state == 1 { if (t == "{") { state = 2; depth = 1; ind = indent(line) "\t"; done = 0 } else state = 0; print; next }
-                state == 2 {
-                    if (t == "{") depth++
-                    if (t == "}") { depth--; if (depth == 0) { if (!done) print ind "\"LaunchOptions\"\t\t\"" val "\""; state = 0; print; next } }
-                    if (depth == 1 && t ~ /^"LaunchOptions"/) { print ind "\"LaunchOptions\"\t\t\"" val "\""; done = 1; next }
-                    print; next
+    local found=0 f r b
+    while IFS= read -r f; do
+        grep -q "\"$APPID\"" "$f" || continue
+        b=$f.bak-konfus; [ -e "$b" ] && b=$f.bak-konfus-$(date +%Y%m%d-%H%M%S)   # never overwrite the first backup
+        cp "$f" "$b"
+        # Keep the player's own launch options: add the winmm override in front of them.
+        awk -v app="\"$APPID\"" '
+            function indent(s) { match(s, /^[ \t]*/); return substr(s, 1, RLENGTH) }
+            function merged(v) {
+                if (v ~ /winmm=n,b/) return v                       # already there
+                if (v ~ /WINEDLLOVERRIDES=/) { bad = 1; return v }   # their own overrides: leave to the player
+                if (v == "") return "WINEDLLOVERRIDES=winmm=n,b %command%"
+                if (v ~ /%command%/) return "WINEDLLOVERRIDES=winmm=n,b " v
+                return "WINEDLLOVERRIDES=winmm=n,b %command% " v     # plain game arguments
+            }
+            { line = $0; t = line; gsub(/^[ \t]+|[ \t]+$/, "", t) }
+            state == 0 && t == app { state = 1; print; next }
+            state == 1 { if (t == "{") { state = 2; depth = 1; ind = indent(line) "\t"; done = 0 } else state = 0; print; next }
+            state == 2 {
+                if (t == "{") depth++
+                if (t == "}") { depth--; if (depth == 0) { if (!done) print ind "\"LaunchOptions\"\t\t\"" merged("") "\""; state = 0; print; next } }
+                if (depth == 1 && match(t, /^"LaunchOptions"[ \t]+"/)) {
+                    v = substr(t, RLENGTH + 1); sub(/"$/, "", v)
+                    print ind "\"LaunchOptions\"\t\t\"" merged(v) "\""; done = 1; next
                 }
-                { print }' "$f.bak-konfus" > "$f"
-            found=1; say "Launch option set in $f"
-        done
-    done < <(steam_roots | awk '!seen[$0]++')
+                print; next
+            }
+            { print }
+            END { if (bad) print "konfus: own WINEDLLOVERRIDES" > "/dev/stderr" }' "$b" > "$f" 2> "$f.konfus-msg"
+        if grep -q 'own WINEDLLOVERRIDES' "$f.konfus-msg"; then
+            say "Your Exanima launch options already set WINEDLLOVERRIDES in $f - left as is. Add winmm=n,b to it by hand."
+        else
+            say "Launch option set in $f (backup: $b)"
+        fi
+        rm -f "$f.konfus-msg"; found=1
+    done < <(steam_roots | while IFS= read -r r; do
+                 for f in "$r"/userdata/*/config/localconfig.vdf; do [ -f "$f" ] && readlink -f "$f"; done
+             done | awk '!seen[$0]++')
     [ $found -eq 1 ] || die "no Steam user config mentions Exanima - set the launch option by hand."
 }
 if [ $SET_LAUNCH -eq 1 ]; then

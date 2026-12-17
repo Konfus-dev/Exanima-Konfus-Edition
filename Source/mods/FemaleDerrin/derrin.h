@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 #define FD_FEMALE_BODY "HF02"
-#define FD_DEFAULT_BODY "vi04"   /* what the save holds when nothing was remembered */
 #define FD_OFF_NAME 0x08
 #define FD_OFF_BODY 0x48
 #define FD_OFF_SEX  0x5C
@@ -22,11 +21,17 @@ typedef struct {
     uint8_t  origSex;
     int      haveOrig;
     int      patched;     /* records changed so far */
+    /* writes only: bytes that must change in data an earlier call already wrote,
+       counted back from the start of this call's buffer. Filled by each
+       fd_restore_write call (nFix = 0 when none); the caller writes them to the file. */
+    struct { uint32_t back; uint8_t val; } fix[FD_HDR];
+    int      nFix;
 } FdStream;
 
 void fd_stream_reset(FdStream *s);
 /* Save data just read: make Derrin female. Returns records changed (0 or 1). */
 int fd_patch_read(FdStream *s, uint8_t *buf, size_t len);
-/* Save data about to be written (a copy): put back the body/sex remembered in
- * `orig` (or FD_DEFAULT_BODY / 0). Returns records changed. */
+/* Save data about to be written (a copy): put back the body/sex remembered in `orig`
+ * (the read stream that changed it). Without remembered originals nothing changes, so a
+ * Derrin who was already female stays female. Returns records changed; see fix[]. */
 int fd_restore_write(FdStream *s, const FdStream *orig, uint8_t *buf, size_t len);

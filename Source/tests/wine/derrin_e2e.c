@@ -8,11 +8,24 @@ static void wlog(const wchar_t *m) { printf("log: %ls\n", m); }
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); g_fail = 1; } } while (0)
 
-static int put(const wchar_t *path, const void *b, DWORD n)
+/* write in pieces of `chunk` bytes, each from its own buffer (0 = one write) */
+static int put(const wchar_t *path, const void *b, DWORD n, DWORD chunk)
 {
     HANDLE h = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
-    DWORD w = 0; BOOL ok = WriteFile(h, b, n, &w, NULL); CloseHandle(h); return ok && w == n;
+    if (!chunk) chunk = n;
+    BOOL ok = TRUE; DWORD done = 0;
+    while (ok && done < n) {
+        static unsigned char piece[2][4096]; static int which;
+        DWORD k = chunk < n - done ? chunk : n - done, w = 0;
+        which ^= 1; memcpy(piece[which], (const char *)b + done, k);
+        ok = WriteFile(h, piece[which], k, &w, NULL) && w == k; done += k;
+    }
+    CloseHandle(h); return ok;
+}
+static size_t disk_read(const char *path, void *b, size_t cap)   /* CRT read: not hooked */
+{
+    FILE *f = fopen(path, "rb"); if (!f) return 0; size_t r = fread(b, 1, cap, f); fclose(f); return r;
 }
 static DWORD get(const wchar_t *path, void *b, DWORD cap, DWORD chunk)
 {
@@ -35,18 +48,29 @@ int main(int argc, char **argv)
     HearthInitV1 ctx = { sizeof ctx, 1, wlog, L".", NULL, L"." };
     init(&ctx);
 
-    CHECK(put(L"test001.rsg", rec, (DWORD)n));                       /* a normal save, written */
-    f = fopen("test001.rsg", "rb"); size_t m1 = fread(disk, 1, sizeof disk, f); fclose(f);   /* CRT read: not hooked */
-    CHECK(m1 == n && memcmp(disk + 0x48, "vi04", 4) == 0);         /* on disk it's male */
+    CHECK(put(L"test001.rsg", rec, (DWORD)n, 0));                    /* a normal save, written */
+    CHECK(disk_read("test001.rsg", disk, sizeof disk) == n && memcmp(disk + 0x48, "vi04", 4) == 0);   /* on disk it's male */
     CHECK(get(L"test001.rsg", buf, sizeof buf, 0x50) == n);         /* the game loads it in small reads */
     CHECK(memcmp(buf + 0x48, "HF02", 4) == 0 && buf[0x5C] == 1);    /* ...and sees her */
-    CHECK(put(L"test002.rsg", buf, (DWORD)n));                       /* the game saves what it has */
+
+    CHECK(put(L"test001.rsg", buf, (DWORD)n, 0));                    /* the game saves what it has */
     CHECK(memcmp(buf + 0x48, "HF02", 4) == 0);                       /* its own buffer untouched */
-    f = fopen("test002.rsg", "rb"); size_t m2 = fread(disk, 1, sizeof disk, f); fclose(f);   /* CRT read: not hooked */
-    CHECK(m2 == n && memcmp(disk, rec, n) == 0);                     /* on disk: exactly the original */
-    CHECK(put(L"other.txt", buf, (DWORD)n));                          /* not a save: written as is */
-    f = fopen("other.txt", "rb"); fread(disk, 1, sizeof disk, f); fclose(f);
-    CHECK(memcmp(disk + 0x48, "HF02", 4) == 0);
+    CHECK(disk_read("test001.rsg", disk, sizeof disk) == n && memcmp(disk, rec, n) == 0);   /* on disk: exactly the original */
+
+    for (DWORD c = 0x40; c <= 0x60; c += 4) {                        /* saved in pieces: a piece ends between body and sex */
+        CHECK(get(L"test001.rsg", buf, sizeof buf, 0x50) == n && memcmp(buf + 0x48, "HF02", 4) == 0);
+        CHECK(put(L"test001.rsg", buf, (DWORD)n, c));
+        if (!(disk_read("test001.rsg", disk, sizeof disk) == n && memcmp(disk, rec, n) == 0)) { printf("FAIL: split save at 0x%lX changed the file\n", (unsigned long)c); g_fail = 1; }
+    }
+
+    memcpy(buf, rec, n); memcpy(buf + 0x48, "HF01", 4); buf[0x5C] = 1;   /* a save whose Derrin was already female */
+    f = fopen("test003.rsg", "wb"); fwrite(buf, 1, n, f); fclose(f);
+    CHECK(get(L"test003.rsg", buf, sizeof buf, 0x50) == n && memcmp(buf + 0x48, "HF01", 4) == 0);
+    CHECK(put(L"test003.rsg", buf, (DWORD)n, 0x50));
+    CHECK(disk_read("test003.rsg", disk, sizeof disk) == n && memcmp(disk + 0x48, "HF01", 4) == 0 && disk[0x5C] == 1);   /* she stays female */
+
+    CHECK(put(L"other.txt", buf, (DWORD)n, 0));                      /* not a save: written as is */
+    CHECK(disk_read("other.txt", disk, sizeof disk) == n && memcmp(disk + 0x48, "HF01", 4) == 0);
     printf("derrin_e2e: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail;
 }

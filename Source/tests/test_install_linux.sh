@@ -66,17 +66,26 @@ CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/commo
 echo first > "$G/winmm.dll"; run; echo second > "$G/winmm.dll"; run || bad "second quick run failed"
 n=$(cat "$G"/_konfus-replaced/*/winmm.dll 2>/dev/null | sort | tr '\n' ' '); [ "$n" = "first second " ] && ok || bad "moved-aside files lost: '$n'"
 
-# (g) launch option
+# (g) launch option: added to what the player already has, never replacing it
 CASE=g; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
-mkdir -p "$S/userdata/1/config" "$S/userdata/2/config"
-printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t\t\t\t"LaunchOptions"\t\t"old"\n\t\t\t\t\t}\n' > "$S/userdata/1/config/localconfig.vdf"
-printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n\t\t\t\t\t}\n' > "$S/userdata/2/config/localconfig.vdf"
+mkdir -p "$H/.steam"; ln -s "$S" "$H/.steam/steam"          # the usual Linux symlink: same config twice
+vdf() { printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n%s\t\t\t\t\t}\n' "$1"; }
+lo()  { printf '\t\t\t\t\t\t"LaunchOptions"\t\t"%s"\n' "$1"; }
+for u in 1 2 3 4; do mkdir -p "$S/userdata/$u/config"; done
+vdf "$(lo 'gamemoderun %command%')"                    > "$S/userdata/1/config/localconfig.vdf"
+vdf ""                                                 > "$S/userdata/2/config/localconfig.vdf"
+vdf "$(lo 'WINEDLLOVERRIDES=winmm=n,b ./x.sh %command%')" > "$S/userdata/3/config/localconfig.vdf"
+vdf "$(lo '-windowed')"                                > "$S/userdata/4/config/localconfig.vdf"
+cp "$S/userdata/1/config/localconfig.vdf" "$T/orig1"
 run --set-launch-option || bad "exit $? $(tail -3 "$T/out")"
-for u in 1 2; do
-    grep -q '"LaunchOptions"[[:space:]]*"WINEDLLOVERRIDES=winmm=n,b %command%"' "$S/userdata/$u/config/localconfig.vdf" && ok || bad "user $u launch option not set"
-    [ -f "$S/userdata/$u/config/localconfig.vdf.bak-konfus" ] && ok || bad "user $u no vdf backup"
-done
-[ "$(grep -c LaunchOptions "$S/userdata/1/config/localconfig.vdf")" = 1 ] && ok || bad "duplicate LaunchOptions"
+run --set-launch-option || bad "second run: exit $?"
+want() { grep -qF "\"LaunchOptions\"		\"$2\"" "$S/userdata/$1/config/localconfig.vdf" && ok || bad "user $1: want '$2', got: $(grep LaunchOptions "$S/userdata/$1/config/localconfig.vdf")"; }
+want 1 'WINEDLLOVERRIDES=winmm=n,b gamemoderun %command%'
+want 2 'WINEDLLOVERRIDES=winmm=n,b %command%'
+want 3 'WINEDLLOVERRIDES=winmm=n,b ./x.sh %command%'
+want 4 'WINEDLLOVERRIDES=winmm=n,b %command% -windowed'
+cmp -s "$T/orig1" "$S/userdata/1/config/localconfig.vdf.bak-konfus" && ok || bad "user 1 backup isn't the original"
+for u in 1 2 3 4; do [ "$(grep -c LaunchOptions "$S/userdata/$u/config/localconfig.vdf")" = 1 ] && ok || bad "user $u: duplicate LaunchOptions"; done
 echo steam > "$T/running"; run --set-launch-option; [ $? -ne 0 ] && ok || bad "set launch option while Steam runs"; rm -f "$T/running"
 
 # (h) uninstall keeps Config
