@@ -15,6 +15,6 @@ t() {   # name, sources...
 t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
 [ -f test_emf.c ] && t test_emf test_emf.c ../mods/Cruor/emf/emf.c
 [ -f test_keys.c ] && t test_keys test_keys.c ../mods/Cruor/keys.c
-[ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/Cruor/settings_file.c
+[ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/Cruor/settings_file.c -lm
 [ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
 exit $rc

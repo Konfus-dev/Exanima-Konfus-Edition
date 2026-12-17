@@ -1,0 +1,40 @@
+CRUOR 1.0.1 ON HEARTH - liquid blood (Konfus's Exanima)
+Requires Exanima 0.9.5.2 x64 and Hearth Loader 0.9.32 or later.
+On Windows, also the Microsoft Visual C++ 2015-2022 runtime (x64), which most PCs have.
+
+WHAT IT DOES
+Cruor by penni replaces Exanima's blood with real liquid: wounds spray and drip blood
+that splashes, pools, runs down walls and stains floors, walls and objects. Bloody
+weapons fling strings of blood when swung. This is Cruor 1.0.1 unchanged, running on
+Hearth Loader instead of the Exanima Modding Toolkit.
+
+ON / OFF
+F10 -> Mods -> Cruor - liquid blood (applies next start).
+In game: F5 switches Cruor's blood off (the game's own blood) and on again.
+
+SETTINGS (F10 -> Cruor)
+amount, force, spread, drop size, splat size, gravity, stickiness, drip time, darkness,
+drip amount, hit impact, cast-off and cast-off string. Change them and press Apply;
+they take effect at once. The numpad still works too (8/2 pick a setting, 4/6 change
+it, 5 reset it) and the F10 page follows along.
+"Test blood stream": switch it on (and Apply) to make your character bleed a steady
+stream while you try settings; switch it off to stop.
+
+KEYS (change them in F10 -> Keybinds)
+  F5   blood on / off
+  F6   clear all blood          (Cruor's own F8 - F8 now belongs to the controller pause)
+F10 is Hearth's menu; Cruor no longer uses it.
+
+FILES
+Settings and logs: HearthLoader\Config\Cruor (Cruor-settings.txt, Cruor-log.txt).
+
+HOW IT WORKS
+A small stand-in for EMTK's framework (emf.dll) gives Cruor what it expects, and every
+change to the game goes through Hearth: CALL hooks where the game calls the functions
+Cruor hooks, one pointer hook, and one code patch. Checked for Exanima 0.9.5.2 only;
+on another version Cruor stays off and the game's own blood is used.
+
+CREDITS
+Cruor by penni - https://www.nexusmods.com/exanima/mods/20
+Exanima Modding Toolkit (EMTK) - https://github.com/ExanimaModding/Toolkit
+Hearth Loader by ColtonDev (MIT). Hearth port by Konfus.

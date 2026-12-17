@@ -6,6 +6,7 @@
 # Each mods/<Mod>/mod.mk.sh is sourced and sets:
 #   MOD_SOURCES   C files (relative to mods/<Mod>) built into <Mod>.dll
 #   MOD_LIBS      extra linker flags
+#   MOD_NAME      optional: the DLL/manifest name if not the folder name
 #   mod_extra     optional function, run in mods/<Mod> with $OUT (= GameFiles/HearthLoader/Mods)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -30,8 +31,9 @@ cp third_party/Cruor/CREDITS.txt "$DOC/Cruor-CREDITS.txt"
 for mk in mods/*/mod.mk.sh; do
     [ -e "$mk" ] || continue
     dir=$(dirname "$mk"); mod=$(basename "$dir")
-    MOD_SOURCES=""; MOD_LIBS=""; unset -f mod_extra 2>/dev/null || true
+    MOD_SOURCES=""; MOD_LIBS=""; MOD_NAME=""; unset -f mod_extra 2>/dev/null || true
     . "$mk"
+    [ -n "$MOD_NAME" ] && mod=$MOD_NAME
     echo "Building $mod"
     (cd "$dir" && $CC $CF -o "$OUT/$mod.dll" $MOD_SOURCES $MOD_LIBS)
     cp "$dir/$mod.hearth.ini" "$OUT/"
