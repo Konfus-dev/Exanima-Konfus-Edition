@@ -251,7 +251,7 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock;
+    int wantReticle = v->reticle && v->reticleShown && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock;
     if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = wantPtr = 0;
     if (g_failed || v->hearthMenu) wantLock = 0;
     if (wantLock) wantReticle = 0;                       /* the marker stands in for the reticle */

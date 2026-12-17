@@ -269,6 +269,7 @@ static void hide_cursor(int hide)
 }
 
 /* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */
+static float g_snapLast[3]; static int g_snapHave;
 static void snap(HWND hwnd)
 {
     float pos[3]; RECT rc;
@@ -276,11 +277,21 @@ static void snap(HWND hwnd)
     float L = sqrtf(g_world.aim[0] * g_world.aim[0] + g_world.aim[2] * g_world.aim[2]);
     float k = 50.0f + 250.0f * L;
     float aimPt[3] = { pos[0] + g_world.aim[0] / (L > 1e-6f ? L : 1) * k, pos[1], pos[2] + g_world.aim[2] / (L > 1e-6f ? L : 1) * k };
-    float s = rc.bottom / 1080.0f, r[2] = { 45 * s, 90 * s };
-    GcObject o[17]; int n = 0;
-    for (int ring = -1; ring < 2 && n < 17; ring++)
-        for (int i = 0; i < (ring < 0 ? 1 : 8); i++) {
-            float a = 6.2831853f * i / 8, x = g_view.rx + (ring < 0 ? 0 : cosf(a) * r[ring]), y = g_view.ry + (ring < 0 ? 0 : sinf(a) * r[ring]);
+    float s = rc.bottom / 1080.0f;
+    static const float rad[3] = { 40, 90, 150 }; static const int cnt[3] = { 8, 8, 12 };
+    GcObject o[32]; int n = 0;
+    for (int ring = -2; ring < 3 && n < 32; ring++)
+        for (int i = 0; i < (ring < 0 ? 1 : cnt[ring]) && n < 32; i++) {
+            float x, y;
+            if (ring == -2) {                               /* where the last snap target is now */
+                int px, py;
+                if (!g_snapHave || !gc_game_world_to_client(g_snapLast, &px, &py)) continue;
+                x = (float)px; y = (float)py;
+            } else if (ring == -1) { x = (float)g_view.rx; y = (float)g_view.ry; }
+            else {
+                float a = 6.2831853f * i / cnt[ring];
+                x = g_view.rx + cosf(a) * rad[ring] * s; y = g_view.ry + sinf(a) * rad[ring] * s;
+            }
             float hit[3]; int kind = gc_game_pick(x, y, hit);
             if (!kind) continue;
             int dup = 0;
@@ -288,9 +299,12 @@ static void snap(HWND hwnd)
             if (dup) continue;
             memcpy(o[n].pos, hit, 12); o[n].kind = kind; n++;
         }
-    int best = gc_snap_pick(o, n, aimPt, pos, g_gcCfg.snapRadius);
+    int best = gc_snap_pick_sticky(o, n, aimPt, pos, g_gcCfg.snapRadius, g_snapLast, g_snapHave);
     float aim[3];
-    if (best >= 0 && gc_game_aim_for(o[best].pos, aim)) { memcpy(g_world.aim, aim, 12); g_view.snapped = 1; }
+    if (best >= 0 && gc_game_aim_for(o[best].pos, aim)) {
+        memcpy(g_world.aim, aim, 12); g_view.snapped = 1;
+        memcpy(g_snapLast, o[best].pos, 12); g_snapHave = 1;
+    } else g_snapHave = 0;
 }
 
 /* ---- keyboard & mouse: this mode's keys go into the game's own key table ---- */
@@ -652,6 +666,8 @@ static void tick(void)
         int ix = (int)ox; ox -= ix;
         if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; g_orbitSent = GetTickCount(); SendInput(1, &in, sizeof in); }
     } else gc_cam_relative(R, U, rx, ry, g_world.aim);
+    static DWORD rightAt;
+    if (rx * rx + ry * ry > 0.01f) rightAt = GetTickCount();
     {   /* lock-on: R3 (by default) locks and unlocks, a right-stick flick switches; you face the target */
         float flick = !g_lock.on ? 0 : rx > 0.75f ? 1.0f : rx < -0.75f ? -1.0f : 0;
         lock_frame(mode, a.pressed[GC_ACT_LOCK_ON], flick, dt);
@@ -676,10 +692,11 @@ static void tick(void)
     g_view.snapped = 0;
     if (g_view.reticle) {
         g_view.rx = x; g_view.ry = y;
-        if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd);
+        if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd); else g_snapHave = 0;
         g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
         g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
         if (a.active[GC_ACT_USE] && !orbit) place_pointer(x, y);   /* the click (and a drag) lands on the reticle */
+        g_view.reticleShown = GetTickCount() - rightAt < 3000 || g_view.canUse || orbit;   /* else out of the way */
     } else g_view.canUse = 0;
 
     /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse).
@@ -722,6 +739,9 @@ static void my_frame(void)
                   g_gcCfg.reticle, gc_game_cursor_shape());
         }
     }
+    /* the pointer Exanima draws itself in the world: gone while the controller drives */
+    gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu &&
+                               (g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT));
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }

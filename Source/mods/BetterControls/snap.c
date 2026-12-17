@@ -21,6 +21,15 @@ int gc_snap_pick(const GcObject *objs, int n, const float aim[3], const float pl
     return best;
 }
 
+int gc_snap_pick_sticky(const GcObject *objs, int n, const float aim[3], const float player[3], float radius,
+                        const float last[3], int haveLast)
+{
+    if (haveLast)
+        for (int i = 0; objs && i < n; i++)
+            if (dxz(objs[i].pos, last) < 30 && dxz(objs[i].pos, aim) <= 2 * radius) return i;
+    return gc_snap_pick(objs, n, aim, player, radius);
+}
+
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked)
 {
     if (padUsed) return GC_SRC_PAD;

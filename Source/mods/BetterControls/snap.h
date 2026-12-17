@@ -7,6 +7,11 @@ typedef struct { float pos[3]; int kind; } GcObject;
    Ties (within 0.5 units) go to the one nearer the player. */
 int gc_snap_pick(const GcObject *objs, int n, const float aim[3], const float player[3], float radius);
 
+/* As gc_snap_pick, but once on something (last, within 30 units) it holds on while the aim stays
+   within twice the radius of it. */
+int gc_snap_pick_sticky(const GcObject *objs, int n, const float aim[3], const float player[3], float radius,
+                        const float last[3], int haveLast);
+
 typedef enum { GC_SRC_MOUSE, GC_SRC_PAD } GcSource;
 /* pad used (button or stick past dead zone) -> PAD; mouse moved more than 4 px or clicked -> MOUSE; else unchanged */
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked);

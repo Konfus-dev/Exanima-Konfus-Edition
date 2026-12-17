@@ -22,6 +22,7 @@ typedef struct {
     GcSource source;
     int hearthMenu;
     int reticle, rx, ry;   /* reticle on screen at client px */
+    int reticleShown;      /* drawn: the right stick was used lately, or it is on something usable */
     int snapped;           /* the reticle was steered onto a usable object */
     int canUse, useKind;   /* something usable is under the reticle (gold), and its kind */
     int pointer; float px, py;   /* our drawn pointer (menus, controller): the game reads it instead of the OS cursor */

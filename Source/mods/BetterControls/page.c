@@ -24,8 +24,8 @@ static const HearthSettingV1 k_set[S_N] = {
       L"How far the right stick moves before it counts.", NULL, 0.24, 0, 0.6, 0.01 },
     { sizeof(HearthSettingV1), HEARTH_FLOAT, L"PointerSpeed", L"Menu pointer speed", NULL,
       L"How fast the left stick moves the pointer in menus (pixels a second at full push).", NULL, 1400, 200, 4000, 50 },
-    { sizeof(HearthSettingV1), HEARTH_FLOAT, L"SnapRadius", L"Reticle snap distance", NULL,
-      L"How close to your aim a usable thing must be for the reticle to snap onto it (0 = never).", NULL, 60, 0, 200, 5 },
+    { sizeof(HearthSettingV1), HEARTH_FLOAT, L"SnapDistance", L"Reticle snap distance", NULL,
+      L"How close to your aim a usable thing must be for the reticle to snap onto it (0 = never).", NULL, 150, 0, 400, 10 },
     { sizeof(HearthSettingV1), HEARTH_BUTTON, L"ResetBindings", L"Reset all buttons and keys", L"Reset",
       L"Puts every controller button and keyboard key of every mode back to the defaults.", L"section:Buttons", 0, 0, 0, 0 },
 };

@@ -28,6 +28,8 @@
 #define GC_RVA_CURSOR_Y          0x49CE60  /* int32 game cursor client y */
 #define GC_RVA_CONTROLLER_MODE   0x2B72D0  /* uint8 the game's "Controller mode enabled" option (pad aim is ignored when 0) */
 #define GC_RVA_PLAYER            0x4F0830  /* TSGCharacter* player */
+#define GC_RVA_CURSOR_DRAW_FN    0x13E9C0  /* draws the game's own in-world pointer (cursor shape -2); no arguments */
+#define GC_RVA_CURSOR_DRAW_PTR   0x499930  /* the game calls the pointer drawing through this (set once at 0x13F24F) */
 #define GC_RVA_CONTROL           0x4EFD70  /* TPlayerControl* (Hearth var.CtlPtr) */
 #define GC_RVA_GAMEEDIT          0x4EFDD0  /* TGameEditControls* (hover/use logic of the 3D view) */
 #define GC_RVA_VIEWPORT          0x4EFC90  /* T3DViewport* (the 3D view form) */

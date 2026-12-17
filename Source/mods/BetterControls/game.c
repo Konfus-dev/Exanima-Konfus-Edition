@@ -210,7 +210,7 @@ int gc_game_pick_who(float x, float y, float hit[3], void **who)
     if (ok(me)) {                                                /* what you wear or hold: close to you and off the floor */
         const float *pos = (const float *)(me + GC_OFF_CHAR_POS);
         float dx = hp[0] - pos[0], dz = hp[2] - pos[2], ground = *(const float *)(me + GC_OFF_CHAR_GROUND_Y);
-        if (dx * dx + dz * dz < 45.0f * 45.0f && hp[1] > ground + 15.0f) return 0;
+        if (dx * dx + dz * dz < 80.0f * 80.0f && hp[1] > ground + 15.0f) return 0;
     }
     int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
     if (kind) memcpy(hit, hp, 12);
@@ -312,6 +312,17 @@ int gc_game_aim_for(const float obj[3], float aim[3])
 
 /* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
    0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
+/* the game's own drawn pointer (gameplay): skipped while hidden */
+static int g_drawnHidden;
+static void (*g_cursorDraw)(void);
+static void cursor_draw(void) { if (!g_drawnHidden && g_cursorDraw) g_cursorDraw(); }
+void gc_game_hide_drawn_pointer(int hide)
+{
+    void **slot = AT(void *, GC_RVA_CURSOR_DRAW_PTR), *orig = g_exe + GC_RVA_CURSOR_DRAW_FN;
+    if (*slot == orig) { g_cursorDraw = (void (*)(void))orig; *slot = (void *)cursor_draw; }
+    g_drawnHidden = hide;
+}
+
 int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
 
 void gc_game_cursor_look(int look)
