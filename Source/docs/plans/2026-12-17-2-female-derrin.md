@@ -61,7 +61,7 @@
 
 **Files:**
 - Create: `mods/FemaleDerrin/mod.c`, `mods/FemaleDerrin/mod.mk.sh` (`MOD_SOURCES="mod.c derrin.c"`, `MOD_LIBS="-luser32"`), `mods/FemaleDerrin/FemaleDerrin.hearth.ini`, `mods/FemaleDerrin/README.txt`
-- Test: `tests/test_build.sh` gains: `game/HearthLoader/Mods/FemaleDerrin.dll` exists and `x86_64-w64-mingw32-objdump -p` lists export `HearthModInitialize`.
+- Test: `tests/test_build.sh` gains: `Custom/HearthLoader/Mods/FemaleDerrin.dll` exists and `x86_64-w64-mingw32-objdump -p` lists export `HearthModInitialize`.
 
 **Interfaces:**
 - Consumes: `derrin.h` (Task 1); `HearthGetHooksApi`, `HearthGetNotifyApi` from `HearthCore.dll`.
@@ -77,7 +77,7 @@
   - Hearth log line on start naming the version and which hooks went in.
 - [ ] **Step 3: Write manifest and README** (what it does, on/off in F10 -> Mods, applies at next start, save stays unchanged, credit surg23 for the idea).
 - [ ] **Step 4: Run** `bash tests/test_build.sh` and `bash tests/run_unit_tests.sh` -> PASS.
-- [ ] **Step 5: Commit** `git commit -m "FemaleDerrin: Hearth mod" -- mods/FemaleDerrin tests/test_build.sh game/`
+- [ ] **Step 5: Commit** `git commit -m "FemaleDerrin: Hearth mod" -- mods/FemaleDerrin tests/test_build.sh ../Custom/`
 
 ### Task 3: In-game check (user launches)
 

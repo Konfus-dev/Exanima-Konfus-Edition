@@ -89,9 +89,9 @@
 
 - [ ] **Step 1: Write failing `tests/test_keys.c`**: F10 follows `testStream` only (real F10 held, `testStream` 0 -> 0); F8 real held, clear binding F6 not held -> 0; F6 held -> F8 reads `0x8000`; Shift+F6 binding needs Shift; `menuOpen` -> every mapped key and numpad 0; numpad 8 with menu closed -> passes `real`.
 - [ ] **Step 2: Run** -> FAIL. **Step 3:** implement `keys.c`. **Step 4:** run -> PASS.
-- [ ] **Step 5: Implement `host.c` and `mod.mk.sh`; extend `tests/test_build.sh`**: `game/HearthLoader/Mods/Cruor.dll` exports `HearthModInitialize`; `game/HearthLoader/Mods/Cruor/emf.dll` exports ordinals 2,3,5,8,9,10,13,16,17,18,19 (`objdump -p`); `cruor.dll` beside it is identical to `third_party`.
+- [ ] **Step 5: Implement `host.c` and `mod.mk.sh`; extend `tests/test_build.sh`**: `Custom/HearthLoader/Mods/Cruor.dll` exports `HearthModInitialize`; `Custom/HearthLoader/Mods/Cruor/emf.dll` exports ordinals 2,3,5,8,9,10,13,16,17,18,19 (`objdump -p`); `cruor.dll` beside it is identical to `third_party`.
 - [ ] **Step 6: Run** build and unit tests -> PASS.
-- [ ] **Step 7: Commit** `git commit -m "Cruor: Hearth host, backend and key mapping" -- mods/Cruor tests game/`
+- [ ] **Step 7: Commit** `git commit -m "Cruor: Hearth host, backend and key mapping" -- mods/Cruor tests ../Custom/`
 
 ### Task 4: F10 settings page and settings-file sync
 
@@ -107,7 +107,7 @@
 - [ ] **Step 1: Write failing tests**: parse the shipped file -> 13 values equal to the defaults; `format` then `parse` round-trips to 3 decimals; a file with only `gravity = 2` -> 1 found, others unchanged; CRLF line endings parse; garbage line ignored.
 - [ ] **Step 2: Run** -> FAIL. **Step 3:** implement `settings_file.c`. **Step 4:** run -> PASS.
 - [ ] **Step 5:** Implement `settings.c`, manifest, README (keys, test stream, credits: penni, EMTK, Hearth). Build -> PASS.
-- [ ] **Step 6: Commit** `git commit -m "Cruor: F10 settings page and file sync" -- mods/Cruor tests game/`
+- [ ] **Step 6: Commit** `git commit -m "Cruor: F10 settings page and file sync" -- mods/Cruor tests ../Custom/`
 
 ### Task 5: In-game check (user launches)
 

@@ -1,4 +1,6 @@
-build/
+Source/build/
 *.o
-tests/out/
+Source/tests/out/
 .superpowers/
+Bundled/
+Source/Hearth_Loader-source/

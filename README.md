@@ -45,23 +45,24 @@ the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
 
 ## For developers
 
-    sdk/         hearth_sdk.h from Hearth Loader (MIT) - the mod interface
-    mods/<Mod>/  one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
-    third_party/ bundled Hearth Loader, Hearth Controller, Cruor (unchanged)
-    game/        built install tree (committed, so players need no compiler)
-    tools/       helpers (Steam launch wrapper, reverse-engineering scripts)
-    docs/        designs and plans
-    build.sh     rebuilds game/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
-    tests/       run_unit_tests.sh, test_build.sh, installer tests
+    Custom/                  the built install tree (committed; what the installers copy)
+    install.sh / install.bat the installers (install.ps1 does the Windows work)
+    Source/build.sh          rebuilds Custom/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
+    Source/sdk/              hearth_sdk.h from Hearth Loader (MIT) - the mod interface
+    Source/mods/<Mod>/       one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
+    Source/third_party/      bundled Hearth Loader, Hearth Controller, Cruor (unchanged)
+    Source/tools/            helpers (Steam launch wrapper, reverse-engineering scripts)
+    Source/tests/            run_unit_tests.sh, test_build.sh, installer tests
+    Source/docs/             designs and plans
 
 Mods follow Hearth's rule: never patch the game directly - use Hearth's pointer hooks,
 CALL hooks and code patches, its settings pages, keybinds and messages.
 
 ## Roadmap
 
-1. Repo, build and installers (Windows + Linux) - `docs/plans/2026-12-17-1-repo-build-install.md`
-2. Female Derrin - `docs/plans/2026-12-17-2-female-derrin.md`
-3. Cruor on Hearth - `docs/plans/2026-12-17-3-cruor-hearth.md`
+1. Repo, build and installers (Windows + Linux) - `Source/docs/plans/2026-12-17-1-repo-build-install.md`
+2. Female Derrin - `Source/docs/plans/2026-12-17-2-female-derrin.md`
+3. Cruor on Hearth - `Source/docs/plans/2026-12-17-3-cruor-hearth.md`
 4. Multiplayer (Unofficial Exanima Multiplayer Mod, Nexus 24) on Hearth - to be designed after 1-3.
 
 ## Credits

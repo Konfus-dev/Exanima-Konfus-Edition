@@ -1,18 +1,18 @@
 #!/bin/bash
-# Builds Konfus's Exanima into game/ - the exact tree the installers copy into
-# the Exanima folder. Needs MinGW-w64 (x86_64-w64-mingw32-gcc) only when there
+# Builds Konfus's Exanima into ../Custom - the exact tree the installers copy
+# into the Exanima folder. Needs MinGW-w64 (x86_64-w64-mingw32-gcc) only when there
 # are mods to compile. Usage: ./build.sh
 #
 # Each mods/<Mod>/mod.mk.sh is sourced and sets:
 #   MOD_SOURCES   C files (relative to mods/<Mod>) built into <Mod>.dll
 #   MOD_LIBS      extra linker flags
-#   mod_extra     optional function, run in mods/<Mod> with $OUT (= game/HearthLoader/Mods)
+#   mod_extra     optional function, run in mods/<Mod> with $OUT (= Custom/HearthLoader/Mods)
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$PWD
 CC="${CC:-x86_64-w64-mingw32-gcc}"
 CF="-O2 -Wall -Wextra -shared -static-libgcc -s -I$ROOT/sdk"
-G=game; H=$G/HearthLoader; OUT=$ROOT/$H/Mods; DOC=$H/Documentation
+G=$ROOT/../Custom; H=$G/HearthLoader; OUT=$H/Mods; DOC=$H/Documentation
 
 rm -rf "$G"
 mkdir -p "$OUT" "$DOC"
@@ -38,5 +38,5 @@ for mk in mods/*/mod.mk.sh; do
     [ -f "$dir/README.txt" ] && cp "$dir/README.txt" "$DOC/$mod-README.txt"
     if declare -F mod_extra >/dev/null; then (cd "$dir" && OUT="$OUT" CC="$CC" CF="$CF" mod_extra); fi
 done
-cp CREDITS.md "$DOC/Konfus-Exanima-CREDITS.md"
-echo "Done: $G/"
+cp ../CREDITS.md "$DOC/Konfus-Exanima-CREDITS.md"
+echo "Done: Custom/"
