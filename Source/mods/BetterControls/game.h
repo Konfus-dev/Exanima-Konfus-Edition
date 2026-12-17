@@ -32,6 +32,7 @@ int  gc_game_aim_for(const float obj[3], float aim[3]);
 void gc_game_cursor_hidden(int hide);         /* hide: SetCursor(NULL); show: the game's current cursor */
 int  gc_game_steam_input(void);                /* Steam Input is driving the game */
 void gc_game_native_pad_off(void);
+int  gc_game_close_loot(void);                  /* close the front chest/body window; 1 if there was one */
 void gc_game_virtual_pointer(int on, int x, int y);   /* the game reads its pointer at client x,y (on), or the OS cursor again */             /* stop Exanima reading the controller itself */
 void gc_game_cursor_hand(int on);              /* the hand pointer, through the game's own cursor table */
 int gc_game_window_names(char *out, int n);    /* shown windows of the active task, for the log */

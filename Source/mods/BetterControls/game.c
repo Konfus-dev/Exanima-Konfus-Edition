@@ -311,3 +311,24 @@ void gc_game_virtual_pointer(int on, int x, int y)
     *AT(int32_t, GC_RVA_VPTR_X) = x; *AT(int32_t, GC_RVA_VPTR_Y) = y;
     *AT(int32_t, GC_RVA_VPTR_COUNT) = 4;
 }
+
+/* B in Inventory: close the front loot window (chest, body) the way the game does; 1 if one was closed */
+int gc_game_close_loot(void)
+{
+    uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK);
+    if (!ok(task)) return 0;
+    int n = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
+    uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
+    if (n <= 0 || n >= 512 || !ok(kids)) return 0;
+    for (int i = 0; i < n; i++) {
+        uint8_t *f = kids[i];
+        if (!ok(f) || !f[GC_OFF_FORM_VISIBLE] || *(uint32_t *)(f + GC_OFF_FORM_TAG) != GC_TAG_LOOT) continue;
+        uint8_t *vm = *(uint8_t **)f;
+        if (!ok(vm)) return 0;
+        void (*close)(void *, int) = *(void (**)(void *, int))(vm + GC_VSLOT_FORM_CLOSE);
+        if (!ok((void *)close)) return 0;
+        close(f, 0);
+        return 1;
+    }
+    return 0;
+}

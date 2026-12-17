@@ -170,6 +170,8 @@ static void hearth_nav(uint32_t now, uint32_t prev, float lx, float ly, float dt
 }
 
 /* ---- who's driving: the controller, or the mouse and keyboard ---- */
+/* real mouse movement, from raw input: pointer warps (ours, the game's, Wayland bouncing them back) never show up here */
+static volatile LONG g_rawMove; static int g_rawOn; static DWORD g_orbitSent;
 static POINT g_lastCur; static int g_haveCur; static float g_padIdle;
 
 static int keyboard_used(void)
@@ -195,7 +197,8 @@ static void track_source(int padUsed, float dt)
     int clicked = (l && !lPrev && !owned(VK_LBUTTON)) || (r && !rPrev && !owned(VK_RBUTTON));   /* new presses only, not ours */
     lPrev = l; rPrev = r;
     int keys = keyboard_used();
-    if (g_padIdle < 0.3f && !clicked) dx = dy = 0;   /* the game and we move the pointer too */
+    if (g_rawOn) { dx = (int)InterlockedExchange(&g_rawMove, 0); dy = 0; if (dx <= 6) dx = 0; }
+    else if (g_padIdle < 0.3f && !clicked) dx = dy = 0;   /* the game and we move the pointer too */
     g_view.source = gc_source_step(g_view.source, padUsed, dx, dy, clicked || keys);
 }
 
@@ -235,6 +238,13 @@ static volatile int g_hideCursor, g_hand;
 static LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
 {
     if (msg == WM_SETCURSOR && LOWORD(l) == HTCLIENT && g_hideCursor) { SetCursor(NULL); return TRUE; }
+    if (msg == WM_INPUT) {
+        RAWINPUT ri; UINT sz = sizeof ri;
+        if (GetRawInputData((HRAWINPUT)l, RID_INPUT, &ri, &sz, sizeof(RAWINPUTHEADER)) != (UINT)-1 &&
+            ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) &&
+            GetTickCount() - g_orbitSent > 150)               /* not our own orbit moves */
+            InterlockedExchangeAdd(&g_rawMove, labs(ri.data.mouse.lLastX) + labs(ri.data.mouse.lLastY));
+    }
     return CallWindowProcW(g_prevProc, h, msg, w, l);
 }
 
@@ -245,6 +255,9 @@ static void hide_cursor(int hide)
     if (h && h != g_subWnd) {                           /* new game window (or the first): hook it */
         g_prevProc = (WNDPROC)SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)cursor_proc);
         g_subWnd = h;
+        RAWINPUTDEVICE rid = { 1, 2, 0, h };              /* generic desktop / mouse, while the game has focus */
+        g_rawOn = RegisterRawInputDevices(&rid, 1, sizeof rid) != 0;
+        if (g_log) g_log(L"[BetterControls] Mouse movement from raw input: %ls", g_rawOn ? L"yes" : L"no (pointer position instead)");
     }
     int hand = !hide && g_hand;
     if (hand != handShown) { gc_game_cursor_hand(hand); handShown = hand; }
@@ -508,7 +521,11 @@ static void tick(void)
         }
         set_out(OUT_CLICK, a.active[GC_ACT_CLICK], 0x8000 | VK_LBUTTON);
         set_out(OUT_RCLICK, a.active[GC_ACT_RIGHT_CLICK], 0x8000 | VK_RBUTTON);
-        set_out(OUT_BACK, a.active[GC_ACT_BACK], inv && closeKey >= 0 ? key_scan(closeKey) : SC_ESC);   /* inventory & co close with their own key */
+        static int backDone;                           /* B closed a chest/body window itself: no key for this press */
+        if (inv && a.pressed[GC_ACT_BACK]) backDone = gc_game_close_loot();
+        if (!a.active[GC_ACT_BACK]) backDone = 0;
+        if (backDone && a.pressed[GC_ACT_BACK] && g_log) g_log(L"[BetterControls] B closed a loot window");
+        set_out(OUT_BACK, a.active[GC_ACT_BACK] && !backDone, inv && closeKey >= 0 ? key_scan(closeKey) : SC_ESC);   /* inventory & co close with their own key */
         set_out(OUT_USE, 0, 0); set_out(OUT_COMBAT, 0, 0); set_out(OUT_SWITCH, 0, 0);
         set_out(OUT_INVENTORY, inv && a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
         set_out(OUT_JOURNAL, inv && a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
@@ -543,7 +560,7 @@ static void tick(void)
         static float ox;
         ox += rx * 900.0f * dt;
         int ix = (int)ox; ox -= ix;
-        if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(1, &in, sizeof in); }
+        if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; g_orbitSent = GetTickCount(); SendInput(1, &in, sizeof in); }
     } else gc_cam_relative(R, U, rx, ry, g_world.aim);
     g_world.run = lx * lx + ly * ly > 0.8f;
     g_world.sprint = a.active[GC_ACT_SPRINT];

@@ -76,6 +76,11 @@
                                               (its own warp-lag fix, set by 0x227C0; the window proc counts it down / clears it on mouse moves) */
 #define GC_RVA_VPTR_X            0x4996C0  /* int32 client x */
 #define GC_RVA_VPTR_Y            0x4996C4  /* int32 client y */
+#define GC_RVA_WORLD_TASK        0x4997A0  /* TGUITask * holding the windows over the world (inventory, loot...) */
+#define GC_TAG_LOOT              0xCE1C2040u /* form +0xB8 tag of a loot window (TCharLoot: chests, bodies); +0x160 = what it shows */
+#define GC_TAG_INVENTORY         0xCE1C2010u /* form +0xB8 tag of your own inventory */
+#define GC_OFF_FORM_TAG          0xB8
+#define GC_VSLOT_FORM_CLOSE      0xC8      /* form method (form, 0): how the game closes a loot window (0x138BC0, 0x13F2E0) */
 #define GC_RVA_STEAM_INPUT       0x5B26A0  /* Steam Input handle: non-zero = the pad poll 0x22EC60 runs Steam's path 0x22E2D0 */
 #define GC_RVA_NATIVE_PAD_ON     0x4F32F0  /* byte: else the poll runs Exanima's own XInput path 0x22EAD0 (read only at 0x22EC76) */
 #define GC_RVA_DIALOGUE_ON       0x569FE0  /* byte: a conversation is running (set 0x1C2C8C, cleared by the close paths 0x1BFB60 & co; world input checks it) */
