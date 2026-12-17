@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$PWD
 CC="${CC:-x86_64-w64-mingw32-gcc}"
-CF="-O2 -Wall -Wextra -shared -static-libgcc -s -Wl,--no-insert-timestamp -I$ROOT/sdk"
+CF="-O2 -Wall -Wextra -shared -static-libgcc -s -Wl,--no-insert-timestamp -I$ROOT/third_party/HearthSDK"
 G=$ROOT/../GameFiles; H=$G/HearthLoader; OUT=$H/Mods; DOC=$H/Documentation
 
 rm -rf "$G"
