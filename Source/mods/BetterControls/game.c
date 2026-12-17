@@ -64,9 +64,24 @@ int gc_game_window(int *closeKey)
     if (*AT(uint8_t, GC_RVA_DIALOGUE_ON) && ok(dlg) && dlg[GC_OFF_FORM_VISIBLE]) return GC_WIN_MENU;
     uint8_t *task = *AT(uint8_t *, GC_RVA_GUI_ACTIVE_TASK);
     if (!ok(task)) return GC_WIN_NONE;
-    uint8_t *t = v;                                                  /* 3: the active task isn't the 3D view's */
-    for (int d = 0; d < 32 && ok(t) && vmt(t) != GC_RVA_VMT_TGUITASK; d++) t = ptr_at(t, GC_OFF_FORM_OWNER);
-    if (ok(t) && vmt(t) == GC_RVA_VMT_TGUITASK && t != task) return GC_WIN_MENU;
+    /* 3: the active task isn't the 3D view's own, nor one it sits inside (after alt-tab the game can make
+       the outer task active) - then another screen (main menu, loading...) has the game */
+    uint8_t *t = v, *own = NULL;
+    int inside = 0;
+    for (int d = 0; d < 32 && ok(t); d++, t = ptr_at(t, GC_OFF_FORM_OWNER)) {
+        if (vmt(t) != GC_RVA_VMT_TGUITASK) continue;
+        if (!own) own = t;
+        if (t == task) { inside = 1; break; }
+    }
+    if (own && !inside) return GC_WIN_MENU;
+    if (own && own != task) {                                        /* the outer task: anything shown beside the tasks is a menu */
+        int m = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
+        uint8_t **ks = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
+        if (m > 0 && m < 512 && ok(ks))
+            for (int i = 0; i < m; i++)
+                if (ok(ks[i]) && ks[i][GC_OFF_FORM_VISIBLE] && vmt(ks[i]) != GC_RVA_VMT_TGUITASK) return GC_WIN_MENU;
+        task = own;                                                  /* windows over the world live in the 3D view's task */
+    }
     int n = *(int32_t *)(task + GC_OFF_FORM_NCHILD), world = 0;
     uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
     if (n > 0 && n < 512 && ok(kids))                                /* 2: shown windows in the active task, front first */
@@ -288,3 +303,11 @@ void gc_game_set_key(int i, unsigned vk) { if (i >= 0 && i < GC_BIND_COUNT && k_
    (the poll is also called from the menu loop at 0x90592, which we don't hook) */
 int gc_game_steam_input(void) { return *AT(void *, GC_RVA_STEAM_INPUT) != NULL; }
 void gc_game_native_pad_off(void) { *AT(uint8_t, GC_RVA_NATIVE_PAD_ON) = 0; }
+
+/* the controller's pointer in menus, without moving the OS cursor (warping it flickers under Wayland) */
+void gc_game_virtual_pointer(int on, int x, int y)
+{
+    if (!on) { if (*AT(int32_t, GC_RVA_VPTR_COUNT) > 0) *AT(int32_t, GC_RVA_VPTR_COUNT) = 0; return; }
+    *AT(int32_t, GC_RVA_VPTR_X) = x; *AT(int32_t, GC_RVA_VPTR_Y) = y;
+    *AT(int32_t, GC_RVA_VPTR_COUNT) = 4;
+}

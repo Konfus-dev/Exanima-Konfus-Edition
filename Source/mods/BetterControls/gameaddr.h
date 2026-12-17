@@ -72,6 +72,10 @@
 #define GC_RVA_VMT_HELP2         0x3290E8  /* THelpScreen2 */
 #define GC_RVA_VMT_PARCHMENT     0x310B28  /* TPopupParchment: notes and books */
 #define GC_RVA_VMT_COMPACTSKILL  0x339708  /* TCompactSkillUI : TSkillUI */
+#define GC_RVA_VPTR_COUNT        0x4996B0  /* int: > 0 = the game's pointer read 0x22710 returns VPTR_X/Y instead of the OS cursor
+                                              (its own warp-lag fix, set by 0x227C0; the window proc counts it down / clears it on mouse moves) */
+#define GC_RVA_VPTR_X            0x4996C0  /* int32 client x */
+#define GC_RVA_VPTR_Y            0x4996C4  /* int32 client y */
 #define GC_RVA_STEAM_INPUT       0x5B26A0  /* Steam Input handle: non-zero = the pad poll 0x22EC60 runs Steam's path 0x22E2D0 */
 #define GC_RVA_NATIVE_PAD_ON     0x4F32F0  /* byte: else the poll runs Exanima's own XInput path 0x22EAD0 (read only at 0x22EC76) */
 #define GC_RVA_DIALOGUE_ON       0x569FE0  /* byte: a conversation is running (set 0x1C2C8C, cleared by the close paths 0x1BFB60 & co; world input checks it) */

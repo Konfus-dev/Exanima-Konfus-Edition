@@ -199,24 +199,33 @@ static void track_source(int padUsed, float dt)
     g_view.source = gc_source_step(g_view.source, padUsed, dx, dy, clicked || keys);
 }
 
+/* the controller's pointer in menus: ours, drawn by the overlay and handed to the game (no OS cursor warps) */
+static float g_vx, g_vy; static int g_virt;
+
 static void move_pointer(float dx, float dy)
 {
-    static float fx, fy;
-    fx += dx; fy += dy;
-    int ix = (int)fx, iy = (int)fy;
-    if (!ix && !iy) return;
-    fx -= ix; fy -= iy;
     HWND h = gc_game_hwnd();
-    RECT r; POINT p, tl = { 0, 0 };
-    if (!h || !GetClientRect(h, &r) || !GetCursorPos(&p)) return;
-    ClientToScreen(h, &tl);
-    p.x += ix; p.y += iy;
-    if (p.x < tl.x) p.x = tl.x;
-    if (p.y < tl.y) p.y = tl.y;
-    if (p.x > tl.x + r.right - 1) p.x = tl.x + r.right - 1;
-    if (p.y > tl.y + r.bottom - 1) p.y = tl.y + r.bottom - 1;
-    SetCursorPos(p.x, p.y);
-    g_lastCur = p;
+    RECT r;
+    if (!h || !GetClientRect(h, &r) || r.right < 2 || r.bottom < 2) return;
+    if (!g_virt) {                                      /* start where the OS cursor is */
+        POINT p;
+        if (GetCursorPos(&p) && ScreenToClient(h, &p)) { g_vx = (float)p.x; g_vy = (float)p.y; }
+        else { g_vx = r.right / 2.0f; g_vy = r.bottom / 2.0f; }
+        g_virt = 1;
+    }
+    g_vx += dx; g_vy += dy;
+    if (g_vx < 0) g_vx = 0;
+    if (g_vy < 0) g_vy = 0;
+    if (g_vx > r.right - 1) g_vx = (float)(r.right - 1);
+    if (g_vy > r.bottom - 1) g_vy = (float)(r.bottom - 1);
+    g_view.pointer = 1; g_view.px = g_vx; g_view.py = g_vy;
+}
+
+/* once a frame: keep the game reading our pointer while it's shown, or give it the OS cursor back */
+static void virt_sync(void)
+{
+    if (g_view.pointer && g_view.active && !g_view.hearthMenu) gc_game_virtual_pointer(1, (int)g_vx, (int)g_vy);
+    else if (g_virt) { gc_game_virtual_pointer(0, 0, 0); g_virt = 0; g_view.pointer = 0; }
 }
 
 /* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
@@ -349,6 +358,7 @@ static void place_pointer(int x, int y)
 
 static int pointer_client(int *x, int *y)
 {
+    if (g_virt) { *x = (int)g_vx; *y = (int)g_vy; return 1; }
     HWND h = gc_game_hwnd();
     POINT p;
     if (!h || !GetCursorPos(&p) || !ScreenToClient(h, &p)) return 0;
@@ -414,6 +424,7 @@ static void tick(void)
     GcModeInputs mi = { hearth, win == GC_WIN_MENU, gi.combat, win == GC_WIN_WORLD, gi.outOfWorld };
     GcMode mode = gc_mode_choose(mi);
     g_view.mode = mode; g_view.hearthMenu = hearth;
+    g_view.pointer = 0;                                 /* set again below while the controller steers a menu pointer */
 
     XINPUT_STATE s;
     HWND hwnd = gc_game_hwnd();
@@ -488,10 +499,11 @@ static void tick(void)
         float dx, dy; static float wheel;
         gc_pointer_step(px, py, dt, g_gcCfg.pointerSpeed, &dx, &dy);
         move_pointer(dx, dy);
+        if (!g_view.pointer) { g_view.pointer = g_virt; g_view.px = g_vx; g_view.py = g_vy; }
         float sy = (a.active[GC_ACT_SCROLL_UP] ? 1.0f : 0) - (a.active[GC_ACT_SCROLL_DOWN] ? 1.0f : 0);
         int n = gc_scroll_step(sy, dt, &wheel);
         if (n && hwnd) {
-            POINT c; GetCursorPos(&c);
+            POINT c = { (LONG)g_vx, (LONG)g_vy }; ClientToScreen(hwnd, &c);
             PostMessageW(hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(n * WHEEL_DELTA)), MAKELPARAM(c.x, c.y));
         }
         set_out(OUT_CLICK, a.active[GC_ACT_CLICK], 0x8000 | VK_LBUTTON);
@@ -579,9 +591,10 @@ static void my_frame(void)
     if (!g_steam) gc_game_native_pad_off();
     if (gc_input_poll) gc_input_poll();
     tick();
+    virt_sync();
     /* the pointer hides only while the reticle stands in for it */
-    hide_cursor(g_view.active && !g_view.hearthMenu && (g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) &&
-                g_view.reticle && g_gcCfg.reticle);
+    hide_cursor(g_view.active && !g_view.hearthMenu &&
+                (g_view.pointer || ((g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) && g_view.reticle && g_gcCfg.reticle)));
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }

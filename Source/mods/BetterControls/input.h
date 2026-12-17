@@ -24,11 +24,12 @@ typedef struct {
     int reticle, rx, ry;   /* reticle on screen at client px */
     int snapped;           /* the reticle was steered onto a usable object */
     int canUse, useKind;   /* something usable is under the reticle (gold), and its kind */
+    int pointer; float px, py;   /* our drawn pointer (menus, controller): the game reads it instead of the OS cursor */
 } GcFrameView;
 const GcFrameView *gc_input_view(void);
 const GcBindings *gc_input_bindings(void);
 int gc_input_game_key(int action);
-extern unsigned g_settingsVk;       /* the key that opens Hearth's menu */   /* Exanima's own key for a key action (what 0 in our table means) */
+extern unsigned g_settingsVk;       /* the key that opens Hearth's menu */
 /* Called by the frame hook after the controller logic, before the frame is shown. */
 extern void (*gc_input_draw)(void);
 extern void (*gc_input_poll)(void);   /* every frame, before the controller logic */

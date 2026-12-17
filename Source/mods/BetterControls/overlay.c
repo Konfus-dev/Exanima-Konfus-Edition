@@ -215,6 +215,19 @@ void gc_ov_text_quad(float x0, float y0, float x1, float y1)
 /* filled by the bar (Task 9); called inside the GL frame with the window size */
 void (*gc_ov_bar)(float W, float H, float s);
 
+static void tri(float x0, float y0, float x1, float y1, float x2, float y2, const float c[4])
+{
+    vtx(x0, y0, 0, 0, c); vtx(x1, y1, 0, 0, c); vtx(x2, y2, 0, 0, c);
+}
+
+static void draw_pointer(const GcFrameView *v, float s)
+{
+    static const float shade[4] = { 0, 0, 0, 0.85f }, white[4] = { 1, 1, 1, 1 };
+    float x = v->px, y = v->py, o = 2.0f * s;
+    tri(x - o, y - 2 * o, x - o, y + 22 * s + o, x + 16 * s + 2 * o, y + 16 * s + o, shade);   /* outline */
+    tri(x, y, x, y + 22 * s, x + 16 * s, y + 16 * s, white);
+}
+
 static void draw_reticle(const GcFrameView *v, float s)
 {
     if (!v->reticle || !g_gcCfg.reticle) return;
@@ -230,10 +243,10 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD;
-    if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = 0;
+    int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer;
+    if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = wantPtr = 0;
     if (!wantBar) gc_bar_hidden();
-    if (!wantReticle && !wantBar) return;
+    if (!wantReticle && !wantBar && !wantPtr) return;
     HWND w = gc_game_hwnd();
     RECT rc;
     if (!w || !GetClientRect(w, &rc) || rc.right < 64 || rc.bottom < 64) return;
@@ -280,6 +293,7 @@ void gc_overlay_draw(void)
         if (wantBar) gc_ov_bar(W, H, s);
         int solidFrom = g_vn;
         if (wantReticle) draw_reticle(v, s);
+        if (wantPtr) draw_pointer(v, s);
 
         p_glUseProgram(g_prog);
         p_glUniform2f(g_uScreen, W, H);
