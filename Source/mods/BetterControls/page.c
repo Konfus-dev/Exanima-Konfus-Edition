@@ -8,6 +8,7 @@
 #include "config.h"
 #include "input.h"
 #include "keys.h"
+#include "gameaddr.h"
 
 int gc_save_bindings(const GcBindings *b);   /* host.c */
 
@@ -126,20 +127,33 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     widen(gc_keyact_label(i), l, 48);
     _snwprintf(head, 159, L"Press a key or mouse button for \"%ls\" in %ls.", l, k_modes[g_mode]); head[159] = 0;
     ui->Text(c, head, HEARTH_TEXT_HEADING);
-    ui->Text(c, L"Esc cancels.", HEARTH_TEXT_DIM);
+    ui->Text(c, i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK ? L"Esc cancels. Mouse buttons work too." : L"Esc cancels.", HEARTH_TEXT_DIM);
     if (ui->Button(c, L"Use Exanima's own key", 0, 1)) { g_b.key[g_mode][i] = 0; store(); g_picking = 0; return; }
     ui->SameLine(c);
     if (ui->Button(c, L"Cancel", 0, 1)) { g_picking = 0; return; }
+    static DWORD lastDraw; static int pendingMouse;
+    DWORD now = GetTickCount();
+    if (now - lastDraw > 200) { g_armed = 0; pendingMouse = 0; }   /* the menu was closed in between: start over */
+    lastDraw = now;
+    /* a mouse button counts on release, so clicking the buttons above never binds it; only for actions the
+       game reads as held (movement, run, crouch, orbit, look, grab, alternate attack) */
+    int mouseOk = i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK;
+    if (pendingMouse && !(GetAsyncKeyState(pendingMouse) & 0x8000)) {
+        g_b.key[g_mode][i] = (uint16_t)pendingMouse; pendingMouse = 0;
+        store(); g_picking = 0; return;
+    }
     int any = 0, got = 0;
     for (int vk = 1; vk < 255 && !got; vk++) {
         if (vk == VK_CONTROL || vk == VK_SHIFT || vk == VK_MENU) continue;   /* take the left/right ones */
+        if (vk == 3 || (int)vk == (int)g_settingsVk) continue;            /* Ctrl+Break, and the mod-menu key */
         if (!(GetAsyncKeyState(vk) & 0x8000)) continue;
         any = 1;
         if (g_armed) got = vk;
     }
     if (!any) g_armed = 1;
-    if (!got) return;
+    if (!got || pendingMouse) return;
     if (got == VK_ESCAPE) { g_picking = 0; return; }
+    if (got <= 6) { if (mouseOk) pendingMouse = got; g_armed = mouseOk; return; }
     if (got == VK_LCONTROL || got == VK_RCONTROL) got = VK_CONTROL;      /* the game checks plain Ctrl/Shift/Alt */
     if (got == VK_LSHIFT || got == VK_RSHIFT) got = VK_SHIFT;
     if (got == VK_LMENU || got == VK_RMENU) got = VK_MENU;

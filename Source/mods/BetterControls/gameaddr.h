@@ -65,6 +65,16 @@
 #define GC_RVA_VMT_SETTINGS      0x3078F0  /* TSGSettingDlg */
 #define GC_RVA_VMT_READKEY       0x307710  /* "press a key" while rebinding */
 #define GC_RVA_VMT_TRANSITION    0x312CE8
+#define GC_RVA_VMT_CONFIRMDLG2   0x31E650  /* TConfirmDialogue */
+#define GC_RVA_VMT_CONFIRMDISMISS 0x31E468 /* TConfirmDismissDlg */
+#define GC_RVA_VMT_GAMETIPS      0x316698
+#define GC_RVA_VMT_HELP          0x328F08  /* THelpScreen */
+#define GC_RVA_VMT_HELP2         0x3290E8  /* THelpScreen2 */
+#define GC_RVA_VMT_PARCHMENT     0x310B28  /* TPopupParchment: notes and books */
+#define GC_RVA_VMT_COMPACTSKILL  0x339708  /* TCompactSkillUI : TSkillUI */
+#define GC_RVA_DIALOGUE_ON       0x569FE0  /* byte: a conversation is running (set 0x1C2C8C, cleared by the close paths 0x1BFB60 & co; world input checks it) */
+#define GC_RVA_DIALOGUE_FORM     0x56A0B0  /* TDialogueChoices *: made once, child of the calling form (not of the active task) */
+#define GC_OFF_VMT_CLASSNAME     0x18      /* FPC VMT: pointer to the class name (short string) */
 
 /* ---- bindings ---- */
 #define GC_RVA_BIND_SCAN         0x2B7440  /* uint32[23] current bindings as scan codes (0x100 = extended, 0x8000|vk = mouse button) */

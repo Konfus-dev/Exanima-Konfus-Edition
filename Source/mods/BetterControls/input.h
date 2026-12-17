@@ -27,7 +27,8 @@ typedef struct {
 } GcFrameView;
 const GcFrameView *gc_input_view(void);
 const GcBindings *gc_input_bindings(void);
-int gc_input_game_key(int action);   /* Exanima's own key for a key action (what 0 in our table means) */
+int gc_input_game_key(int action);
+extern unsigned g_settingsVk;       /* the key that opens Hearth's menu */   /* Exanima's own key for a key action (what 0 in our table means) */
 /* Called by the frame hook after the controller logic, before the frame is shown. */
 extern void (*gc_input_draw)(void);
 extern void (*gc_input_poll)(void);   /* every frame, before the controller logic */

@@ -1,6 +1,7 @@
 /* Better Controls - game state glue. Addresses and their evidence: gameaddr.h and
  * docs/reference/exanima-controller-re.md. */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "game.h"
 #include "gameaddr.h"
@@ -40,6 +41,7 @@ static int world_class(uintptr_t v)
     case GC_RVA_VMT_JOURNAL: return GC_BIND_JOURNAL;
     case GC_RVA_VMT_SKILLUI: case GC_RVA_VMT_SKILLSELECT: return GC_BIND_SKILLS;
     case GC_RVA_VMT_THAUMTREE: return GC_BIND_POWER_TREE;
+    case GC_RVA_VMT_PARCHMENT: return -1;
     case GC_RVA_VMT_SHOP: return -1;
     default: return -2;
     }
@@ -48,7 +50,9 @@ static int world_class(uintptr_t v)
 static int modal_class(uintptr_t v)
 {
     return v == GC_RVA_VMT_DIALOGUE || v == GC_RVA_VMT_CONFIRM || v == GC_RVA_VMT_RESETPORTAL ||
-           v == GC_RVA_VMT_MESSAGEBOX || v == GC_RVA_VMT_SETTINGS || v == GC_RVA_VMT_READKEY;
+           v == GC_RVA_VMT_MESSAGEBOX || v == GC_RVA_VMT_SETTINGS || v == GC_RVA_VMT_READKEY ||
+           v == GC_RVA_VMT_CONFIRMDLG2 || v == GC_RVA_VMT_CONFIRMDISMISS || v == GC_RVA_VMT_GAMETIPS ||
+           v == GC_RVA_VMT_HELP || v == GC_RVA_VMT_HELP2;
 }
 
 int gc_game_window(int *closeKey)
@@ -56,6 +60,8 @@ int gc_game_window(int *closeKey)
     uint8_t *v = viewport();
     if (!ok(v)) return GC_WIN_MENU;                                  /* no 3D view: menus / loading */
     if (*AT(uint8_t *, GC_RVA_GUI_FOCUS) != v) return GC_WIN_MENU;   /* 1: focus off the 3D view */
+    uint8_t *dlg = *AT(uint8_t *, GC_RVA_DIALOGUE_FORM);              /* a conversation: its choices hang off the 3D view */
+    if (*AT(uint8_t, GC_RVA_DIALOGUE_ON) && ok(dlg) && dlg[GC_OFF_FORM_VISIBLE]) return GC_WIN_MENU;
     uint8_t *task = *AT(uint8_t *, GC_RVA_GUI_ACTIVE_TASK);
     if (!ok(task)) return GC_WIN_NONE;
     uint8_t *t = v;                                                  /* 3: the active task isn't the 3D view's */
@@ -181,9 +187,16 @@ int gc_game_pick(float x, float y, float hit[3])
     if (!ok(node)) return 0;
     void *root = ((RootFn)(void *)(g_exe + GC_RVA_NODE_ROOT_FN))(node);
     if (!ok(root)) return 0;
-    if (root == *AT(void *, GC_RVA_PLAYER)) return 0;           /* yourself */
+    uint8_t *me = *AT(uint8_t *, GC_RVA_PLAYER);
+    if (root == me) return 0;                                    /* yourself */
+    const float *hp = (const float *)(h + GC_OFF_HIT_POINT);
+    if (ok(me)) {                                                /* what you wear or hold: close to you and off the floor */
+        const float *pos = (const float *)(me + GC_OFF_CHAR_POS);
+        float dx = hp[0] - pos[0], dz = hp[2] - pos[2], ground = *(const float *)(me + GC_OFF_CHAR_GROUND_Y);
+        if (dx * dx + dz * dz < 45.0f * 45.0f && hp[1] > ground + 15.0f) return 0;
+    }
     int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
-    if (kind) memcpy(hit, h + GC_OFF_HIT_POINT, 12);
+    if (kind) memcpy(hit, hp, 12);
     return kind;
 }
 
@@ -207,6 +220,44 @@ int gc_game_aim_for(const float obj[3], float aim[3])
     if (L > 1.0f) L = 1.0f;
     aim[0] = px / d * L; aim[1] = 0; aim[2] = pz / d * L;
     return 1;
+}
+
+/* the hand: put it in every slot of the game's own cursor table, so whatever shape the game asks for is the hand */
+void gc_game_cursor_hand(int on)
+{
+    static HCURSOR saved[7]; static int swapped;
+    HCURSOR *tab = AT(HCURSOR, GC_RVA_CURSOR_TABLE);
+    if (on && !swapped) {
+        HCURSOR hand = LoadCursorW(NULL, (LPCWSTR)IDC_HAND);
+        for (int i = 0; i < 7; i++) { saved[i] = tab[i]; tab[i] = hand; }
+        swapped = 1;
+        SetCursor(hand);
+    } else if (!on && swapped) {
+        for (int i = 0; i < 7; i++) tab[i] = saved[i];
+        swapped = 0;
+        int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
+        if (i >= 0 && i < 7) SetCursor(tab[i]);
+    }
+}
+
+/* names of the shown windows in the active task, front first (for the log) */
+int gc_game_window_names(char *out, int n)
+{
+    int len = 0; out[0] = 0;
+    uint8_t *task = *AT(uint8_t *, GC_RVA_GUI_ACTIVE_TASK);
+    if (!ok(task)) return 0;
+    int k = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
+    uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
+    if (k <= 0 || k >= 512 || !ok(kids)) return 0;
+    for (int i = 0; i < k && len < n - 40; i++) {
+        uint8_t *f = kids[i];
+        if (!ok(f) || !f[GC_OFF_FORM_VISIBLE]) continue;
+        uint8_t *vm = *(uint8_t **)f, *nm = ok(vm) ? *(uint8_t **)(vm + GC_OFF_VMT_CLASSNAME) : NULL;
+        if (!ok(nm)) continue;
+        int l = nm[0] < 32 ? nm[0] : 32;
+        len += snprintf(out + len, n - len, "%s%.*s", len ? " " : "", l, (const char *)nm + 1);
+    }
+    return len;
 }
 
 void gc_game_cursor_hidden(int hide)

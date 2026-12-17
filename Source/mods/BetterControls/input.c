@@ -49,8 +49,32 @@ static struct { int valid; float move[3], aim[3]; int run, sprint; uint32_t keys
 enum { OUT_USE, OUT_COMBAT, OUT_SWITCH, OUT_INVENTORY, OUT_JOURNAL, OUT_PAUSE, OUT_HEARTH,
        OUT_BACK, OUT_CLICK, OUT_RCLICK, OUT_TALK, OUT_N };
 static struct { int down; uint32_t sc; } g_out[OUT_N];
-static DWORD g_lastSend;
+/* keys and mouse buttons we press ourselves: held, or let go less than 0.5 s ago - never "the player used the keyboard/mouse" */
+static uint8_t g_ownHeld[256];
+static DWORD g_ownUntil[256];
 #define SC_ESC 0x01u
+
+static unsigned sc_vk(uint32_t sc)
+{
+    if (sc & 0x8000) return sc & 0xFF;
+    return MapVirtualKeyW((sc & 0xFF) | ((sc & 0x100) ? 0xE000 : 0), MAPVK_VSC_TO_VK_EX) & 0xFF;
+}
+
+static void own1(unsigned vk, int down)
+{
+    g_ownHeld[vk & 0xFF] = (uint8_t)down;
+    if (!down) g_ownUntil[vk & 0xFF] = GetTickCount() + 500;
+}
+
+static void own(unsigned vk, int down)
+{
+    static const uint8_t mods[3][3] = { { VK_LCONTROL, VK_RCONTROL, VK_CONTROL }, { VK_LSHIFT, VK_RSHIFT, VK_SHIFT }, { VK_LMENU, VK_RMENU, VK_MENU } };
+    for (int i = 0; i < 3; i++)                           /* Ctrl/Shift/Alt also show up as their left/right and plain keys */
+        if (vk == mods[i][0] || vk == mods[i][1] || vk == mods[i][2]) { for (int j = 0; j < 3; j++) own1(mods[i][j], down); return; }
+    if (vk) own1(vk, down);
+}
+
+static int owned(unsigned vk) { return g_ownHeld[vk & 0xFF] || (int)(g_ownUntil[vk & 0xFF] - GetTickCount()) > 0; }
 
 static void send_scan(uint32_t sc, int down)
 {
@@ -69,8 +93,8 @@ static void send_scan(uint32_t sc, int down)
         in.ki.wScan = (WORD)(sc & 0xFF);
         in.ki.dwFlags = KEYEVENTF_SCANCODE | ((sc & 0x100) ? KEYEVENTF_EXTENDEDKEY : 0) | (down ? 0 : KEYEVENTF_KEYUP);
     }
+    own(sc_vk(sc), down);                                 /* marked before the game or our own checks can see it */
     SendInput(1, &in, sizeof in);
-    if (down) g_lastSend = GetTickCount();
 }
 
 static void set_out(int i, int want, uint32_t sc)
@@ -88,12 +112,13 @@ static void release_all(void)
 /* ---- controller ---- */
 static int read_pad(XINPUT_STATE *s)
 {
-    static DWORD lastScan;
-    if (g_xget(g_slot, s) == ERROR_SUCCESS) return 1;
+    static DWORD lastScan; static int connected = 1;
     DWORD now = GetTickCount();
-    if (now - lastScan < 1000) return 0;                 /* nothing plugged in: look again once a second */
+    if (connected && g_xget(g_slot, s) == ERROR_SUCCESS) return 1;
+    connected = 0;
+    if (now - lastScan < 1000) return 0;                 /* nothing plugged in: look again once a second (polling an empty slot is slow) */
     lastScan = now;
-    for (int i = 0; i < 4; i++) if (g_xget(i, s) == ERROR_SUCCESS) { g_slot = i; return 1; }
+    for (int i = 0; i < 4; i++) if (g_xget(i, s) == ERROR_SUCCESS) { g_slot = i; connected = 1; return 1; }
     return 0;
 }
 
@@ -150,10 +175,10 @@ static POINT g_lastCur; static int g_haveCur; static float g_padIdle;
 static int keyboard_used(void)
 {
     static uint8_t prev[256];
-    int used = 0, ours = GetTickCount() - g_lastSend < 150;   /* key presses we just sent ourselves */
+    int used = 0;
     for (int vk = 8; vk < 255; vk++) {
         int down = (GetAsyncKeyState(vk) & 0x8000) != 0;
-        if (down && !prev[vk] && !ours) used = 1;
+        if (down && !prev[vk] && !owned(vk)) used = 1;   /* a new press that isn't one of ours */
         prev[vk] = (uint8_t)down;
     }
     return used;
@@ -165,8 +190,10 @@ static void track_source(int padUsed, float dt)
     int dx = g_haveCur ? p.x - g_lastCur.x : 0, dy = g_haveCur ? p.y - g_lastCur.y : 0;
     g_lastCur = p; g_haveCur = 1;
     g_padIdle = padUsed ? 0 : g_padIdle + dt;
-    int clicked = (!g_out[OUT_CLICK].down && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) ||
-                  (!g_out[OUT_RCLICK].down && (GetAsyncKeyState(VK_RBUTTON) & 0x8000));
+    static int lPrev, rPrev;
+    int l = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0, r = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    int clicked = (l && !lPrev && !owned(VK_LBUTTON)) || (r && !rPrev && !owned(VK_RBUTTON));   /* new presses only, not ours */
+    lPrev = l; rPrev = r;
     int keys = keyboard_used();
     if (g_padIdle < 0.3f && !clicked) dx = dy = 0;   /* the game and we move the pointer too */
     g_view.source = gc_source_step(g_view.source, padUsed, dx, dy, clicked || keys);
@@ -193,15 +220,12 @@ static void move_pointer(float dx, float dy)
 }
 
 /* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
-static WNDPROC g_prevProc;
+static WNDPROC g_prevProc; static HWND g_subWnd;
 static volatile int g_hideCursor, g_hand;
 
 static LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
 {
-    if (msg == WM_SETCURSOR && LOWORD(l) == HTCLIENT && (g_hideCursor || g_hand)) {
-        SetCursor(g_hideCursor ? NULL : LoadCursorW(NULL, (LPCWSTR)IDC_HAND));
-        return TRUE;
-    }
+    if (msg == WM_SETCURSOR && LOWORD(l) == HTCLIENT && g_hideCursor) { SetCursor(NULL); return TRUE; }
     return CallWindowProcW(g_prevProc, h, msg, w, l);
 }
 
@@ -209,12 +233,15 @@ static void hide_cursor(int hide)
 {
     static int handShown;
     HWND h = gc_game_hwnd();
-    if (h && !g_prevProc) g_prevProc = (WNDPROC)SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)cursor_proc);
+    if (h && h != g_subWnd) {                           /* new game window (or the first): hook it */
+        g_prevProc = (WNDPROC)SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)cursor_proc);
+        g_subWnd = h;
+    }
     int hand = !hide && g_hand;
-    if (hide == g_hideCursor && hand == handShown) { if (hide) SetCursor(NULL); return; }
-    g_hideCursor = hide; handShown = hand;
-    if (hand) SetCursor(LoadCursorW(NULL, (LPCWSTR)IDC_HAND));
-    else gc_game_cursor_hidden(hide);
+    if (hand != handShown) { gc_game_cursor_hand(hand); handShown = hand; }
+    if (hide == g_hideCursor) { if (hide) SetCursor(NULL); return; }
+    g_hideCursor = hide;
+    gc_game_cursor_hidden(hide);
 }
 
 /* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */
@@ -308,8 +335,14 @@ static void interact_frame(float dt)
 static void place_pointer(int x, int y)
 {
     HWND h = gc_game_hwnd();
+    RECT r;
+    if (!h || !GetClientRect(h, &r) || r.right < 2 || r.bottom < 2) return;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x > r.right - 1) x = r.right - 1;
+    if (y > r.bottom - 1) y = r.bottom - 1;
     POINT p = { x, y }, c;
-    if (!h || !ClientToScreen(h, &p) || !GetCursorPos(&c) || (c.x == p.x && c.y == p.y)) return;
+    if (!ClientToScreen(h, &p) || !GetCursorPos(&c) || (c.x == p.x && c.y == p.y)) return;
     SetCursorPos(p.x, p.y);
     g_lastCur = p;
 }
@@ -407,6 +440,15 @@ static void tick(void)
     int was = g_view.source;
     track_source(have && !g_paused && (raw || lx || ly || rx || ry), dt);
     log_change(mode, hearth, g_view.source, win);
+    {   /* which game windows are up, when that changes - to find windows we don't know yet */
+        static char last[256]; static int lines;
+        char now[256];
+        gc_game_window_names(now, sizeof now);
+        if (strcmp(now, last) && lines < 200) {
+            memcpy(last, now, sizeof last); lines++;
+            if (g_log) g_log(L"[BetterControls] windows: %hs", now[0] ? now : "-");
+        }
+    }
 
     if (!have || g_paused || g_view.source != GC_SRC_PAD) {   /* the mouse & keyboard drive: the controller steps right back */
         if (g_view.active || was == GC_SRC_PAD) stop_driving(raw);
@@ -512,12 +554,15 @@ static void tick(void)
         if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd);
         g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
         g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
-        place_pointer(x, y);                           /* interact clicks land on the reticle */
+        if (a.active[GC_ACT_USE] && !orbit) place_pointer(x, y);   /* the click (and a drag) lands on the reticle */
     } else g_view.canUse = 0;
 
-    /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse) */
+    /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse).
+       In combat the left button attacks, so there it is Exanima's interact key instead. */
     if (a.pressed[GC_ACT_USE]) interact_press(g_view.reticle ? g_view.useKind : 0, L"controller");
-    set_out(OUT_USE, a.active[GC_ACT_USE], 0x8000 | VK_LBUTTON);
+    if (g_out[OUT_USE].down && (g_out[OUT_USE].sc == (0x8000 | VK_LBUTTON)) != (mode != GC_COMBAT)) set_out(OUT_USE, 0, 0);
+    set_out(OUT_USE, a.active[GC_ACT_USE] && (mode != GC_COMBAT || g_view.reticle),
+            mode == GC_COMBAT ? key_scan(GC_BIND_INTERACT) : 0x8000 | VK_LBUTTON);
     set_out(OUT_COMBAT, a.active[GC_ACT_TOGGLE_COMBAT], key_scan(GC_BIND_TOGGLE_COMBAT));
     set_out(OUT_SWITCH, a.active[GC_ACT_SWITCH_EQUIPPED], key_scan(GC_BIND_SWITCH_EQUIP));
     set_out(OUT_INVENTORY, a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
@@ -567,7 +612,8 @@ int gc_input_start(uint8_t *exe, HMODULE hc, const HearthCallHookApiV1 *calls,
     g_menuOpen = (HearthMenuOpenFn)(void *)GetProcAddress(hc, "HearthMenuOpen");
     g_menuNav = (HearthMenuNavFn)(void *)GetProcAddress(hc, "HearthMenuNav");
     g_captured = (HearthInputCapturedFn)(void *)GetProcAddress(hc, "HearthInputCaptured");
-    g_settingsScan = MapVirtualKeyW(settingsVk ? settingsVk : VK_F10, MAPVK_VK_TO_VSC);
+    g_settingsVk = settingsVk ? settingsVk : VK_F10;
+    g_settingsScan = MapVirtualKeyW(g_settingsVk, MAPVK_VK_TO_VSC);
 
     HMODULE xi = LoadLibraryW(L"xinput1_4.dll");
     if (!xi) xi = LoadLibraryW(L"xinput1_3.dll");
@@ -593,4 +639,5 @@ void gc_input_set_bindings(const GcBindings *b)
 const GcFrameView *gc_input_view(void) { return &g_view; }
 const GcBindings *gc_input_bindings(void) { return &g_bind; }
 
+unsigned g_settingsVk = VK_F10;
 int gc_input_game_key(int i) { return i >= 0 && i < GC_NKEYACT ? (g_keyInit ? g_keyBase[i] : gc_game_key(i)) : 0; }
