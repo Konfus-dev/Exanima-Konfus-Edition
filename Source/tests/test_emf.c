@@ -1,6 +1,7 @@
 /* Unit tests for the EMTK stand-in (mods/Cruor/emf/emf.c), host build with a fake backend. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 #include "../mods/Cruor/emf/emf.h"
 
@@ -84,12 +85,40 @@ static void test_setting_bool_not_found(void)
     CHECK(r && r->found == 0);
 }
 
+/* cruor.dll owns Box<Hook>/Box<Patch> and may drop them: our objects must begin with
+ * EMTK's Rust layout (hook.rs: String name, *mut target, *mut repl, bool hooked;
+ * patch.rs: *const u8 address, Vec patch_bytes, Vec original_bytes). */
+static void test_layout_matches_rust(void)
+{
+    CHECK(offsetof(EmfHook, name) == 0);
+    CHECK(offsetof(EmfHook, target) == 24);
+    CHECK(offsetof(EmfHook, replacement) == 32);
+    CHECK(offsetof(EmfHook, hooked) == 40);
+    CHECK(offsetof(EmfPatch, address) == 0);
+    CHECK(offsetof(EmfPatch, patchBytes) == 8);
+    CHECK(offsetof(EmfPatch, originalBytes) == 32);
+}
+
+/* the name and patch data Cruor hands over are kept as-is (Rust frees them on drop) */
+static void test_owned_vecs_kept(void)
+{
+    static char nm[] = "abc";
+    EmfVec n = { (uint8_t *)nm, 3, 8 };
+    void *var = 0;
+    EmfHook *h = hook_new(n, &var, 0);
+    CHECK(h->name.ptr == (uint8_t *)nm && h->name.len == 3 && h->name.cap == 8);
+    uint8_t *d = malloc(4); EmfVec v = { d, 4, 4 };
+    EmfPatch *p = patch_new(0x1000, v);
+    CHECK(p->patchBytes.ptr == d && p->patchBytes.cap == 4);
+    CHECK(p->originalBytes.len == 0 && p->originalBytes.cap == 0 && p->originalBytes.ptr != NULL);
+}
+
 int main(void)
 {
     emf_set_backend(&g_be);
     test_scan_exact(); test_scan_wildcards(); test_scan_none(); test_scan_bad_sig();
     test_hook_apply_sets_original(); test_hook_apply_fail(); test_patch_roundtrip();
-    test_read_bytes(); test_setting_bool_not_found();
+    test_read_bytes(); test_setting_bool_not_found(); test_layout_matches_rust(); test_owned_vecs_kept();
     printf("test_emf: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;
 }

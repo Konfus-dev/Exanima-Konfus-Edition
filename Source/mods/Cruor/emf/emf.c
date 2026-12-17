@@ -3,8 +3,12 @@
 #include <stdio.h>
 #include <string.h>
 
-struct EmfHook  { char name[64]; void **target; void *replacement; void *first; bool applied; };
-struct EmfPatch { uint8_t *at; uint8_t *bytes; size_t len; uint8_t saved[64]; bool applied; };
+static void hook_name(const EmfHook *h, char out[64])
+{
+    size_t k = h->name.len < 63 ? h->name.len : 63;
+    if (h->name.ptr) memcpy(out, h->name.ptr, k);
+    out[k] = 0;
+}
 
 static EmfBackend g_be;
 static int g_have;
@@ -75,20 +79,23 @@ EmfPatch *patch_new(uint64_t address, EmfVec data)
     EmfPatch *p = (EmfPatch *)alloc(sizeof *p);
     if (!p) return NULL;
     memset(p, 0, sizeof *p);
-    p->at = (uint8_t *)(uintptr_t)address; p->bytes = data.ptr; p->len = data.len;   /* data now ours; never freed */
+    p->address = (const uint8_t *)(uintptr_t)address;
+    p->patchBytes = data;                                   /* Cruor's Vec, kept as-is */
+    p->originalBytes.ptr = (uint8_t *)1; p->originalBytes.len = p->originalBytes.cap = 0;   /* Rust's empty Vec */
     return p;
 }
 bool patch_apply(EmfPatch *p)
 {
     if (!p || !g_have || p->applied) return p && p->applied;
-    if (p->len == 0 || p->len > sizeof p->saved) return false;
-    if (g_be.patchApply(p->at, p->bytes, p->len, p->saved) != 0) { logf_("[emf] patch at %s%p refused", "", p->at); return false; }
+    size_t len = p->patchBytes.len;
+    if (len == 0 || len > sizeof p->saved) return false;
+    if (g_be.patchApply((uint8_t *)p->address, p->patchBytes.ptr, len, p->saved) != 0) { logf_("[emf] patch at %s%p refused", "", p->address); return false; }
     p->applied = true; return true;
 }
 bool patch_revert(EmfPatch *p)
 {
     if (!p || !g_have || !p->applied) return p != NULL;
-    if (g_be.patchRevert(p->at, p->saved, p->len) != 0) return false;
+    if (g_be.patchRevert((uint8_t *)p->address, p->saved, p->patchBytes.len) != 0) return false;
     p->applied = false; return true;
 }
 bool patch_is_applied(const EmfPatch *p) { return p && p->applied; }
@@ -98,30 +105,31 @@ EmfHook *hook_new(EmfVec hookName, void **targetFnPtr, void *replacementFnPtr)
     EmfHook *h = (EmfHook *)alloc(sizeof *h);
     if (!h) return NULL;
     memset(h, 0, sizeof *h);
-    size_t k = hookName.len < sizeof h->name - 1 ? hookName.len : sizeof h->name - 1;
-    if (hookName.ptr) memcpy(h->name, hookName.ptr, k);
+    h->name = hookName;                                     /* Cruor's String, kept as-is */
     h->target = targetFnPtr; h->replacement = replacementFnPtr;
     return h;
 }
 bool hook_apply(EmfHook *h)
 {
     if (!h || !g_have || !h->target) return false;
-    if (h->applied) return true;
+    if (h->hooked) return true;
+    char nm[64]; hook_name(h, nm);
     void *orig = NULL, *target = *h->target;
-    int r = g_be.hookInstall(h->name, target, h->replacement, &orig);
-    if (r != 0) { logf_("[emf] hook %s at %p failed", h->name, target); return false; }
-    h->first = target; *h->target = orig; h->applied = true;
+    int r = g_be.hookInstall(nm, target, h->replacement, &orig);
+    if (r != 0) { logf_("[emf] hook %s at %p failed", nm, target); return false; }
+    h->first = target; *h->target = orig; h->hooked = true;
     return true;
 }
 bool hook_revert(EmfHook *h)
 {
     if (!h || !g_have) return false;
-    if (!h->applied) return true;
-    if (g_be.hookRemove(h->name, h->first) != 0) return false;
-    *h->target = h->first; h->applied = false;
+    if (!h->hooked) return true;
+    char nm[64]; hook_name(h, nm);
+    if (g_be.hookRemove(nm, h->first) != 0) return false;
+    *h->target = h->first; h->hooked = false;
     return true;
 }
-bool hook_is_applied(const EmfHook *h) { return h && h->applied; }
+bool hook_is_applied(const EmfHook *h) { return h && h->hooked; }
 
 EmfSettingBool *get_setting_bool(EmfVec id, EmfVec key)
 {

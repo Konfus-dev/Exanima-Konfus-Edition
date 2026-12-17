@@ -12,8 +12,26 @@ typedef struct { uint8_t *ptr; size_t len; size_t cap; } EmfVec;
 /* GetSettingReturnValue<bool> */
 typedef struct { bool value; bool found; } EmfSettingBool;
 
-typedef struct EmfHook EmfHook;
-typedef struct EmfPatch EmfPatch;
+/* Hook and Patch: cruor.dll receives them as Rust Box<Hook>/Box<Patch> and may drop
+ * them, so they start with EMTK's exact Rust fields (hook.rs / patch.rs); the Vecs
+ * in them are the ones Cruor handed over (its allocator frees them). Allocated with
+ * the backend's alloc (process heap), as Rust's allocator expects. */
+typedef struct EmfHook {
+    EmfVec name;                   /* hook_name: repr_c::String */
+    void **target;                 /* target_fn_ptr */
+    void  *replacement;            /* replacement_fn_ptr */
+    bool   hooked;
+    /* ours */
+    void  *first;
+} EmfHook;
+typedef struct EmfPatch {
+    const uint8_t *address;
+    EmfVec patchBytes;             /* patch_bytes */
+    EmfVec originalBytes;          /* original_bytes: left empty (dangling, cap 0) */
+    /* ours */
+    uint8_t saved[64];
+    bool    applied;
+} EmfPatch;
 
 typedef struct EmfBackend {
     uint8_t *imageBase;              /* Exanima.exe in memory */
