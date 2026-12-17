@@ -12,14 +12,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$PWD
 CC="${CC:-x86_64-w64-mingw32-gcc}"
-CF="-O2 -Wall -Wextra -shared -static-libgcc -s -Wl,--no-insert-timestamp -I$ROOT/third_party/HearthSDK"
+CF="-O2 -Wall -Wextra -shared -static-libgcc -s -Wl,--no-insert-timestamp -I$ROOT/third_party/Hearth/SDK"
 G=$ROOT/../GameFiles; H=$G/HearthLoader; OUT=$H/Mods; DOC=$H/Documentation
 
 rm -rf "$G"
 mkdir -p "$OUT" "$DOC"
 
 # third-party files, in install layout
-cp -r third_party/HearthLoader/. "$G/"
+cp -r third_party/Hearth/Loader/. "$G/"
 cp third_party/HearthController/HearthController.dll third_party/HearthController/HearthController.hearth.ini "$OUT/"
 cp third_party/HearthController/HearthController-README.txt third_party/HearthController/HearthController-LICENSE.txt "$DOC/"
 mkdir -p "$OUT/Cruor"

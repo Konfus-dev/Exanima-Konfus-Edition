@@ -8,9 +8,9 @@ WINE=${WINE:-$(ls -d "$HOME/.local/share/Steam/steamapps/common/Proton - Experim
 CC=x86_64-w64-mingw32-gcc
 OUT=$SRC/tests/out/wine; rm -rf "$OUT"; mkdir -p "$OUT"
 export WINEPREFIX=$SRC/tests/out/wineprefix WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-$CC -O2 -shared -I"$SRC/third_party/HearthSDK" -o "$OUT/HearthCore.dll" fakehearth.c || exit 1
+$CC -O2 -shared -I"$SRC/third_party/Hearth/SDK" -o "$OUT/HearthCore.dll" fakehearth.c || exit 1
 cp "$SRC/../GameFiles/HearthLoader/Mods/FemaleDerrin.dll" "$OUT/" || exit 1
-$CC -O2 -I"$SRC/third_party/HearthSDK" -o "$OUT/derrin_e2e.exe" derrin_e2e.c || exit 1
+$CC -O2 -I"$SRC/third_party/Hearth/SDK" -o "$OUT/derrin_e2e.exe" derrin_e2e.c || exit 1
 cp "$SRC/tests/fixtures/derrin_save_record.bin" "$OUT/rec.bin"
 rc=0
 (cd "$OUT" && "$WINE" derrin_e2e.exe rec.bin) 2>&1 | tr -d '\r' | tee "$OUT/derrin.txt" | grep -v '^log:'

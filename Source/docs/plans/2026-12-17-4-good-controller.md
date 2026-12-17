@@ -6,7 +6,7 @@
 
 **Architecture:** One DLL, `GoodController.dll`, built from `Source/mods/GoodController/`. Pure logic (bindings, file format, mode choice, press styles, stick maths, pointer, snap choice, Steam detection) lives in small C files with host unit tests. Thin glue files talk to the game: one Hearth CALL hook on the game's pad-poll call (proven by the trial `Source/spikes/TwinStick/mod.c`) feeds Exanima's built-in pad globals each frame and applies the bindings; Hearth's settings/panel APIs carry the F10 page; an overlay draws the reticle and bar.
 
-**Tech Stack:** C11 + MinGW-w64 (`Source/build.sh`); host gcc unit tests (`Source/tests/run_unit_tests.sh`); Python venv with pefile + capstone for static checks (`/tmp/claude-1000/s/224991264102/scratchpad/venv/bin/python -I`); `Source/third_party/HearthSDK/hearth_sdk.h`; XInput (`xinput1_4`, falling back to `xinput1_3`, `xinput9_1_0`).
+**Tech Stack:** C11 + MinGW-w64 (`Source/build.sh`); host gcc unit tests (`Source/tests/run_unit_tests.sh`); Python venv with pefile + capstone for static checks (`/tmp/claude-1000/s/224991264102/scratchpad/venv/bin/python -I`); `Source/third_party/Hearth/SDK/hearth_sdk.h`; XInput (`xinput1_4`, falling back to `xinput1_3`, `xinput9_1_0`).
 
 **Spec:** `Source/docs/specs/2026-12-17-controller-design.md`
 

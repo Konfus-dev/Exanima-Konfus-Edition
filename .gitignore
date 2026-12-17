@@ -3,4 +3,5 @@ Source/build/
 Source/tests/out/
 .superpowers/
 Bundled/
-Source/third_party/HearthLoader-source/
+Source/third_party/Hearth/Source/
+Source/third_party/HearthLoader-source
