@@ -1,0 +1,204 @@
+/*
+ * Female Derrin - a Hearth Loader mod (Exanima 0.9.5.2 x64).
+ * While on, Derrin uses the female body on your existing save. The change is made
+ * as the game reads its save file and undone as the game writes it, so the save
+ * on disk always keeps normal Derrin: switch the mod off and he's back.
+ *
+ * Game changes go through Hearth's managed pointer hooks only: the five kernel32
+ * entries in Exanima.exe's import table (CreateFileW/A, ReadFile, WriteFile,
+ * CloseHandle), each shared with any other mod that hooks the same entry.
+ */
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "hearth_sdk.h"
+#include "derrin.h"
+
+#define MOD_ID  L"FemaleDerrin"
+#define MOD_VER L"1.0.0"
+
+static HearthLogFn g_log;
+static const HearthNotifyApiV1 *g_notify;
+static void logf_(const wchar_t *fmt, ...)
+{
+    wchar_t b[512]; va_list a; va_start(a, fmt); _vsnwprintf(b, 511, fmt, a); va_end(a); b[511] = 0;
+    if (g_log) g_log(b);
+}
+static void notify(const wchar_t *t, int kind) { if (g_notify) g_notify->Notify(t, kind); else logf_(L"%ls", t); }
+
+/* ---- save-file handles ---- */
+#define MAXH 64
+typedef struct { HANDLE h; FdStream rd, wr; int any; } Track;
+static Track g_t[MAXH];
+static volatile LONG g_count;           /* tracked handles; 0 = fast path */
+static CRITICAL_SECTION g_lock;
+static volatile LONG g_announced;
+
+static int is_save_w(const wchar_t *p)
+{
+    size_t n = p ? wcslen(p) : 0;
+    return n > 4 && (!_wcsicmp(p + n - 4, L".rsg") || !_wcsicmp(p + n - 4, L".rcp"));
+}
+static int is_save_a(const char *p)
+{
+    size_t n = p ? strlen(p) : 0;
+    return n > 4 && (!_stricmp(p + n - 4, ".rsg") || !_stricmp(p + n - 4, ".rcp"));
+}
+static void track_add(HANDLE h)
+{
+    EnterCriticalSection(&g_lock);
+    for (int i = 0; i < MAXH; i++)
+        if (!g_t[i].h) {
+            memset(&g_t[i], 0, sizeof g_t[i]); g_t[i].h = h;
+            fd_stream_reset(&g_t[i].rd); fd_stream_reset(&g_t[i].wr);
+            InterlockedIncrement(&g_count); break;
+        }
+    LeaveCriticalSection(&g_lock);
+}
+static Track *track_find(HANDLE h)      /* call with g_lock held */
+{
+    for (int i = 0; i < MAXH; i++) if (g_t[i].h == h) return &g_t[i];
+    return NULL;
+}
+
+/* the last originals seen on any read: used for writes to a handle that never read */
+static FdStream g_lastRead;
+
+/* ---- hooks ---- */
+typedef HANDLE (WINAPI *CreateFileW_t)(LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+typedef HANDLE (WINAPI *CreateFileA_t)(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+typedef BOOL (WINAPI *ReadFile_t)(HANDLE, LPVOID, DWORD, LPDWORD, LPOVERLAPPED);
+typedef BOOL (WINAPI *WriteFile_t)(HANDLE, LPCVOID, DWORD, LPDWORD, LPOVERLAPPED);
+typedef BOOL (WINAPI *CloseHandle_t)(HANDLE);
+static CreateFileW_t g_nCreateW; static CreateFileA_t g_nCreateA;
+static ReadFile_t g_nRead; static WriteFile_t g_nWrite; static CloseHandle_t g_nClose;
+
+static HANDLE WINAPI my_CreateFileW(LPCWSTR p, DWORD a, DWORD s, LPSECURITY_ATTRIBUTES sa, DWORD c, DWORD f, HANDLE t)
+{
+    HANDLE h = g_nCreateW(p, a, s, sa, c, f, t);
+    if (h != INVALID_HANDLE_VALUE && is_save_w(p)) track_add(h);
+    return h;
+}
+static HANDLE WINAPI my_CreateFileA(LPCSTR p, DWORD a, DWORD s, LPSECURITY_ATTRIBUTES sa, DWORD c, DWORD f, HANDLE t)
+{
+    HANDLE h = g_nCreateA(p, a, s, sa, c, f, t);
+    if (h != INVALID_HANDLE_VALUE && is_save_a(p)) track_add(h);
+    return h;
+}
+static BOOL WINAPI my_ReadFile(HANDLE h, LPVOID buf, DWORD n, LPDWORD got, LPOVERLAPPED ov)
+{
+    BOOL ok = g_nRead(h, buf, n, got, ov);
+    if (!g_count || !ok || ov || !got || !*got) return ok;
+    int changed = 0;
+    EnterCriticalSection(&g_lock);
+    Track *t = track_find(h);
+    if (t) {
+        t->any = 1;
+        changed = fd_patch_read(&t->rd, (uint8_t *)buf, *got);
+        if (changed && t->rd.haveOrig) g_lastRead = t->rd;
+    }
+    LeaveCriticalSection(&g_lock);
+    if (changed) {
+        logf_(L"[FemaleDerrin] Derrin switched to the female body as the save loaded.");
+        if (!InterlockedExchange(&g_announced, 1)) notify(L"Female Derrin: on", HEARTH_NOTE_INFO);
+    }
+    return ok;
+}
+static BOOL WINAPI my_WriteFile(HANDLE h, LPCVOID buf, DWORD n, LPDWORD put, LPOVERLAPPED ov)
+{
+    if (!g_count || !buf || !n) return g_nWrite(h, buf, n, put, ov);
+    uint8_t *copy = NULL;
+    EnterCriticalSection(&g_lock);
+    Track *t = track_find(h);
+    if (t && (copy = (uint8_t *)malloc(n)) != NULL) {
+        memcpy(copy, buf, n);
+        const FdStream *orig = t->rd.haveOrig ? &t->rd : &g_lastRead;
+        if (fd_restore_write(&t->wr, orig, copy, n))
+            logf_(L"[FemaleDerrin] Derrin saved as he was (the save file stays unchanged).");
+    }
+    LeaveCriticalSection(&g_lock);
+    BOOL ok = g_nWrite(h, copy ? copy : buf, n, put, ov);
+    free(copy);   /* synchronous writes only: the game doesn't use overlapped saves */
+    return ok;
+}
+static BOOL WINAPI my_CloseHandle(HANDLE h)
+{
+    if (g_count) {
+        EnterCriticalSection(&g_lock);
+        Track *t = track_find(h);
+        if (t) {
+            if (t->any && !t->rd.patched && !t->rd.haveOrig)
+                logf_(L"[FemaleDerrin] A save was read without Derrin in it (fine for a new game or the arena).");
+            t->h = NULL; InterlockedDecrement(&g_count);
+        }
+        LeaveCriticalSection(&g_lock);
+    }
+    return g_nClose(h);
+}
+
+/* ---- Exanima.exe's kernel32 import slots ---- */
+static void **import_slot(uint8_t *base, const char *dll, const char *fn)
+{
+    IMAGE_DOS_HEADER *d = (IMAGE_DOS_HEADER *)base;
+    IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(base + d->e_lfanew);
+    IMAGE_DATA_DIRECTORY dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dir.VirtualAddress) return NULL;
+    for (IMAGE_IMPORT_DESCRIPTOR *im = (IMAGE_IMPORT_DESCRIPTOR *)(base + dir.VirtualAddress); im->Name; im++) {
+        if (_stricmp((const char *)(base + im->Name), dll)) continue;
+        IMAGE_THUNK_DATA64 *names = (IMAGE_THUNK_DATA64 *)(base + (im->OriginalFirstThunk ? im->OriginalFirstThunk : im->FirstThunk));
+        void **slots = (void **)(base + im->FirstThunk);
+        for (int i = 0; names[i].u1.AddressOfData; i++) {
+            if (IMAGE_SNAP_BY_ORDINAL64(names[i].u1.Ordinal)) continue;
+            IMAGE_IMPORT_BY_NAME *ib = (IMAGE_IMPORT_BY_NAME *)(base + names[i].u1.AddressOfData);
+            if (!strcmp((const char *)ib->Name, fn)) return &slots[i];
+        }
+    }
+    return NULL;
+}
+
+typedef struct { const char *name; void *mine; void **next; } HookDef;
+
+__declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
+{
+    g_log = ctx ? ctx->log : NULL;
+    InitializeCriticalSection(&g_lock);
+    HMODULE hc = GetModuleHandleW(L"HearthCore.dll");
+    HearthGetApiFn getHooks = hc ? (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetHooksApi") : NULL;
+    HearthGetApiFn getNotify = hc ? (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetNotifyApi") : NULL;
+    const HearthHooksApiV1 *hooks = getHooks ? (const HearthHooksApiV1 *)getHooks(1) : NULL;
+    g_notify = getNotify ? (const HearthNotifyApiV1 *)getNotify(1) : NULL;
+    logf_(L"[FemaleDerrin] %ls starting.", MOD_VER);
+    if (!hooks) { notify(L"Female Derrin: this Hearth Loader has no hook service - not started.", HEARTH_NOTE_BAD); return; }
+
+    uint8_t *exe = (uint8_t *)GetModuleHandleW(NULL);
+    HookDef defs[] = {
+        { "CreateFileW", (void *)my_CreateFileW, (void **)&g_nCreateW },
+        { "CreateFileA", (void *)my_CreateFileA, (void **)&g_nCreateA },
+        { "ReadFile",    (void *)my_ReadFile,    (void **)&g_nRead },
+        { "WriteFile",   (void *)my_WriteFile,   (void **)&g_nWrite },
+        { "CloseHandle", (void *)my_CloseHandle, (void **)&g_nClose },
+    };
+    for (unsigned i = 0; i < sizeof defs / sizeof defs[0]; i++) {
+        void **slot = import_slot(exe, "kernel32.dll", defs[i].name);
+        if (!slot) {
+            logf_(L"[FemaleDerrin] Exanima.exe doesn't import %hs - skipped.", defs[i].name);
+            if (i >= 2) goto fail;          /* ReadFile, WriteFile, CloseHandle are required */
+            continue;
+        }
+        *defs[i].next = *slot;              /* in case Hearth leaves it alone */
+        HearthPtrHookRequest rq; memset(&rq, 0, sizeof rq);
+        rq.size = sizeof rq; rq.version = 1; rq.slot = slot; rq.expected = *slot;
+        rq.replacement = defs[i].mine; rq.next = defs[i].next;
+        HearthHookResult rs; memset(&rs, 0, sizeof rs); rs.size = sizeof rs;
+        int r = hooks->InstallPointer(MOD_ID, &rq, &rs);
+        if (r != 0) { logf_(L"[FemaleDerrin] Hook on %hs refused by Hearth (error %d, Windows %u).", defs[i].name, r, rs.win32); goto fail; }
+        logf_(L"[FemaleDerrin] Hooked %hs%ls.", defs[i].name, (rs.flags & 4) ? L" (shared with another mod)" : L"");
+    }
+    logf_(L"[FemaleDerrin] Ready: Derrin will be female when a save loads.");
+    return;
+fail:
+    { HearthReleaseResult rr; memset(&rr, 0, sizeof rr); rr.size = sizeof rr; hooks->ReleaseOwner(MOD_ID, &rr); }
+    InterlockedExchange(&g_count, 0);
+    notify(L"Female Derrin couldn't start - see the Hearth log. Your save is untouched.", HEARTH_NOTE_BAD);
+}
