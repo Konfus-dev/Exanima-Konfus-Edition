@@ -1,4 +1,4 @@
-# Konfus Controller - design
+# Good Controller - design
 
 A Hearth Loader mod for Exanima 0.9.5.2 x64 that makes the game play well with an
 Xbox-style controller. It replaces Hearth Controller 1.0.3 (ColtonDev) in Konfus's
@@ -92,7 +92,7 @@ state words above; the rest are delivered as key presses of the key the game has
 character's combat stance on -> Combat; else Explore. On every mode change all held
 inputs are released first.
 
-**Settings** live in HearthLoader\Config\KonfusController (bindings per mode, dead zones,
+**Settings** live in HearthLoader\Config\GoodController (bindings per mode, dead zones,
 pointer speed, look/aim options, controls bar on/off, reticle on/off).
 
 **Replaces Hearth Controller**: the installer moves HearthController.dll/.ini aside like
@@ -121,7 +121,7 @@ screen's layout; non-goal for now).
   zones are settings. The file format has a version number so later additions load old
   files.
 - **Saved per install**, not per character: one file in
-  HearthLoader\Config\KonfusController. The installer never overwrites it.
+  HearthLoader\Config\GoodController. The installer never overwrites it.
 - **Steam Input on:** if Steam's pad poller has already written move/aim values in a
   frame, the mod steps back for the session (no writes, no key presses) and shows one
   message: "Steam Input is on for Exanima - switch it off in Steam to use this mod".
