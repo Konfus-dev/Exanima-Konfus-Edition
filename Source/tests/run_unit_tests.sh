@@ -17,5 +17,6 @@ t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
 [ -f test_keys.c ] && t test_keys test_keys.c ../mods/Cruor/keys.c
 [ -f test_settings_file.c ] && t test_settings_file test_settings_file.c ../mods/Cruor/settings_file.c -lm
 [ -f test_spin.c ] && t test_spin test_spin.c ../mods/Cruor/spin.c -lm
+[ -f test_gc_bindings.c ] && t test_gc_bindings test_gc_bindings.c ../mods/GoodController/bindings.c
 [ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
 exit $rc
