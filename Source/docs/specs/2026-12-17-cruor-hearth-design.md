@@ -71,7 +71,7 @@ Controller. The blood-stream test must be a setting you switch on, not a held ke
 ## Left to the builder
 - Toolchain: MinGW-w64 (`sudo apt install mingw-w64`); MinHook (BSD-2) vendored only if a
   fallback hook turns out to be needed.
-- Lives in `mods/Cruor/` of the Custom workspace; built by the workspace `build.sh` into
+- Lives in `mods/Cruor/` (under `Source/`); built by the workspace `build.sh` into
   `build/HearthLoader/Mods/` the way Hearth mods are installed.
 - Exact meaning of F7 and the numpad keys - check in Cruor's README/strings, keep them as-is.
 - Cruor files from `~/Source/Mods/Exanima/Cruor 1.0.1 ... .zip`.

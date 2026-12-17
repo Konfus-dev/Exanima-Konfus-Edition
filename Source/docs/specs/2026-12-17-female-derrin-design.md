@@ -65,6 +65,6 @@ targets Hellmode's actors file, so it can't be used as-is.
 ## Left to the builder
 - Toolchain: MinGW-w64 cross compiler (`x86_64-w64-mingw32-gcc`), needs `sudo apt install
   mingw-w64` (not installed; clang/lld-link are present but have no Windows headers).
-- Source in `mods/FemaleDerrin/` of the Custom workspace; built with the workspace's
+- Source in `mods/FemaleDerrin/` (under `Source/`); built with the workspace's
   `build.sh` into `build/HearthLoader/Mods/` (with `FemaleDerrin.hearth.ini` and
   `HearthLoader/Documentation/FemaleDerrin-README.txt`), then installed into the game.
