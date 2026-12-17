@@ -7,8 +7,8 @@
  *    clicks, wheel, Esc) and Hearth's F10 menu, and works out the world values.
  *  - pad-poll hook (0xAA225 -> pad poller): only while the 3D view has the keyboard. Writes
  *    the world values into the game's built-in pad path (move/aim/run/sprint + state bits).
- *    Before calling the original it fills the pad globals with a sentinel; if the original
- *    changed them, Steam Input is feeding the game and this mod steps back.
+ *    Exanima's own XInput reading (flag 0x4F32F0) is kept off so only this mod reads the pad;
+ *    when Steam Input is driving the game (handle 0x5B26A0) this mod steps back.
  */
 #include <math.h>
 #include <string.h>
@@ -571,8 +571,12 @@ static void tick(void)
     if (a.pressed[GC_ACT_CAMERA_SNAP]) gc_game_camera_snap();
 }
 
+static void check_steam(void);
+
 static void my_frame(void)
 {
+    check_steam();
+    if (!g_steam) gc_game_native_pad_off();
     if (gc_input_poll) gc_input_poll();
     tick();
     /* the pointer hides only while the reticle stands in for it */
@@ -582,21 +586,21 @@ static void my_frame(void)
     g_nextFrame();
 }
 
+static void check_steam(void)
+{
+    if (g_steam || !gc_game_steam_input()) return;
+    g_steam = 1;
+    release_all();
+    if (g_log) g_log(L"[BetterControls] Steam Input is driving the game - the controller part stays off.");
+    if (g_notify) g_notify(L"Steam Input is on for Exanima - switch it off in Steam to use Better Controls", HEARTH_NOTE_BAD);
+}
+
 static void my_poll(void)
 {
-    float *m = gc_game_move_vec(), *aim = gc_game_aim_vec();
-    float sm[3], sa[3];
-    memcpy(sm, m, sizeof sm); memcpy(sa, aim, sizeof sa);
-    if (!g_steam) gc_sentinel_fill(m, aim);
-    g_nextPoll();
+    check_steam();
+    if (!g_steam) gc_game_native_pad_off();
+    g_nextPoll();                                       /* Steam's path when it's on; nothing otherwise */
     if (g_steam) return;
-    if (gc_steam_wrote(m, aim)) {
-        gc_sentinel_restore(m, sm); gc_sentinel_restore(aim, sa);   /* never leave the sentinel in the game */
-        g_steam = 1;
-        release_all();
-        if (g_notify) g_notify(L"Steam Input is on for Exanima - switch it off in Steam to use Better Controls", HEARTH_NOTE_BAD);
-        return;
-    }
     if (g_world.valid && g_view.active && !g_view.hearthMenu && g_view.mode != GC_MENU) {
         gc_game_write_pad(g_world.move, g_world.aim, g_world.run, g_world.sprint);
         gc_game_or_bits(g_world.keys, g_world.mouse);

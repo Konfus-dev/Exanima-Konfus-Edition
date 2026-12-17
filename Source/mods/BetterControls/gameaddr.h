@@ -72,6 +72,8 @@
 #define GC_RVA_VMT_HELP2         0x3290E8  /* THelpScreen2 */
 #define GC_RVA_VMT_PARCHMENT     0x310B28  /* TPopupParchment: notes and books */
 #define GC_RVA_VMT_COMPACTSKILL  0x339708  /* TCompactSkillUI : TSkillUI */
+#define GC_RVA_STEAM_INPUT       0x5B26A0  /* Steam Input handle: non-zero = the pad poll 0x22EC60 runs Steam's path 0x22E2D0 */
+#define GC_RVA_NATIVE_PAD_ON     0x4F32F0  /* byte: else the poll runs Exanima's own XInput path 0x22EAD0 (read only at 0x22EC76) */
 #define GC_RVA_DIALOGUE_ON       0x569FE0  /* byte: a conversation is running (set 0x1C2C8C, cleared by the close paths 0x1BFB60 & co; world input checks it) */
 #define GC_RVA_DIALOGUE_FORM     0x56A0B0  /* TDialogueChoices *: made once, child of the calling form (not of the active task) */
 #define GC_OFF_VMT_CLASSNAME     0x18      /* FPC VMT: pointer to the class name (short string) */

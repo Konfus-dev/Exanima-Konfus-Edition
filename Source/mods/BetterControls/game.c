@@ -283,3 +283,8 @@ static const uint32_t k_vkVar[GC_BIND_COUNT] = {
 
 int gc_game_key(int i) { return i >= 0 && i < GC_BIND_COUNT && k_vkVar[i] ? *AT(uint16_t, k_vkVar[i]) : 0; }
 void gc_game_set_key(int i, unsigned vk) { if (i >= 0 && i < GC_BIND_COUNT && k_vkVar[i] && vk) *AT(uint16_t, k_vkVar[i]) = (uint16_t)vk; }
+
+/* Steam Input really on (its handle), and Exanima's own XInput reading switched off so only we read the pad
+   (the poll is also called from the menu loop at 0x90592, which we don't hook) */
+int gc_game_steam_input(void) { return *AT(void *, GC_RVA_STEAM_INPUT) != NULL; }
+void gc_game_native_pad_off(void) { *AT(uint8_t, GC_RVA_NATIVE_PAD_ON) = 0; }

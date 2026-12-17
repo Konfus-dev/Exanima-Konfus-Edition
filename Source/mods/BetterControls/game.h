@@ -30,6 +30,8 @@ int  gc_game_world_to_client(const float p[3], int *x, int *y);
 /* The pad aim vector (world xz, length 0..1) that makes the game's pointer land on world point obj. */
 int  gc_game_aim_for(const float obj[3], float aim[3]);
 void gc_game_cursor_hidden(int hide);         /* hide: SetCursor(NULL); show: the game's current cursor */
+int  gc_game_steam_input(void);                /* Steam Input is driving the game */
+void gc_game_native_pad_off(void);             /* stop Exanima reading the controller itself */
 void gc_game_cursor_hand(int on);              /* the hand pointer, through the game's own cursor table */
 int gc_game_window_names(char *out, int n);    /* shown windows of the active task, for the log */
 /* Ray pick at client px; returns the usable kind (0 = nothing usable; never yourself) and the hit point.
