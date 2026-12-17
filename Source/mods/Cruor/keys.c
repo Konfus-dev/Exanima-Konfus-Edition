@@ -20,7 +20,7 @@ short cruor_map_key(int vk, const KeyState *s, RealKeyFn real)
     const short DOWN = (short)0x8000;
     if (s->menuOpen) return 0;
     switch (vk) {
-    case VK_F10_: return s->testStream && held(s->streamKey, real) ? DOWN : 0;
+    case VK_F10_: return s->testStream ? DOWN : 0;
     case VK_F8_:  return held(s->clearKey, real) ? DOWN : 0;
     case VK_F5_:  return held(s->onOffKey, real) ? DOWN : 0;
     default:      return real(vk);

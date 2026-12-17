@@ -9,22 +9,18 @@ static int g_fail;
 static int g_down[256];
 static short real(int vk) { return g_down[vk & 0xFF] ? (short)0x8000 : 0; }
 static void up_all(void) { memset(g_down, 0, sizeof g_down); }
-static KeyState st(int test, int menu) { KeyState s = { test, menu, CRUOR_KEY(0x75, 0), CRUOR_KEY(0x74, 0), CRUOR_KEY(0x78, 0) }; return s; }
+static KeyState st(int test, int menu) { KeyState s = { test, menu, CRUOR_KEY(0x75, 0), CRUOR_KEY(0x74, 0) }; return s; }
 
-/* testing mode on + spray key (F9) held = Cruor sees its F10 stream key; otherwise nothing */
-static void test_spray_key_needs_testing_mode(void)
+/* testing mode on = Cruor sees its F10 stream key held (a steady spray); no key involved */
+static void test_testing_mode_sprays(void)
 {
     up_all(); KeyState s = st(0, 0);
-    g_down[0x79] = 1;
-    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* real F10 never reaches Cruor */
-    up_all(); g_down[0x78] = 1;
-    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* F9 held, testing mode off: nothing */
-    s.testStream = 1;
-    CHECK(cruor_map_key(0x79, &s, real) != 0);          /* testing mode on, F9 held: spray */
-    up_all();
-    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* let go: stops */
-    s.streamKey = 0; g_down[0x78] = 1;
-    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* unbound */
+    g_down[0x79] = 1; g_down[0x78] = 1;
+    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* real F10 / F9 never start it */
+    up_all(); s.testStream = 1;
+    CHECK(cruor_map_key(0x79, &s, real) != 0);          /* testing mode on: sprays with no key held */
+    s.testStream = 0;
+    CHECK(cruor_map_key(0x79, &s, real) == 0);          /* off: stops */
 }
 
 static void test_clear_moved_to_f6(void)
@@ -78,7 +74,7 @@ static void test_passthrough(void)
 
 int main(void)
 {
-    test_spray_key_needs_testing_mode(); test_clear_moved_to_f6(); test_binding_with_modifier();
+    test_testing_mode_sprays(); test_clear_moved_to_f6(); test_binding_with_modifier();
     test_onoff_binding(); test_menu_open_silences_all(); test_passthrough();
     printf("test_keys: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;

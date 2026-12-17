@@ -17,13 +17,12 @@ amount, force, spread, drop size, splat size, gravity, stickiness, drip time, da
 drip amount, hit impact, cast-off and cast-off string. Change them and press Apply;
 they take effect at once. The numpad still works too (8/2 pick a setting, 4/6 change
 it, 5 reset it) and the F10 page follows along.
-"Testing mode": switch it on (and Apply), then hold F9 to make your character spray
-blood - no health is lost. With Testing mode off, F9 does nothing.
+"Testing mode": switch it on (and Apply) and your character sprays blood continuously
+- no health is lost. Switch it off (and Apply) to stop. It stays as you set it.
 
 KEYS (change them in F10 -> Keybinds)
   F5   blood on / off
   F6   clear all blood          (Cruor's own F8 - F8 now belongs to the controller pause)
-  F9   spray blood, held        (only while Testing mode is on; no health lost)
 F10 is Hearth's menu; Cruor no longer uses it.
 
 FILES

@@ -15,15 +15,14 @@
 #define IDX_TEST  CRUOR_NSET
 #define IDX_CLEAR (CRUOR_NSET + 1)
 #define IDX_ONOFF (CRUOR_NSET + 2)
-#define IDX_SPRAY (CRUOR_NSET + 3)
-#define NALL      (CRUOR_NSET + 4)
+#define NALL      (CRUOR_NSET + 3)
 
 static const HearthSettingsApiV1 *g_api;
 static int g_page;
 static wchar_t g_path[MAX_PATH];
 static HearthLogFn g_log;
 static volatile LONG g_test;
-static volatile LONG g_keys[3];
+static volatile LONG g_keys[2];
 static FILETIME g_lastWrite;      /* the file's time when we last read or wrote it */
 
 static const wchar_t *const k_labels[CRUOR_NSET] = {
@@ -39,7 +38,7 @@ static const wchar_t *const k_help[CRUOR_NSET] = {
 static const wchar_t *const k_ids[NALL] = {
     L"amount", L"force", L"spread", L"drop_size", L"splat_size", L"gravity", L"stickiness",
     L"drip_seconds", L"darkness", L"drip_amount", L"hit_impact", L"cast_off", L"cast_off_string",
-    L"TestingMode", L"ClearBlood", L"BloodOnOff", L"SprayBlood" };
+    L"TestingMode", L"ClearBlood", L"BloodOnOff" };
 static HearthSettingV1 g_set[NALL];
 
 static void logf_(const wchar_t *fmt, ...)
@@ -98,7 +97,6 @@ static DWORD WINAPI watcher(void *arg)
         if (g_api->GetValue((uint32_t)g_page, IDX_TEST, &v) == 0) InterlockedExchange(&g_test, v != 0);
         if (g_api->GetValue((uint32_t)g_page, IDX_CLEAR, &v) == 0) InterlockedExchange(&g_keys[0], (LONG)v);
         if (g_api->GetValue((uint32_t)g_page, IDX_ONOFF, &v) == 0) InterlockedExchange(&g_keys[1], (LONG)v);
-        if (g_api->GetValue((uint32_t)g_page, IDX_SPRAY, &v) == 0) InterlockedExchange(&g_keys[2], (LONG)v);
         if (tick % 10 == 0) {                 /* once a second: did Cruor rewrite its file (numpad)? */
             FILETIME t;
             if (file_time(&t) && CompareFileTime(&t, &g_lastWrite) != 0) {
@@ -130,7 +128,7 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
     }
     HearthSettingV1 *t = &g_set[IDX_TEST];
     t->type = HEARTH_BOOL; t->label = L"Testing mode"; t->defValue = 0; t->maxValue = 1; t->step = 1;
-    t->help = L"While on, hold the spray key (F9 unless changed) to make your character spray blood - no health lost. For trying settings out.";
+    t->help = L"While on, your character sprays blood continuously - no health lost. For trying settings out; switch it off to stop.";
     t->help2 = L"section:Testing";
     HearthSettingV1 *c = &g_set[IDX_CLEAR];
     c->type = HEARTH_KEY; c->label = L"Cruor: clear all blood"; c->defValue = HEARTH_KEY_VALUE(VK_F6, 0);
@@ -138,9 +136,6 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
     HearthSettingV1 *o = &g_set[IDX_ONOFF];
     o->type = HEARTH_KEY; o->label = L"Cruor: blood on / off"; o->defValue = HEARTH_KEY_VALUE(VK_F5, 0);
     o->help = L"Switches Cruor's blood off (the game's own blood) and on again.";
-    HearthSettingV1 *sp = &g_set[IDX_SPRAY];
-    sp->type = HEARTH_KEY; sp->label = L"Cruor: spray blood (testing mode)"; sp->defValue = HEARTH_KEY_VALUE(VK_F9, 0);
-    sp->help = L"Hold to make your character spray blood without losing health. Works only while Testing mode is on.";
 
     static HearthPageV1 page;
     memset(&page, 0, sizeof page);
@@ -157,11 +152,10 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
     file_time(&g_lastWrite);
     InterlockedExchange(&g_keys[0], (LONG)all[IDX_CLEAR]);
     InterlockedExchange(&g_keys[1], (LONG)all[IDX_ONOFF]);
-    InterlockedExchange(&g_keys[2], (LONG)all[IDX_SPRAY]);
     InterlockedExchange(&g_test, all[IDX_TEST] != 0);
     CloseHandle(CreateThread(NULL, 0, watcher, NULL, 0, NULL));
     return 1;
 }
 
 int cruor_settings_test_stream(void) { return (int)g_test; }
-unsigned cruor_settings_key(int which) { return (unsigned)g_keys[which >= 0 && which < 3 ? which : 0]; }
+unsigned cruor_settings_key(int which) { return (unsigned)g_keys[which ? 1 : 0]; }
