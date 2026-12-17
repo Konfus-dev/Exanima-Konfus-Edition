@@ -3,7 +3,7 @@
 #define GC_BINDFILE_H
 #include "bindings.h"
 
-#define GC_BINDFILE_VERSION 2
+#define GC_BINDFILE_VERSION 3
 /* Parses text into out (starting from defaults). Returns the number of lines it couldn't
    use; *newer (may be NULL) = 1 if Version > GC_BINDFILE_VERSION. Never fails.
    *upgraded (may be NULL) = 1 for a version 1 file: its unbound buttons get today's defaults

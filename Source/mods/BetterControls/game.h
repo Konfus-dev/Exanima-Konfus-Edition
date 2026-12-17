@@ -30,6 +30,14 @@ int  gc_game_world_to_client(const float p[3], int *x, int *y);
 /* The pad aim vector (world xz, length 0..1) that makes the game's pointer land on world point obj. */
 int  gc_game_aim_for(const float obj[3], float aim[3]);
 void gc_game_cursor_look(int look);            /* 0 the game's pointer, 1 the hand, 2 hidden - through the game's cursor table */
+int  gc_game_pick_who(float x, float y, float hit[3], void **who);   /* gc_game_pick, plus the object hit */
+uintptr_t gc_game_class_of(void *who);
+int  gc_game_char_kind(void *who, uintptr_t cls);   /* 0x10 alive, 8 dead...; 0 if who no longer has class cls */
+void gc_game_char_pos(void *who, float pos[3]);
+int  gc_game_facing(float f[3]);                     /* where you face (xz), or where the camera looks */
+float gc_game_ground_y(void);
+int  gc_game_camera_dir(float d[2]);                 /* camera's side of you, ground plane x,z (unit) */
+void gc_game_camera_turn(const float d[2]);          /* put the camera on that side of you (the game's own turn) */
 int  gc_game_steam_input(void);                /* Steam Input is driving the game */
 void gc_game_native_pad_off(void);
 int  gc_game_close_loot(void);                  /* close the front chest/body window; 1 if there was one */

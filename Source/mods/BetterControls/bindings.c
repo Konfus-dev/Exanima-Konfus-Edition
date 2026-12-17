@@ -3,11 +3,11 @@
 
 static const char *const k_actId[GC_NACT] = {
     "None", "Attack", "AltAttack", "Block", "Use", "ToggleCombat", "SwitchEquipped", "Sprint",
-    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "HearthMenu",
+    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "HearthMenu",
     "Click", "RightClick", "Back", "ScrollUp", "ScrollDown" };
 static const char *const k_actLabel[GC_NACT] = {
     "-", "Attack", "Alt attack", "Block", "Interact", "Combat", "Switch", "Sprint",
-    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Mods menu",
+    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Mods menu",
     "Click", "Right click", "Back", "Scroll up", "Scroll down" };
 static const char *const k_btnId[GC_NBTN] = {
     "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "Start", "Back",
@@ -68,7 +68,7 @@ void gc_bindings_default(GcBindings *o)
     B(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);
     B(GC_COMBAT, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);
     B(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
-    B(GC_COMBAT, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP);
+    B(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP);
     B(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     B(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
     B(GC_COMBAT, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
@@ -90,6 +90,7 @@ void gc_bindings_default(GcBindings *o)
     B(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
     B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     B(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
+    o->key[GC_COMBAT][GC_KEY_LOCK_ON] = 4;                /* middle mouse button */
 #undef B
 }
 

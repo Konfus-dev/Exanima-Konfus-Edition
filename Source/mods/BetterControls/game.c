@@ -191,7 +191,9 @@ typedef char (*PickFn)(void *view, float x, float y, void *hit, void *filter);
 typedef void *(*RootFn)(void *node);
 typedef int (*KindFn)(void *obj);
 
-int gc_game_pick(float x, float y, float hit[3])
+int gc_game_pick(float x, float y, float hit[3]) { return gc_game_pick_who(x, y, hit, NULL); }
+
+int gc_game_pick_who(float x, float y, float hit[3], void **who)
 {
     uint8_t *v = viewport();
     if (!ok(v)) return 0;
@@ -212,7 +214,60 @@ int gc_game_pick(float x, float y, float hit[3])
     }
     int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
     if (kind) memcpy(hit, hp, 12);
+    if (who) *who = root;
     return kind;
+}
+
+/* ---- lock-on: a picked character, followed by pointer. It is checked every frame against the class
+   (VMT) it had when locked, so a freed or reused object is dropped instead of read as a character. */
+uintptr_t gc_game_class_of(void *who) { return ok(who) ? *(const uintptr_t *)who : 0; }
+
+int gc_game_char_kind(void *who, uintptr_t cls)
+{
+    if (!ok(who) || !cls || *(const uintptr_t *)who != cls) return 0;
+    return ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(who);
+}
+
+void gc_game_char_pos(void *who, float pos[3]) { memcpy(pos, (const uint8_t *)who + GC_OFF_CHAR_POS, 12); }
+
+int gc_game_facing(float f[3])
+{
+    uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
+    if (!ok(ch)) return 0;
+    memcpy(f, ch + GC_OFF_CHAR_AIM_SMOOTH, 12);
+    f[1] = 0;
+    if (f[0] * f[0] + f[2] * f[2] > 1e-6f) return 1;
+    uint8_t *c = camera();                                        /* standing still: where the camera looks */
+    if (!ok(c)) return 0;
+    const float *b = (const float *)(c + GC_OFF_CAM_BACK);
+    f[0] = -b[0]; f[2] = -b[2];
+    return 1;
+}
+
+float gc_game_ground_y(void)
+{
+    uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
+    return ok(ch) ? *(const float *)(ch + GC_OFF_CHAR_GROUND_Y) : 0;
+}
+
+/* where the camera sits from you, on the ground plane (x, z) */
+int gc_game_camera_dir(float d[2])
+{
+    uint8_t *c = camera();
+    if (!ok(c)) return 0;
+    const float *b = (const float *)(c + GC_OFF_CAM_BACK);
+    float l = sqrtf(b[0] * b[0] + b[2] * b[2]);
+    if (l < 1e-4f) return 0;
+    d[0] = b[0] / l; d[1] = b[2] / l;
+    return 1;
+}
+
+void gc_game_camera_turn(const float d[2])
+{
+    uint8_t *nav = ptr_at(*AT(uint8_t *, GC_RVA_CONTROL), GC_OFF_CTL_NAV);
+    if (!ok(nav)) return;
+    float t[3] = { d[0], 0, d[1] };
+    ((void (*)(float *, void *))(void *)(g_exe + GC_RVA_CAMERA_TURN_FN))(t, nav);
 }
 
 /* The game puts its pointer where the aim point projects: aim point = char pos + aim * (50 + 250 |aim|),

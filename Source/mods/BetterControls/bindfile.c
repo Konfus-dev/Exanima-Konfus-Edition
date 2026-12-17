@@ -107,6 +107,13 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
                     out->b[m][k] = d.b[m][k];
         if (upgraded) *upgraded = 1;
     }
+    if (version < 3) {                                   /* 1.0: R3 in combat locks on instead of turning the camera */
+        GcBinding *r3 = &out->b[GC_COMBAT][GC_BTN_R3];
+        if (r3->action == GC_ACT_CAMERA_SNAP && r3->style == GC_TAP) {
+            r3->action = GC_ACT_LOCK_ON;
+            if (upgraded) *upgraded = 1;
+        }
+    }
     return bad;
 }
 
@@ -131,9 +138,12 @@ int gc_bindfile_write(const GcBindings *in, char *buf, int cap)
         int k = snprintf(buf + n, cap - n, "[Keys.%s]\r\n", gc_mode_id(m));
         if (k < 0 || k >= cap - n) return -1;
         n += k;
+        GcBindings d; gc_bindings_default(&d);
         for (int a = 0; a < GC_NKEYACT; a++) {
             char name[16];
-            if (!in->key[m][a] || !gc_key_name(in->key[m][a], name, sizeof name)) continue;
+            if (in->key[m][a] == d.key[m][a]) continue;          /* only what differs from the defaults */
+            if (!in->key[m][a]) strcpy(name, "Game");
+            else if (!gc_key_name(in->key[m][a], name, sizeof name)) continue;
             k = snprintf(buf + n, cap - n, "%s=%s\r\n", gc_keyact_id(a), name);
             if (k < 0 || k >= cap - n) return -1;
             n += k;

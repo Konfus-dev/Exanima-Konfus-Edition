@@ -94,7 +94,8 @@ static const wchar_t *key_row(void *user, int row)
     unsigned vk = g_b.key[g_mode][i];
     gc_key_name(vk ? vk : (unsigned)gc_input_game_key(i), kn, sizeof kn);
     widen(kn[0] ? kn : "-", k, 24);
-    _snwprintf(g_rowBuf[row], 95, vk ? L"%-22ls  %ls" : L"%-22ls  %ls  (Exanima's)", l, k);
+    if (!gc_keyact_game(i)) _snwprintf(g_rowBuf[row], 95, L"%-22ls  %ls", l, vk ? k : L"none");
+    else _snwprintf(g_rowBuf[row], 95, vk ? L"%-22ls  %ls" : L"%-22ls  %ls  (Exanima's)", l, k);
     g_rowBuf[row][95] = 0;
     return g_rowBuf[row];
 }
@@ -127,8 +128,8 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     widen(gc_keyact_label(i), l, 48);
     _snwprintf(head, 159, L"Press a key or mouse button for \"%ls\" in %ls.", l, k_modes[g_mode]); head[159] = 0;
     ui->Text(c, head, HEARTH_TEXT_HEADING);
-    ui->Text(c, i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK ? L"Esc cancels. Mouse buttons work too." : L"Esc cancels.", HEARTH_TEXT_DIM);
-    if (ui->Button(c, L"Use Exanima's own key", 0, 1)) { g_b.key[g_mode][i] = 0; store(); g_picking = 0; return; }
+    ui->Text(c, i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON ? L"Esc cancels. Mouse buttons work too." : L"Esc cancels.", HEARTH_TEXT_DIM);
+    if (ui->Button(c, gc_keyact_game(i) ? L"Use Exanima's own key" : L"No key", 0, 1)) { g_b.key[g_mode][i] = 0; store(); g_picking = 0; return; }
     ui->SameLine(c);
     if (ui->Button(c, L"Cancel", 0, 1)) { g_picking = 0; return; }
     static DWORD lastDraw; static int pendingMouse;
@@ -137,7 +138,7 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     lastDraw = now;
     /* a mouse button counts on release, so clicking the buttons above never binds it; only for actions the
        game reads as held (movement, run, crouch, orbit, look, grab, alternate attack) */
-    int mouseOk = i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK;
+    int mouseOk = i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON;
     if (pendingMouse && !(GetAsyncKeyState(pendingMouse) & 0x8000)) {
         g_b.key[g_mode][i] = (uint16_t)pendingMouse; pendingMouse = 0;
         store(); g_picking = 0; return;

@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <math.h>
 #include <stddef.h>
 #include "snap.h"
@@ -25,4 +26,46 @@ GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int
     if (padUsed) return GC_SRC_PAD;
     if (mouseClicked || mouseDx * mouseDx + mouseDy * mouseDy > 16) return GC_SRC_MOUSE;
     return cur;
+}
+
+int gc_lock_pick(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist)
+{
+    float fl = sqrtf(facing[0] * facing[0] + facing[2] * facing[2]);
+    int best = -1; float bestScore = 0;
+    for (int i = 0; i < n; i++) {
+        float dx = c[i].pos[0] - me[0], dz = c[i].pos[2] - me[2], d = sqrtf(dx * dx + dz * dz);
+        if (d > maxDist) continue;
+        float ang = 0;
+        if (fl > 1e-6f && d > 1e-6f) {
+            float cs = (dx * facing[0] + dz * facing[2]) / (d * fl);
+            ang = acosf(cs > 1 ? 1 : cs < -1 ? -1 : cs) * 57.29578f;
+        }
+        float score = d * (1 + ang / 90.0f);
+        if (best < 0 || score < bestScore) { best = i; bestScore = score; }
+    }
+    return best;
+}
+
+int gc_lock_next(const GcLockCand *c, int n, int cx, int cy, int dir)
+{
+    int best = -1; float bestD = 0;
+    for (int i = 0; i < n; i++) {
+        if (!c[i].onScreen) continue;
+        int dx = c[i].sx - cx;
+        if (dx * dir <= 10) continue;                    /* must be clearly on that side */
+        float d = (float)abs(dx) + 0.5f * (float)abs(c[i].sy - cy);
+        if (best < 0 || d < bestD) { best = i; bestD = d; }
+    }
+    return best;
+}
+
+int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, float dead, float out[2])
+{
+    float a = atan2f(cur[0], cur[1]), b = atan2f(want[0], want[1]), d = b - a;
+    while (d > 3.14159265f) d -= 6.2831853f;
+    while (d < -3.14159265f) d += 6.2831853f;
+    if (fabsf(d) <= dead) return 0;
+    float s = d > maxStep ? maxStep : d < -maxStep ? -maxStep : d;
+    out[0] = sinf(a + s); out[1] = cosf(a + s);
+    return 1;
 }

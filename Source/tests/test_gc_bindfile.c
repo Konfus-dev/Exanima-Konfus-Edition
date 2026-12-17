@@ -10,7 +10,7 @@ static void test_roundtrip_defaults(void)
     GcBindings d, b; gc_bindings_default(&d);
     char buf[8192]; int n = gc_bindfile_write(&d, buf, sizeof buf);
     CHECK(n > 0 && (int)strlen(buf) == n);
-    CHECK(strstr(buf, "[BetterControls]\r\nVersion=2\r\n") == buf);
+    CHECK(strstr(buf, "[BetterControls]\r\nVersion=3\r\n") == buf);
     CHECK(strstr(buf, "[Explore]\r\n") && strstr(buf, "A=Use,hold\r\n") && strstr(buf, "RB=Sprint,hold\r\n"));
     int newer = 9; memset(&b, 0x55, sizeof b);
     CHECK(gc_bindfile_parse(buf, &b, &newer, NULL) == 0);
@@ -59,6 +59,25 @@ static void test_version1_file_upgraded(void)
     CHECK(up == 0 && b.b[GC_COMBAT][GC_BTN_START].action == GC_ACT_NONE);   /* a v2 None is the player's choice */
 }
 
+static void test_version2_gets_lock_on(void)
+{
+    GcBindings b; int up = 9;
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=2\n[Combat]\nR3=CameraSnap,tap\n", &b, NULL, &up) == 0);
+    CHECK(up == 1 && b.b[GC_COMBAT][GC_BTN_R3].action == GC_ACT_LOCK_ON && b.b[GC_COMBAT][GC_BTN_R3].style == GC_TAP);
+    CHECK(b.key[GC_COMBAT][GC_KEY_LOCK_ON] == 4);
+    up = 9; CHECK(gc_bindfile_parse("[BetterControls]\nVersion=2\n[Combat]\nR3=Crouch,tap\n", &b, NULL, &up) == 0);
+    CHECK(up == 0 && b.b[GC_COMBAT][GC_BTN_R3].action == GC_ACT_CROUCH);   /* the player's own choice kept */
+}
+
+static void test_cleared_default_key_kept(void)
+{
+    GcBindings d, b; gc_bindings_default(&d);
+    d.key[GC_COMBAT][GC_KEY_LOCK_ON] = 0;                  /* the player took the lock-on key away */
+    char buf[8192]; CHECK(gc_bindfile_write(&d, buf, sizeof buf) > 0);
+    CHECK(strstr(buf, "LockOn=Game\r\n") != NULL);
+    CHECK(gc_bindfile_parse(buf, &b, NULL, NULL) == 0 && b.key[GC_COMBAT][GC_KEY_LOCK_ON] == 0);
+}
+
 static void test_utf8_bom_ignored(void)
 {
     GcBindings b;
@@ -68,7 +87,7 @@ static void test_utf8_bom_ignored(void)
 static void test_newer_version_flag(void)
 {
     GcBindings b; int newer = 0;
-    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=3\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=4\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
     CHECK(newer == 1);
     CHECK(b.b[GC_MENU][GC_BTN_Y].action == GC_ACT_BACK);
 }
@@ -90,6 +109,7 @@ static void test_small_buffer_returns_minus1(void)
 int main(void)
 {
     test_roundtrip_defaults(); test_rebind_one(); test_bad_lines_counted();
+    test_version2_gets_lock_on(); test_cleared_default_key_kept();
     test_newer_version_flag(); test_version1_file_upgraded(); test_utf8_bom_ignored(); test_empty_text_is_defaults(); test_small_buffer_returns_minus1();
     printf("test_gc_bindfile: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;

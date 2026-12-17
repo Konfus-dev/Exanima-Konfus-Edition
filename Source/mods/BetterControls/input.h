@@ -25,6 +25,7 @@ typedef struct {
     int snapped;           /* the reticle was steered onto a usable object */
     int canUse, useKind;   /* something usable is under the reticle (gold), and its kind */
     int pointer; float px, py;   /* our drawn pointer (menus, controller): the game reads it instead of the OS cursor */
+    int lock, lx, ly;            /* locked-on target marker at client px (combat) */
 } GcFrameView;
 const GcFrameView *gc_input_view(void);
 const GcBindings *gc_input_bindings(void);

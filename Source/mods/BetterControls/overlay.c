@@ -228,6 +228,14 @@ static void draw_pointer(const GcFrameView *v, float s)
     tri(x, y, x, y + 22 * s, x + 16 * s, y + 16 * s, white);
 }
 
+static void draw_lock(const GcFrameView *v, float s)
+{
+    static const float shade[4] = { 0, 0, 0, 0.6f }, red[4] = { 0.95f, 0.2f, 0.15f, 1 };
+    float x = (float)v->lx, y = (float)v->ly, r = 9 * s, o = 2 * s;
+    tri(x - r - o, y, x, y - r - o, x + r + o, y, shade); tri(x - r - o, y, x + r + o, y, x, y + r + o, shade);
+    tri(x - r, y, x, y - r, x + r, y, red); tri(x - r, y, x + r, y, x, y + r, red);   /* a red diamond over its head */
+}
+
 static void draw_reticle(const GcFrameView *v, float s)
 {
     if (!v->reticle || !g_gcCfg.reticle) return;
@@ -243,10 +251,12 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer;
+    int wantReticle = v->reticle && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock;
     if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = wantPtr = 0;
+    if (g_failed || v->hearthMenu) wantLock = 0;
+    if (wantLock) wantReticle = 0;                       /* the marker stands in for the reticle */
     if (!wantBar) gc_bar_hidden();
-    if (!wantReticle && !wantBar && !wantPtr) return;
+    if (!wantReticle && !wantBar && !wantPtr && !wantLock) return;
     HWND w = gc_game_hwnd();
     RECT rc;
     if (!w || !GetClientRect(w, &rc) || rc.right < 64 || rc.bottom < 64) return;
@@ -294,6 +304,7 @@ void gc_overlay_draw(void)
         int solidFrom = g_vn;
         if (wantReticle) draw_reticle(v, s);
         if (wantPtr) draw_pointer(v, s);
+        if (wantLock) draw_lock(v, s);
 
         p_glUseProgram(g_prog);
         p_glUniform2f(g_uScreen, W, H);

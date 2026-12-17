@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 #include "../mods/BetterControls/snap.h"
 
@@ -39,8 +40,38 @@ static void test_input_source_switch(void)
     s = gc_source_step(s, 0, 0, 0, 0);  CHECK(s == GC_SRC_MOUSE);
 }
 
+static void test_lock_pick_prefers_front_and_near(void)
+{
+    float me[3] = { 0, 0, 0 }, face[3] = { 0, 0, 1 };
+    GcLockCand c[4] = { { { 0, 0, -300 }, 0, 0, 0, 0 }, { { 0, 0, 600 }, 0, 0, 0, 0 }, { { 0, 0, 2000 }, 0, 0, 0, 0 }, { { 350, 0, 350 }, 0, 0, 0, 0 } };
+    CHECK(gc_lock_pick(c, 4, me, face, 1500) == 1);          /* 600 straight ahead beats 495 at 45 deg and 300 behind */
+    CHECK(gc_lock_pick(c, 1, me, face, 1500) == 0);          /* behind you, but the only one */
+    CHECK(gc_lock_pick(c + 2, 1, me, face, 1500) == -1);     /* too far */
+    CHECK(gc_lock_pick(c, 0, me, face, 1500) == -1);
+}
+
+static void test_lock_next_by_side(void)
+{
+    GcLockCand c[4] = { { { 0, 0, 0 }, 500, 300, 1, 0 }, { { 0, 0, 0 }, 700, 320, 1, 0 }, { { 0, 0, 0 }, 300, 310, 1, 0 }, { { 0, 0, 0 }, 900, 300, 0, 0 } };
+    CHECK(gc_lock_next(c, 4, 500, 300, +1) == 1);           /* the nearest one to the right */
+    CHECK(gc_lock_next(c, 4, 500, 300, -1) == 2);
+    CHECK(gc_lock_next(c, 4, 700, 320, +1) == -1);          /* the one further right is off screen */
+}
+
+static void test_cam_turn_step(void)
+{
+    float cur[2] = { 0, 1 }, want[2] = { 1, 0 }, out[2];
+    CHECK(gc_cam_turn_step(cur, want, 0.1f, 0.3f, out) == 1);
+    CHECK(fabsf(atan2f(out[0], out[1]) - 0.1f) < 1e-3f);      /* turned 0.1 rad toward it */
+    float near[2] = { sinf(0.2f), cosf(0.2f) };
+    CHECK(gc_cam_turn_step(cur, near, 0.1f, 0.3f, out) == 0); /* inside the dead zone: no turn */
+    float left[2] = { -1, 0 };
+    CHECK(gc_cam_turn_step(cur, left, 0.1f, 0.3f, out) == 1 && atan2f(out[0], out[1]) < 0);   /* the short way round */
+}
+
 int main(void)
 {
+    test_lock_pick_prefers_front_and_near(); test_lock_next_by_side(); test_cam_turn_step();
     test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch();
     printf("test_gc_snap: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;

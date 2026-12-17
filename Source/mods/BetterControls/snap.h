@@ -11,4 +11,15 @@ typedef enum { GC_SRC_MOUSE, GC_SRC_PAD } GcSource;
 /* pad used (button or stick past dead zone) -> PAD; mouse moved more than 4 px or clicked -> MOUSE; else unchanged */
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked);
 
+/* Lock-on (combat). A candidate: a living character, its position, where it is on screen. */
+typedef struct { float pos[3]; int sx, sy, onScreen; void *who; } GcLockCand;
+/* The one to lock onto: lowest xz distance * (1 + angle off facing / 90 deg), within maxDist; -1 if none. */
+int gc_lock_pick(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist);
+/* Switch target: the nearest on-screen candidate to the left (dir -1) or right (+1) of the current
+   one's screen position (cx, cy); -1 if none. */
+int gc_lock_next(const GcLockCand *c, int n, int cx, int cy, int dir);
+/* Gentle camera turn on the ground plane: rotate cur (xz) toward want by at most maxStep radians, the
+   short way round, once they differ by more than dead radians. Returns 1 if out is a new direction. */
+int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, float dead, float out[2]);
+
 #endif

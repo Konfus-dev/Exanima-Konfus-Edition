@@ -11,8 +11,10 @@ static void test_action_ids(void)
     CHECK(!strcmp(gc_keyact_id(0), "Forward"));
     CHECK(!strcmp(gc_keyact_id(8), "Interact"));
     CHECK(!strcmp(gc_keyact_id(22), "FlipWeapon"));
+    CHECK(!strcmp(gc_keyact_id(GC_KEY_LOCK_ON), "LockOn") && gc_keyact_from_id("LockOn") == GC_KEY_LOCK_ON);
+    CHECK(gc_keyact_game(GC_KEY_LOCK_ON) == 0 && gc_keyact_game(22) == 1 && gc_keyact_game(21) == 0);
     CHECK(gc_keyact_id(21) == NULL);              /* unused slot in the game's table */
-    CHECK(gc_keyact_id(23) == NULL);
+    CHECK(gc_keyact_id(24) == NULL);
     for (int i = 0; i < GC_NKEYACT; i++)
         if (gc_keyact_id(i)) { CHECK(gc_keyact_from_id(gc_keyact_id(i)) == i); CHECK(gc_keyact_label(i) != NULL); }
     CHECK(gc_keyact_from_id("Fly") == -1);
@@ -38,7 +40,7 @@ static void test_key_names(void)
 static void test_keys_in_file(void)
 {
     GcBindings b, r; gc_bindings_default(&b);
-    for (int m = 0; m < GC_NMODES; m++) for (int i = 0; i < GC_NKEYACT; i++) CHECK(b.key[m][i] == 0);   /* default: the game's own keys */
+    for (int m = 0; m < GC_NMODES; m++) for (int i = 0; i < GC_NKEYACT; i++) if (gc_keyact_game(i)) CHECK(b.key[m][i] == 0);   /* default: the game's own keys */
     b.key[GC_COMBAT][8] = 'E'; b.key[GC_EXPLORE][0] = 0x26;
     static char buf[16384];
     int n = gc_bindfile_write(&b, buf, sizeof buf);

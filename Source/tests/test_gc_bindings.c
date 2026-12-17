@@ -31,7 +31,7 @@ static void test_defaults_match_spec_table(void)
     W(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);        W(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
     W(GC_COMBAT, GC_BTN_B, GC_ACT_ALT_ATTACK, GC_HOLD); W(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);
     W(GC_COMBAT, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);    W(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
-    W(GC_COMBAT, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP); W(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
+    W(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP); W(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     W(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);   W(GC_COMBAT, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     W(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
     /* Menu: A or RT click, X or LT right click */
@@ -114,8 +114,19 @@ static void test_set_rejects_disallowed(void)
     CHECK(gc_bindings_set(&b, GC_COMBAT, GC_BTN_Y, GC_ACT_USE, (GcStyle)7) == 0);
 }
 
+static void test_lock_on(void)
+{
+    CHECK(!strcmp(gc_action_id(GC_ACT_LOCK_ON), "LockOn") && gc_action_from_id("LockOn") == GC_ACT_LOCK_ON);
+    CHECK(gc_action_allowed(GC_COMBAT, GC_ACT_LOCK_ON) && gc_action_allowed(GC_EXPLORE, GC_ACT_LOCK_ON));
+    CHECK(!gc_action_allowed(GC_MENU, GC_ACT_LOCK_ON) && !gc_action_allowed(GC_INVENTORY, GC_ACT_LOCK_ON));
+    GcBindings d; gc_bindings_default(&d);
+    CHECK(d.key[GC_COMBAT][GC_KEY_LOCK_ON] == 4);          /* middle mouse button */
+    CHECK(d.key[GC_EXPLORE][GC_KEY_LOCK_ON] == 0);
+}
+
 int main(void)
 {
+    test_lock_on();
     test_set_rejects_disallowed();
     test_bar_labels_menu_mode();
     test_defaults_match_spec_table();

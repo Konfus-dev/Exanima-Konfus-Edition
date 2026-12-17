@@ -20,6 +20,7 @@
 #include "pad.h"
 #include "sticks.h"
 #include "keys.h"
+#include "snap.h"
 
 GcConfig g_gcCfg = GC_CONFIG_DEFAULTS;
 void (*gc_input_draw)(void);
@@ -225,10 +226,14 @@ static void move_pointer(float dx, float dy)
 }
 
 /* once a frame: keep the game reading our pointer while it's shown, or give it the OS cursor back */
+static int g_lockAim, g_lockAimX, g_lockAimY;          /* lock-on with the mouse: the game's pointer sits on the target */
 static void virt_sync(void)
 {
-    if (g_view.pointer && g_view.active && !g_view.hearthMenu) gc_game_virtual_pointer(1, (int)g_vx, (int)g_vy);
-    else if (g_virt) { gc_game_virtual_pointer(0, 0, 0); g_virt = 0; g_view.pointer = 0; }
+    static int wrote;
+    if (g_view.pointer && g_view.active && !g_view.hearthMenu) { gc_game_virtual_pointer(1, (int)g_vx, (int)g_vy); wrote = 1; return; }
+    if (g_virt) { g_virt = 0; g_view.pointer = 0; }
+    if (g_lockAim && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_lockAimX, g_lockAimY); wrote = 1; return; }
+    if (wrote) { gc_game_virtual_pointer(0, 0, 0); wrote = 0; }
 }
 
 /* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
@@ -375,6 +380,98 @@ static int pointer_client(int *x, int *y)
     return 1;
 }
 
+/* ---- lock-on (combat): face a chosen enemy, the camera swinging round behind you ---- */
+#define LOCK_RANGE 1500.0f                              /* ~15 m (world units are cm) */
+static struct { void *who; uintptr_t cls; float pos[3]; int on; float flickX; } g_lock;
+
+/* living characters around you, found with the game's own pick: a fan in front, or all round */
+static int lock_scan(GcLockCand *c, int cap, int allRound)
+{
+    float me[3], f[3];
+    if (!gc_game_player_pos(me) || !gc_game_facing(f)) return 0;
+    float fl = sqrtf(f[0] * f[0] + f[2] * f[2]); f[0] /= fl; f[2] /= fl;
+    float y = gc_game_ground_y() + 100.0f;               /* chest height */
+    static const float dist[] = { 120, 250, 400, 600, 850, 1150, 1450 };
+    int n = 0, steps = allRound ? 24 : 11;
+    for (int di = 0; di < 7; di++)
+        for (int ai = 0; ai < steps && n < cap; ai++) {
+            float a = allRound ? 6.2831853f * ai / steps : (ai - 5) * 0.2618f;   /* 15 deg apart, +-75 in front */
+            float dx = f[0] * cosf(a) - f[2] * sinf(a), dz = f[0] * sinf(a) + f[2] * cosf(a);
+            float p[3] = { me[0] + dx * dist[di], y, me[2] + dz * dist[di] }, hit[3];
+            int x, yy; void *who = NULL;
+            if (!gc_game_world_to_client(p, &x, &yy)) continue;
+            if (gc_game_pick_who((float)x, (float)yy, hit, &who) != 0x10 || !who) continue;
+            int dup = 0;
+            for (int j = 0; j < n && !dup; j++) dup = c[j].who == who;
+            if (dup) continue;
+            c[n].who = who; gc_game_char_pos(who, c[n].pos);
+            float head[3] = { c[n].pos[0], c[n].pos[1] + 100.0f, c[n].pos[2] };
+            c[n].onScreen = gc_game_world_to_client(head, &c[n].sx, &c[n].sy);
+            n++;
+        }
+    return n;
+}
+
+static void lock_set(void *who, const char *why)
+{
+    g_lock.who = who; g_lock.on = who != NULL;
+    g_lock.cls = who ? gc_game_class_of(who) : 0;
+    if (who) gc_game_char_pos(who, g_lock.pos);
+    if (g_log) g_log(L"[BetterControls] lock-on: %hs", why);
+}
+
+static int lock_acquire(float maxDist, const char *why)
+{
+    GcLockCand c[64]; float me[3], f[3];
+    int n = lock_scan(c, 64, 0);
+    if (!n) n = lock_scan(c, 64, 1);                     /* nobody in front: anyone around */
+    if (!n || !gc_game_player_pos(me) || !gc_game_facing(f)) return 0;
+    int i = gc_lock_pick(c, n, me, f, maxDist);
+    if (i < 0) return 0;
+    lock_set(c[i].who, why);
+    return 1;
+}
+
+/* once a frame in combat (either device): keep the target, face it, swing the camera */
+static void lock_frame(GcMode mode, int toggle, float flick, float dt)
+{
+    if (mode != GC_COMBAT) { if (g_lock.on) lock_set(NULL, "off (left combat)"); return; }
+    if (toggle) {
+        if (g_lock.on) lock_set(NULL, "off");
+        else if (!lock_acquire(LOCK_RANGE, "on")) { if (g_log) g_log(L"[BetterControls] lock-on: nobody in reach"); }
+    }
+    if (!g_lock.on) return;
+    int kind = gc_game_char_kind(g_lock.who, g_lock.cls);
+    float me[3];
+    if (kind != 0x10) {                                  /* fell (or gone): the next one close by, if any */
+        lock_set(NULL, kind == 8 ? "target down" : "target gone");
+        lock_acquire(800.0f, "on (next target)");
+        if (!g_lock.on) return;
+    }
+    gc_game_char_pos(g_lock.who, g_lock.pos);
+    if (!gc_game_player_pos(me)) return;
+    float dx = g_lock.pos[0] - me[0], dz = g_lock.pos[2] - me[2], d = sqrtf(dx * dx + dz * dz);
+    if (d > LOCK_RANGE * 1.15f) { lock_set(NULL, "off (out of reach)"); return; }
+    /* switch: flick the right stick left or right */
+    if (flick != 0 && g_lock.flickX == 0) {
+        GcLockCand c[64]; int n = lock_scan(c, 64, 1), cx, cy;
+        float head[3] = { g_lock.pos[0], g_lock.pos[1] + 100.0f, g_lock.pos[2] };
+        if (n && gc_game_world_to_client(head, &cx, &cy)) {
+            int i = gc_lock_next(c, n, cx, cy, flick > 0 ? 1 : -1);
+            if (i >= 0 && c[i].who != g_lock.who) lock_set(c[i].who, flick > 0 ? "next (right)" : "next (left)");
+        }
+    }
+    g_lock.flickX = flick;
+    /* the camera: gently round behind you, so you and the target are both in view */
+    if (d > 1e-3f) {
+        float cur[2], want[2] = { -dx / d, -dz / d }, out[2];
+        if (gc_game_camera_dir(cur) && gc_cam_turn_step(cur, want, 1.3f * dt, 0.35f, out)) gc_game_camera_turn(out);
+    }
+    /* the marker */
+    float head[3] = { g_lock.pos[0], g_lock.pos[1] + 185.0f, g_lock.pos[2] };
+    g_view.lock = gc_game_world_to_client(head, &g_view.lx, &g_view.ly);
+}
+
 /* ---- the frame ---- */
 static const float g_zero[3];
 
@@ -401,9 +498,17 @@ static void log_change(GcMode mode, int hearth, int source, int window)
 }
 
 /* the mouse & keyboard drive: the hand over usable things, interact logging and the talk assist */
-static void mouse_frame(GcMode mode)
+static void mouse_frame(GcMode mode, float dt)
 {
-    static int wasDown;
+    static int wasDown, lockWas;
+    unsigned lk = g_bind.key[GC_COMBAT][GC_KEY_LOCK_ON];
+    int lockDown = lk && (GetAsyncKeyState((int)lk) & 0x8000) && !owned(lk);
+    lock_frame(mode, lockDown && !lockWas, 0, dt);
+    lockWas = lockDown;
+    if (g_lock.on) {                                     /* face the target: the game's pointer sits on it */
+        float p[3] = { g_lock.pos[0], gc_game_ground_y() + 80.0f, g_lock.pos[2] };
+        g_lockAim = gc_game_world_to_client(p, &g_lockAimX, &g_lockAimY);
+    }
     int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0, x, y, kind = 0;
     if ((mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world() && pointer_client(&x, &y))
         kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
@@ -434,6 +539,7 @@ static void tick(void)
     GcMode mode = gc_mode_choose(mi);
     g_view.mode = mode; g_view.hearthMenu = hearth;
     g_view.pointer = 0;                                 /* set again below while the controller steers a menu pointer */
+    g_view.lock = 0; g_lockAim = 0;
 
     XINPUT_STATE s;
     HWND hwnd = gc_game_hwnd();
@@ -473,7 +579,7 @@ static void tick(void)
     if (!have || g_paused || g_view.source != GC_SRC_PAD) {   /* the mouse & keyboard drive: the controller steps right back */
         if (g_view.active || was == GC_SRC_PAD) stop_driving(raw);
         g_view.active = 0;
-        if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode); else g_hand = 0;
+        if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode, dt); else g_hand = 0;
         prevBtn = btn; prevHearth = hearth;
         return;
     }
@@ -558,6 +664,12 @@ static void tick(void)
         int ix = (int)ox; ox -= ix;
         if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; g_orbitSent = GetTickCount(); SendInput(1, &in, sizeof in); }
     } else gc_cam_relative(R, U, rx, ry, g_world.aim);
+    {   /* lock-on: R3 (by default) locks and unlocks, a right-stick flick switches; you face the target */
+        float flick = !g_lock.on ? 0 : rx > 0.75f ? 1.0f : rx < -0.75f ? -1.0f : 0;
+        lock_frame(mode, a.pressed[GC_ACT_LOCK_ON], flick, dt);
+        float aim[3];
+        if (g_lock.on && gc_game_aim_for(g_lock.pos, aim)) memcpy(g_world.aim, aim, 12);
+    }
     g_world.run = lx * lx + ly * ly > 0.8f;
     g_world.sprint = a.active[GC_ACT_SPRINT];
     g_world.mouse = (a.active[GC_ACT_ATTACK] ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
@@ -606,8 +718,9 @@ static void my_frame(void)
     tick();
     virt_sync();
     /* the pointer hides only while the reticle stands in for it */
-    hide_cursor(g_view.active && !g_view.hearthMenu &&
-                (g_view.pointer || ((g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) && g_view.reticle && g_gcCfg.reticle)));
+    hide_cursor((g_view.active && !g_view.hearthMenu &&
+                 (g_view.pointer || ((g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) && g_view.reticle && g_gcCfg.reticle)))
+                || (g_view.lock && !g_view.hearthMenu));
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }
