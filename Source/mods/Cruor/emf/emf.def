@@ -1,0 +1,14 @@
+LIBRARY emf.dll
+EXPORTS
+	scan_memory @2
+	read_bytes @3
+	patch_new @5
+	patch_apply @8
+	patch_revert @9
+	patch_is_applied @10
+	hook_new @13
+	hook_apply @16
+	hook_revert @17
+	hook_is_applied @18
+	get_setting_bool @19
+	emf_set_backend @100
