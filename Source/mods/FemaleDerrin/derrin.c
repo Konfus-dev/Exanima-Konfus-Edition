@@ -49,7 +49,9 @@ static int run(FdStream *s, const FdStream *orig, uint8_t *buf, size_t len, int 
             if (!s->haveOrig) { memcpy(s->origBody, body, 4); s->origSex = vget(&v, i + FD_OFF_SEX); s->haveOrig = 1; }
             nb = FD_FEMALE_BODY; ns = 1;
         } else {
-            if (!female || !orig || !orig->haveOrig) continue;   /* only undo what we did */
+            /* only undo what we did - whatever the game now calls the body (HF02, vi02...) */
+            if (!orig || !orig->haveOrig) continue;
+            if (!memcmp(body, orig->origBody, 4) && vget(&v, i + FD_OFF_SEX) == orig->origSex) { i += FD_HDR - 1; continue; }
             nb = orig->origBody; ns = orig->origSex;
         }
         int ok = 1;

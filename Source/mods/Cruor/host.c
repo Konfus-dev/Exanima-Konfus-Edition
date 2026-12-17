@@ -19,6 +19,7 @@
 #include "hookmap.h"
 #include "keys.h"
 #include "settings.h"
+#include "spin.h"
 
 #define OWNER L"Cruor"
 
@@ -171,6 +172,49 @@ static HANDLE WINAPI my_FindFirstFileExW(LPCWSTR p, FINDEX_INFO_LEVELS l, LPVOID
     wchar_t b[MAX_PATH]; return g_realFind(redirect(p, b), l, d, o, f, fl);
 }
 
+/* ---- Testing mode: Cruor's test spray turns around the player ----
+ * In cruor.dll 1.0.1 the spray is one call to its own emitter (+0x4D520) at +0x2D904,
+ * at most every 120 ms (+0x2D710). Our own module, not the game: the call goes through
+ * a jump in cruor's unused code padding (+0xA8590) to my_emit, which turns the direction. */
+#define SPIN_PERIOD 1.5          /* seconds per full turn */
+typedef void (*Emit_t)(float *origin, float *dir, float amount, float floorY, float k);
+static Emit_t g_emit;
+static void my_emit(float *origin, float *dir, float amount, float floorY, float k)
+{
+    if (cruor_settings_test_stream()) cruor_spin(origin, dir, (double)GetTickCount64() / 1000.0, SPIN_PERIOD);
+    g_emit(origin, dir, amount, floorY, k);
+}
+static int write_code(uint8_t *at, const void *bytes, size_t n)
+{
+    DWORD old;
+    if (!VirtualProtect(at, n, PAGE_EXECUTE_READWRITE, &old)) return 0;
+    memcpy(at, bytes, n);
+    VirtualProtect(at, n, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), at, n);
+    return 1;
+}
+static void spin_patch(uint8_t *cr)
+{
+    static const uint8_t call[5] = { 0xE8, 0x17, 0xFC, 0x01, 0x00 };
+    static const uint8_t rate[6] = { 0x41, 0xB9, 0x00, 0x0E, 0x27, 0x07 };    /* mov r9d, 120 ms */
+    static const uint8_t zero[14] = { 0 };
+    uint8_t *site = cr + 0x2D904, *pad = cr + 0xA8590, *lim = cr + 0x2D70E;
+    if (memcmp(site, call, 5) || memcmp(lim, rate, 6) || memcmp(pad, zero, 14)) {
+        logw(L"[Cruor] This cruor.dll isn't the one the spinning test spray was made for - the spray won't turn.");
+        return;
+    }
+    g_emit = (Emit_t)(void *)(cr + 0x4D520);
+    uint8_t jmp[14] = { 0xFF, 0x25, 0, 0, 0, 0 };
+    void *dst = (void *)my_emit; memcpy(jmp + 6, &dst, 8);
+    int32_t rel = (int32_t)(pad - (site + 5));
+    uint32_t ns = 30000000;                                                   /* 30 ms: a smooth ring */
+    if (!write_code(pad, jmp, 14) || !write_code(site + 1, &rel, 4) || !write_code(lim + 2, &ns, 4)) {
+        logw(L"[Cruor] Couldn't set up the spinning test spray (Windows error %u).", GetLastError());
+        return;
+    }
+    logw(L"[Cruor] Testing mode spray turns around the player (a full turn every %.1f s).", SPIN_PERIOD);
+}
+
 /* replace one import of `mod` (by name); returns the old function or NULL */
 static void *patch_import(HMODULE mod, const char *dll, const char *fn, void *mine)
 {
@@ -251,6 +295,8 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     g_realFind = (FindFirstFileExW_t)patch_import(cruor, "KERNEL32.dll", "FindFirstFileExW", (void *)my_FindFirstFileExW);
     if (!g_realKey) logw(L"[Cruor] cruor.dll's GetAsyncKeyState import wasn't found - its keys are not remapped.");
     if (!g_realCreate || !g_realMkdir || !g_realFind) logw(L"[Cruor] Some of cruor.dll's file imports weren't found - its files may land in the game folder.");
+
+    spin_patch((uint8_t *)cruor);
 
     bool (*enable)(void) = (bool (*)(void))(void *)GetProcAddress(cruor, "enable");
     if (!enable) { notify(L"Cruor couldn't start: cruor.dll has no enable().", HEARTH_NOTE_BAD); return; }

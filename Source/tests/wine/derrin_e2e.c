@@ -79,6 +79,11 @@ int main(int argc, char **argv)
         if (!(disk_read("test001.rsg", disk, sizeof disk) == n && memcmp(disk, rec, n) == 0)) { printf("FAIL: split save at 0x%lX changed the file\n", (unsigned long)c); g_fail = 1; }
     }
 
+    CHECK(get(L"test001.rsg", buf, sizeof buf, 0x50) == n);         /* Exanima saves its own name for the body */
+    memcpy(buf + 0x48, "vi02", 4);
+    CHECK(put(L"test001.rsg", buf, (DWORD)n, 0x50));
+    CHECK(disk_read("test001.rsg", disk, sizeof disk) == n && memcmp(disk, rec, n) == 0);
+
     memcpy(buf, rec, n); memcpy(buf + 0x48, "HF01", 4); buf[0x5C] = 1;   /* a save whose Derrin was already female */
     f = fopen("test003.rsg", "wb"); fwrite(buf, 1, n, f); fclose(f);
     CHECK(get(L"test003.rsg", buf, sizeof buf, 0x50) == n && memcmp(buf + 0x48, "HF01", 4) == 0);

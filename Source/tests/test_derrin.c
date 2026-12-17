@@ -97,6 +97,18 @@ static void test_restore_split(void)
     }
 }
 
+/* the game writes its own name for the body it now has (vi02, not HF02): a save we
+ * changed is still put back to exactly what it was */
+static void test_restore_game_renamed_body(void)
+{
+    uint8_t b[1200]; memcpy(b, g_rec, g_len);
+    FdStream r; fd_stream_reset(&r); CHECK(fd_patch_read(&r, b, g_len) == 1);
+    memcpy(b + 0x48, "vi02", 4); b[0x5C] = 1;          /* what Exanima saved */
+    FdStream w; fd_stream_reset(&w);
+    CHECK(fd_restore_write(&w, &r, b, g_len) == 1);
+    CHECK(memcmp(b, g_rec, g_len) == 0);
+}
+
 /* nothing was changed on read (no originals): a female Derrin is written as she is */
 static void test_restore_without_originals(void)
 {
@@ -147,7 +159,7 @@ int main(void)
 {
     load();
     test_patch_whole_record(); test_patch_split(); test_no_magic(); test_already_female();
-    test_restore(); test_restore_split(); test_restore_without_originals(); test_already_female_roundtrip(); test_restore_leaves_male_alone();
+    test_restore(); test_restore_split(); test_restore_game_renamed_body(); test_restore_without_originals(); test_already_female_roundtrip(); test_restore_leaves_male_alone();
     test_split_not_contiguous();
     printf("test_derrin: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;
