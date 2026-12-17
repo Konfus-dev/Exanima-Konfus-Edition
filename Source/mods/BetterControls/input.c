@@ -250,7 +250,6 @@ static LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
 
 static void hide_cursor(int hide)
 {
-    static int handShown;
     HWND h = gc_game_hwnd();
     if (h && h != g_subWnd) {                           /* new game window (or the first): hook it */
         g_prevProc = (WNDPROC)SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)cursor_proc);
@@ -259,11 +258,8 @@ static void hide_cursor(int hide)
         g_rawOn = RegisterRawInputDevices(&rid, 1, sizeof rid) != 0;
         if (g_log) g_log(L"[BetterControls] Mouse movement from raw input: %ls", g_rawOn ? L"yes" : L"no (pointer position instead)");
     }
-    int hand = !hide && g_hand;
-    if (hand != handShown) { gc_game_cursor_hand(hand); handShown = hand; }
-    if (hide == g_hideCursor) { if (hide) SetCursor(NULL); return; }
     g_hideCursor = hide;
-    gc_game_cursor_hidden(hide);
+    gc_game_cursor_look(hide ? 2 : g_hand ? 1 : 0);
 }
 
 /* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */

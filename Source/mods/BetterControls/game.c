@@ -237,22 +237,19 @@ int gc_game_aim_for(const float obj[3], float aim[3])
     return 1;
 }
 
-/* the hand: put it in every slot of the game's own cursor table, so whatever shape the game asks for is the hand */
-void gc_game_cursor_hand(int on)
+/* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
+   0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
+void gc_game_cursor_look(int look)
 {
-    static HCURSOR saved[7]; static int swapped;
+    static HCURSOR saved[7]; static int cur;
     HCURSOR *tab = AT(HCURSOR, GC_RVA_CURSOR_TABLE);
-    if (on && !swapped) {
-        HCURSOR hand = LoadCursorW(NULL, (LPCWSTR)IDC_HAND);
-        for (int i = 0; i < 7; i++) { saved[i] = tab[i]; tab[i] = hand; }
-        swapped = 1;
-        SetCursor(hand);
-    } else if (!on && swapped) {
-        for (int i = 0; i < 7; i++) tab[i] = saved[i];
-        swapped = 0;
-        int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
-        if (i >= 0 && i < 7) SetCursor(tab[i]);
-    }
+    if (look == cur) { if (look == 2) SetCursor(NULL); return; }
+    if (!cur) for (int i = 0; i < 7; i++) saved[i] = tab[i];
+    HCURSOR c = look == 1 ? LoadCursorW(NULL, (LPCWSTR)IDC_HAND) : NULL;
+    for (int i = 0; i < 7; i++) tab[i] = look ? c : saved[i];
+    cur = look;
+    int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
+    SetCursor(look ? c : (i >= 0 && i < 7 ? tab[i] : NULL));
 }
 
 /* names of the shown windows in the active task, front first (for the log) */
@@ -273,13 +270,6 @@ int gc_game_window_names(char *out, int n)
         len += snprintf(out + len, n - len, "%s%.*s", len ? " " : "", l, (const char *)nm + 1);
     }
     return len;
-}
-
-void gc_game_cursor_hidden(int hide)
-{
-    if (hide) { SetCursor(NULL); return; }
-    int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
-    if (i >= 0 && i < 7) SetCursor(AT(HCURSOR, GC_RVA_CURSOR_TABLE)[i]);
 }
 
 int gc_game_pointer_on_world(void)
