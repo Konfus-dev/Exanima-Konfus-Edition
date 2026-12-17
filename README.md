@@ -1,21 +1,61 @@
-# Exanima custom mods (Hearth Loader workspace)
+# Konfus's Exanima
 
-Our own Exanima mods, all built as Hearth Loader mods (Hearth 0.9.32+, Exanima 0.9.5.2 x64).
+A ready-to-install Exanima mod set, all running on **Hearth Loader**. Every mod
+can be switched on or off in the game with **F10 -> Mods** (changes apply the
+next time you start the game).
 
-    sdk/        hearth_sdk.h from Hearth Loader (MIT, ColtonDev) - the mod interface
-    mods/<Mod>/ one Hearth mod each: source, <Mod>.hearth.ini, README
-    tools/      helpers that aren't mods (Steam launch wrapper)
-    docs/specs/ designs
-    build.sh    builds every mod into build/HearthLoader/Mods (as players install them)
+For Exanima **0.9.5.2 (64-bit, Steam)**.
 
-Mods: `FemaleDerrin` (Derrin as a woman on an existing save, body only),
-`Cruor` (Cruor's liquid blood hosted on Hearth). On/off for each in F10 -> Mods.
+## What's included
+
+| Mod | What it does |
+|---|---|
+| Hearth Loader 0.9.32 | The mod loader and the F10 menu |
+| Hearth Controller 1.0.3 | Play with an Xbox-style controller (F10 -> Controller) |
+| Female Derrin | Derrin is a woman, on your existing save. Your save file is never changed. |
+| Cruor (liquid blood) | Physics blood that sprays, drips and stains. Settings in F10 -> Cruor |
+
+## Install
+
+1. Close Exanima.
+2. Download this repo (green **Code** button -> **Download ZIP**) and unzip it, or `git clone` it.
+3. Run the installer:
+   - **Windows:** double-click `install.bat`.
+   - **Linux (Steam/Proton):** run `./install.sh` in a terminal.
+4. **Linux only:** set Exanima's Steam launch option (right-click Exanima -> Properties ->
+   Launch Options) to:
+
+       WINEDLLOVERRIDES=winmm=n,b %command%
+
+   (`./install.sh --set-launch-option` does it for you while Steam is closed.)
+
+The installer finds Exanima through Steam (including other Steam library drives and
+Flatpak Steam), backs up your saves first, and moves any older loader (Anvil, EMTK)
+into `_konfus-replaced` inside the game folder instead of deleting it. If it can't find
+the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
+`./install.sh --game-dir ~/Games/Exanima`.
+
+**Uninstall:** `install.bat -Uninstall` or `./install.sh --uninstall`.
+
+## Keys
+
+- **F10** - Hearth menu (mods on/off, settings, key bindings).
+- **Cruor:** F5 blood on/off, F6 clear blood, numpad to tune; "Test blood stream" is a switch in F10 -> Cruor.
+- **Controller:** see `HearthLoader/Documentation/HearthController-README.txt` (D-pad down opens F10).
+
+## For developers
+
+    sdk/         hearth_sdk.h from Hearth Loader (MIT) - the mod interface
+    mods/<Mod>/  one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
+    third_party/ bundled Hearth Loader, Hearth Controller, Cruor (unchanged)
+    game/        built install tree (committed, so players need no compiler)
+    tools/       helpers (Steam launch wrapper, reverse-engineering scripts)
+    docs/        designs and plans
+    build.sh     rebuilds game/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
+    tests/       run_unit_tests.sh, test_build.sh, installer tests
 
 Mods follow Hearth's rule: never patch the game directly - use Hearth's pointer hooks,
 CALL hooks and code patches, its settings pages, keybinds and messages.
-
-Hearth Loader's full source is next door in `../Hearth_Loader-source`; the downloaded
-mod archives we use are in `..`.
 
 ## Roadmap
 
@@ -23,3 +63,7 @@ mod archives we use are in `..`.
 2. Female Derrin - `docs/plans/2026-12-17-2-female-derrin.md`
 3. Cruor on Hearth - `docs/plans/2026-12-17-3-cruor-hearth.md`
 4. Multiplayer (Unofficial Exanima Multiplayer Mod, Nexus 24) on Hearth - to be designed after 1-3.
+
+## Credits
+
+See [CREDITS.md](CREDITS.md). Fan project; not affiliated with Bare Mettle Entertainment.
