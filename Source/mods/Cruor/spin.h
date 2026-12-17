@@ -5,3 +5,7 @@
 void cruor_spin(float origin[3], float dir[3], double t, double period);
 /* A character position Cruor would accept: present, finite, within 1e6 on every axis. */
 int cruor_pos_ok(const float *pos);
+/* The fountain: from CRUOR_FOUNTAIN_UP above Cruor's spray height, straight over the player,
+ * pointing up and slightly out at the same turning angle - the blood rains back onto them. */
+#define CRUOR_FOUNTAIN_UP 70.0f
+void cruor_fountain(float origin[3], float dir[3], double t, double period);

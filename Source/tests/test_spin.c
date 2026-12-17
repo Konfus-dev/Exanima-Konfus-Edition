@@ -37,9 +37,19 @@ static void test_pos_ok(void)
     CHECK(!cruor_pos_ok(inf3));
 }
 
+/* every other spray: straight up from above the player's head, so it rains back down on them */
+static void test_fountain_over_player(void)
+{
+    float pos[3] = { 100, 5, -40 }, o[3], d[3];
+    spew(pos, 0.6f, 0.8f, o, d); cruor_fountain(o, d, 0.0, 1.5);
+    CHECK(NEAR(o[0], 100) && NEAR(o[2], -40) && NEAR(o[1], 5 + 30 + CRUOR_FOUNTAIN_UP));
+    CHECK(d[1] > 0.95f && NEAR(d[1] * d[1] + d[0] * d[0] + d[2] * d[2], 1));   /* mostly up, a little out */
+    CHECK(d[0] > 0.1f);                                                       /* leaning the way the ring points */
+}
+
 int main(void)
 {
-    test_turns_around_player(); test_pos_ok();
+    test_turns_around_player(); test_pos_ok(); test_fountain_over_player();
     printf("test_spin: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;
 }

@@ -193,7 +193,12 @@ typedef void (*Emit_t)(float *origin, float *dir, float amount, float floorY, fl
 static Emit_t g_emit;
 static void my_emit(float *origin, float *dir, float amount, float floorY, float k)
 {
-    if (cruor_settings_test_stream()) cruor_spin(origin, dir, (double)GetTickCount64() / 1000.0, SPIN_PERIOD);
+    static unsigned n;
+    if (cruor_settings_test_stream()) {
+        double now = (double)GetTickCount64() / 1000.0;
+        if (n++ & 1) cruor_fountain(origin, dir, now, SPIN_PERIOD);   /* every other spray rains back onto you */
+        else cruor_spin(origin, dir, now, SPIN_PERIOD);
+    }
     g_emit(origin, dir, amount, floorY, k);
 }
 static int write_code(uint8_t *at, const void *bytes, size_t n)
@@ -224,7 +229,20 @@ static void spin_patch(uint8_t *cr)
         logw(L"[Cruor] Couldn't set up the spinning test spray (Windows error %u).", GetLastError());
         return;
     }
-    logw(L"[Cruor] Testing mode spray turns around the player (a full turn every %.1f s).", SPIN_PERIOD);
+    logw(L"[Cruor] Testing mode spray turns around the player and rains back onto them (a full turn every %.1f s).", SPIN_PERIOD);
+}
+
+/* Blood on characters (you, Darrinette, everyone): Cruor 1.0.1 walks the game's character
+ * list (+0x68) but takes its length from the next list (+0x70), so in Exanima 0.9.5.2 it
+ * finds no characters, or too few. One byte in cruor.dll: mov eax,[rdi+0x70] -> [rdi+0x60]. */
+static void body_list_patch(uint8_t *cr)
+{
+    static const uint8_t was[10] = { 0x8B, 0x47, 0x70, 0x31, 0xC9, 0x85, 0xC0, 0x0F, 0x4F, 0xC8 };
+    uint8_t *at = cr + 0x2441F;
+    if (memcmp(at, was, sizeof was)) { logw(L"[Cruor] This cruor.dll isn't the one the blood-on-characters fix was made for - left as is."); return; }
+    uint8_t b = 0x60;
+    if (!write_code(at + 2, &b, 1)) { logw(L"[Cruor] Couldn't apply the blood-on-characters fix (Windows error %u).", GetLastError()); return; }
+    logw(L"[Cruor] Blood can land on characters (character list fix for Exanima 0.9.5.2).");
 }
 
 /* replace one import of `mod` (by name); returns the old function or NULL */
@@ -309,6 +327,7 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     if (!g_realCreate || !g_realMkdir || !g_realFind) logw(L"[Cruor] Some of cruor.dll's file imports weren't found - its files may land in the game folder.");
 
     spin_patch((uint8_t *)cruor);
+    body_list_patch((uint8_t *)cruor);
 
     bool (*enable)(void) = (bool (*)(void))(void *)GetProcAddress(cruor, "enable");
     if (!enable) { notify(L"Cruor couldn't start: cruor.dll has no enable().", HEARTH_NOTE_BAD); return; }
