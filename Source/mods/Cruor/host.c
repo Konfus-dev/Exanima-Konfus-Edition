@@ -131,11 +131,23 @@ static CreateFileW_t g_realCreate;
 static CreateDirectoryW_t g_realMkdir;
 static FindFirstFileExW_t g_realFind;
 
+/* Is the player's character in the world? (Exanima 0.9.5.2: player pointer at +0x4F0830,
+ * position at +0x240 - what Cruor itself reads.) Keeps Testing mode quiet at menus and loading. */
+static int player_ready(void)
+{
+    uint8_t *ch = *(uint8_t *volatile *)(g_exe + 0x4F0830);
+    if (!ch) return 0;
+    MEMORY_BASIC_INFORMATION m;
+    if (!VirtualQuery(ch + 0x240, &m, sizeof m) || m.State != MEM_COMMIT || (m.Protect & (PAGE_NOACCESS | PAGE_GUARD))
+        || ch + 0x24C > (uint8_t *)m.BaseAddress + m.RegionSize) return 0;
+    return cruor_pos_ok((const float *)(ch + 0x240));
+}
+
 static short real_key(int vk) { return g_realKey(vk); }
 static SHORT WINAPI my_GetAsyncKeyState(int vk)
 {
     KeyState s;
-    s.testStream = cruor_settings_test_stream();
+    s.testStream = vk == 0x79 && cruor_settings_test_stream() && player_ready();
     s.menuOpen = (g_menuOpen && g_menuOpen()) || (g_inputCaptured && g_inputCaptured());
     s.clearKey = cruor_settings_key(0);
     s.onOffKey = cruor_settings_key(1);

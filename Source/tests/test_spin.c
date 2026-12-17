@@ -26,9 +26,20 @@ static void test_turns_around_player(void)
     CHECK(NEAR(d[0], -1) && NEAR(d[2], 0) && NEAR(o[0], 65));
 }
 
+/* the spray only runs with a real character: same test Cruor makes (finite, within 1e6) */
+static void test_pos_ok(void)
+{
+    float good[3] = { 100, 5, -40 }, nan3[3] = { 0, NAN, 0 }, far3[3] = { 2e6f, 0, 0 }, inf3[3] = { 0, 0, -INFINITY };
+    CHECK(cruor_pos_ok(good));
+    CHECK(!cruor_pos_ok(NULL));
+    CHECK(!cruor_pos_ok(nan3));
+    CHECK(!cruor_pos_ok(far3));
+    CHECK(!cruor_pos_ok(inf3));
+}
+
 int main(void)
 {
-    test_turns_around_player();
+    test_turns_around_player(); test_pos_ok();
     printf("test_spin: %s\n", g_fail ? "FAILED" : "all passed");
     return g_fail != 0;
 }
