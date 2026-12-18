@@ -106,6 +106,10 @@
 #define GC_RVA_VK_CROUCH         0x2B7320
 #define GC_RVA_VK_RUN            0x2B7330
 #define GC_RVA_VK_ALT_ATTACK     0x2B7340
+#define GC_RVA_CAM_FOLLOW        0x4EFCB0  /* byte: Exanima's "camera follow" option, live copy (saved one 0x49CCD0).
+                                              On, 0xC2790 -> 0xBF480 drags the camera so your facing (char+0xA08)
+                                              stays within 0.1*pi of its view - with facing on the pointer in combat,
+                                              the camera chases the pointer. */
 #define GC_RVA_VK_ORBIT          0x2B7350
 #define GC_RVA_VK_CURSOR_LOOK    0x2B7360
 #define GC_RVA_VK_INTERACT       0x2B7370

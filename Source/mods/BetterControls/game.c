@@ -136,6 +136,16 @@ int gc_game_aim_smooth(float f[3])
     return f[0] * f[0] + f[2] * f[2] > 0.01f;
 }
 
+void gc_game_camera_follow_off(int off)
+{
+    static int forcing; static uint8_t saved;
+    uint8_t *f = AT(uint8_t, GC_RVA_CAM_FOLLOW);
+    if (off && !forcing) { saved = *f; forcing = 1; }
+    if (!forcing) return;
+    if (off) *f = 0;
+    else { *f = saved; forcing = 0; }
+}
+
 void gc_game_camera_snap(void)
 {
     uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);

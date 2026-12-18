@@ -22,6 +22,8 @@ void gc_game_or_bits(uint32_t keys, uint32_t mouse);
 float *gc_game_move_vec(void);
 float *gc_game_aim_vec(void);
 void gc_game_camera_snap(void);
+/* Exanima's camera follow: off while the controller drives the world (your own setting back otherwise) */
+void gc_game_camera_follow_off(int off);
 int  gc_game_cam_axes(float right[3], float up[3]);
 int  gc_game_controller_mode(void);  /* the game's "Controller mode enabled" option */
 int  gc_game_reticle(int *x, int *y);  /* where the game aims (client px); 0 if not available */
