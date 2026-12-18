@@ -72,6 +72,7 @@ extern int g_clickHold, g_clickX, g_clickY;
 extern WNDPROC g_prevProc;
 extern HWND g_subWnd;
 extern volatile int g_hideCursor, g_hand;
+extern volatile float g_handX, g_handY;
 extern int g_cursorLogs;
 extern GcAncT g_anc;
 extern int g_snapHave;

@@ -28,11 +28,12 @@ Controls for an Xbox-type controller and for mouse and keyboard.
 - **Two devices.** The last device that you used has control.
 - **One interact button.** Click to use, pick up, open a door, open a chest or a
   body, or talk. Hold to move, drag or throw an object.
-- **Pointer.** The pointer changes to a hand (gold on the controller) when it is on
-  an object that you can use. When you stand still, it goes to the nearest object
-  that you can use.
+- **Orange means "use".** When the mouse is on an object that you can use, the
+  pointer changes to an orange hand. With a controller, the target circle changes to
+  orange. When you stand still, the target goes to the nearest object that you can
+  use.
 - **Manual camera.** The right stick moves the pointer. It does not turn the camera.
-  R3 turns the camera behind you.
+  R3 turns the camera to look toward your pointer.
 - **Lock on.** In combat, R3 (middle mouse button) locks on to the enemy in front of
   you. Enemies that attack you come first. The camera stays on the target. Move the
   right stick left or right to change the target.
@@ -60,7 +61,7 @@ Controls for an Xbox-type controller and for mouse and keyboard.
 | RB | Sprint (hold) | Overhead | Scroll down | Scroll down |
 | LT | Hold to fight | Hold to fight | Right click | Right click |
 | L3 | Sprint on/off | Crouch on/off | Sprint on/off | Nothing |
-| R3 | Camera behind you | Lock on | Item to the other side | Nothing |
+| R3 | Camera toward pointer | Lock on | Item to the other side | Nothing |
 | Start | Pause | Pause | Pause | Back |
 | Back | Journal | Journal | Journal | Back |
 | D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |

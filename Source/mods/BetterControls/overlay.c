@@ -14,6 +14,7 @@
 #include "config.h"
 #include "game.h"
 #include "input.h"
+#include "hand.h"
 
 typedef unsigned int GLenum, GLuint; typedef int GLint, GLsizei; typedef char GLchar;
 typedef float GLfloat; typedef unsigned char GLboolean; typedef ptrdiff_t GLsizeiptr;
@@ -236,12 +237,31 @@ static void draw_lock(const GcFrameView *v, float s)
     tri(x - r, y, x, y - r, x + r, y, red); tri(x - r, y, x + r, y, x, y + r, red);   /* a red diamond over its head */
 }
 
+/* "you can use this": hand and reticle share one orange (hand.h) */
+static void use_colour(float c[4], uint32_t argb)
+{
+    c[0] = ((argb >> 16) & 0xFF) / 255.0f; c[1] = ((argb >> 8) & 0xFF) / 255.0f; c[2] = (argb & 0xFF) / 255.0f; c[3] = (argb >> 24) / 255.0f;
+}
+
+static void draw_hand(const GcFrameView *v, float s)
+{
+    float r[GC_HAND_MAXRECT][4], fill[4], edge[4], e = GC_HAND_EDGE;
+    int n = gc_hand_rects(r);
+    use_colour(fill, GC_HAND_FILL); use_colour(edge, GC_HAND_OUTLINE);
+    s *= 1.1f;
+    for (int i = 0; i < n; i++)
+        gc_ov_quad(v->hx + (r[i][0] - e) * s, v->hy + (r[i][1] - e) * s, v->hx + (r[i][2] + e) * s, v->hy + (r[i][3] + e) * s, edge);
+    for (int i = 0; i < n; i++)
+        gc_ov_quad(v->hx + r[i][0] * s, v->hy + r[i][1] * s, v->hx + r[i][2] * s, v->hy + r[i][3] * s, fill);
+}
+
 static void draw_reticle(const GcFrameView *v, float s)
 {
     if (!v->reticle || !g_gcCfg.reticle) return;
     float x = (float)v->rx, y = (float)v->ry;
-    static const float shade[4] = { 0, 0, 0, 0.45f }, white[4] = { 1, 1, 1, 0.9f }, gold[4] = { 1.0f, 0.82f, 0.35f, 1.0f };
-    const float *c = v->canUse ? gold : white;
+    static const float shade[4] = { 0, 0, 0, 0.45f }, white[4] = { 1, 1, 1, 0.9f };
+    float orange[4]; use_colour(orange, GC_HAND_FILL);
+    const float *c = v->canUse ? orange : white;
     float r = (v->canUse ? 15.0f : 11.0f) * s;
     gc_ov_ring(x, y, r, 4.5f * s, shade);
     gc_ov_ring(x, y, r, 2.0f * s, c);
@@ -251,12 +271,13 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    int wantReticle = v->reticle && v->reticleShown && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock;
+    int wantReticle = v->reticle && v->reticleShown && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock,
+        wantHand = v->hand && !g_failed && !v->hearthMenu;
     if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = wantPtr = 0;
     if (g_failed || v->hearthMenu) wantLock = 0;
     if (wantLock) wantReticle = 0;                       /* the marker stands in for the reticle */
     if (!wantBar) gc_bar_hidden();
-    if (!wantReticle && !wantBar && !wantPtr && !wantLock) return;
+    if (!wantReticle && !wantBar && !wantPtr && !wantLock && !wantHand) return;
     HWND w = gc_game_hwnd();
     RECT rc;
     if (!w || !GetClientRect(w, &rc) || rc.right < 64 || rc.bottom < 64) return;
@@ -304,6 +325,7 @@ void gc_overlay_draw(void)
         int solidFrom = g_vn;
         if (wantReticle) draw_reticle(v, s);
         if (wantPtr) draw_pointer(v, s);
+        if (wantHand) draw_hand(v, s);
         if (wantLock) draw_lock(v, s);
 
         p_glUseProgram(g_prog);

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "game.h"
+#include "hand.h"
 #include "gameaddr.h"
 
 static uint8_t *g_exe;
@@ -343,18 +344,13 @@ int gc_game_aim_for(const float obj[3], float aim[3])
 
 /* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
    0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
-/* the game's own drawn pointer (gameplay): skipped while hidden */
-static int g_drawnHidden, g_drawnUse;
+/* the game's own drawn pointer (gameplay and its windows): skipped while hidden */
+static int g_drawnHidden;
 static void (*g_cursorDraw)(void);
 static void cursor_draw(void)
 {
     if (g_drawnHidden || !g_cursorDraw) return;
-    /* over something usable: the same arrow in another colour (it takes its colour from this RGBA, amber) */
-    uint8_t *col = AT(uint8_t, GC_RVA_CURSOR_COLOUR), keep[4];
-    memcpy(keep, col, 4);
-    if (g_drawnUse) { static const uint8_t use[4] = { 0x8C, 0xF0, 0x7A, 0xFF }; memcpy(col, use, 4); }
     g_cursorDraw();
-    memcpy(col, keep, 4);
 }
 void gc_game_hide_drawn_pointer(int hide)
 {
@@ -362,9 +358,33 @@ void gc_game_hide_drawn_pointer(int hide)
     if (*slot == orig) { g_cursorDraw = (void (*)(void))orig; *slot = (void *)cursor_draw; }
     g_drawnHidden = hide;
 }
-void gc_game_drawn_pointer_use(int on) { g_drawnUse = on; }
 
 int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
+
+/* the orange hand (hand.c) as a Windows cursor, for the screens that use the Windows cursor */
+static HCURSOR hand_cursor(void)
+{
+    static HCURSOR h;
+    if (h) return h;
+    int size = GetSystemMetrics(SM_CXCURSOR); if (size < 32 || size > 128) size = 32;
+    uint32_t *px; int hx, hy;
+    BITMAPV5HEADER bi; memset(&bi, 0, sizeof bi);
+    bi.bV5Size = sizeof bi; bi.bV5Width = size; bi.bV5Height = -size; bi.bV5Planes = 1; bi.bV5BitCount = 32;
+    bi.bV5Compression = BI_BITFIELDS; bi.bV5RedMask = 0xFF0000; bi.bV5GreenMask = 0xFF00; bi.bV5BlueMask = 0xFF; bi.bV5AlphaMask = 0xFF000000;
+    HDC dc = GetDC(NULL);
+    HBITMAP color = CreateDIBSection(dc, (BITMAPINFO *)&bi, DIB_RGB_COLORS, (void **)&px, NULL, 0);
+    ReleaseDC(NULL, dc);
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, NULL);
+    if (color && mask) {
+        gc_hand_raster(px, size, size / 32.0f, GC_HAND_FILL, GC_HAND_OUTLINE, &hx, &hy);
+        ICONINFO ii = { FALSE, (DWORD)hx, (DWORD)hy, mask, color };
+        h = CreateIconIndirect(&ii);
+    }
+    if (color) DeleteObject(color);
+    if (mask) DeleteObject(mask);
+    if (!h) h = LoadCursorW(NULL, (LPCWSTR)IDC_HAND);
+    return h;
+}
 
 void gc_game_cursor_look(int look)
 {
@@ -372,7 +392,7 @@ void gc_game_cursor_look(int look)
     HCURSOR *tab = AT(HCURSOR, GC_RVA_CURSOR_TABLE);
     if (look == cur) { if (look == 2) SetCursor(NULL); return; }
     if (!cur) for (int i = 0; i < 7; i++) saved[i] = tab[i];
-    HCURSOR c = look == 1 ? LoadCursorW(NULL, (LPCWSTR)IDC_HAND) : NULL;
+    HCURSOR c = look == 1 ? hand_cursor() : NULL;
     /* never hand back an empty entry: one saved before the game loaded its cursors would leave the pointer
        invisible in its menus (which use the Windows cursor; gameplay draws its own) */
     for (int i = 0; i < 7; i++) tab[i] = look ? c : saved[i] ? saved[i] : LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);

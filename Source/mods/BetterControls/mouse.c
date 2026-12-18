@@ -16,6 +16,7 @@ void mouse_frame(GcMode mode, float dt)
     int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) && !owned(VK_LBUTTON), x, y, kind = 0;
     if ((mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world() && pointer_client(&x, &y))
         kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
+    if (kind) { g_handX = (float)x; g_handY = (float)y; }
     g_hand = kind != 0;
     if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");
     {   /* combat: the jab / overhead keys (E / Z by default) - my_poll turns them into the game's attack */
