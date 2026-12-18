@@ -725,7 +725,8 @@ static void my_frame(void)
     /* the pointer hides only while the reticle stands in for it */
     hide_cursor((g_view.active && !g_view.hearthMenu &&
                  (g_view.pointer || ((g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT) && g_view.reticle && g_gcCfg.reticle)))
-                || (g_view.lock && !g_view.hearthMenu));
+                || (g_view.lock && !g_view.hearthMenu)
+                || (g_view.active && g_view.hearthMenu && g_view.source == GC_SRC_PAD));   /* Hearth's highlight is the pointer */
     {   /* the log: whether the pointer is hidden when it should be (and why not) */
         static int last = -1;
         CURSORINFO ci; memset(&ci, 0, sizeof ci); ci.cbSize = sizeof ci;

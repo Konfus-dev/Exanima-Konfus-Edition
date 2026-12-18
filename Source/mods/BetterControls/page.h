@@ -4,7 +4,7 @@
 #include <windows.h>
 #include "bindings.h"
 
-void gc_page_init(HMODULE hearthCore, const GcBindings *initial);
-void gc_page_poll(void);   /* every frame: acts on the Reset button */
+void gc_page_init(HMODULE hearthCore, const GcBindings *initial, const wchar_t *configDir);
+void gc_page_poll(void);   /* every frame: saves changed settings */
 
 #endif

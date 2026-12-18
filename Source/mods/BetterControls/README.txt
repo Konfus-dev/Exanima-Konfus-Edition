@@ -43,11 +43,11 @@ MOUSE & KEYBOARD
   Middle mouse button in combat: lock on (again to let go).
 
 CHANGING CONTROLS
-  F10 > Better Controls - Buttons & keys: pick Controller or Keyboard & mouse, a
+  F10 > Better Controls > Buttons & keys: pick Controller or Keyboard & mouse, a
   mode, then a button (how it presses and what it does) or an action (press its new
   key). Saved at once in HearthLoader\Config\BetterControls\Bindings.ini.
   Keyboard keys set here win over Exanima's own Controls screen in every mode.
-  F10 > Better Controls: reset, stick dead zones, pointer speed, snap distance,
+  F10 > Better Controls > Settings: reset, stick dead zones, pointer speed, snap distance,
   the controls bar and the reticle.
 
 FOR TESTING

@@ -2,6 +2,7 @@
  * (usable with the controller through Hearth's menu navigation, or the mouse). */
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
 #include <windows.h>
 #include "page.h"
 #include "bindfile.h"
@@ -30,11 +31,11 @@ static const HearthSettingV1 k_set[S_N] = {
       L"Puts every controller button and keyboard key of every mode back to the defaults.", L"section:Buttons", 0, 0, 0, 0 },
 };
 
-static const HearthSettingsApiV1 *g_set;
 static const HearthNotifyApiV1 *g_notify;
-static int g_page;
-static double g_resetSeen;
 static GcBindings g_b;
+static double g_v[S_N];
+static wchar_t g_cfgPath[MAX_PATH];
+static DWORD g_dirtyAt;                                /* settings to write (soon after the last change) */
 
 static void apply_values(const double *v)
 {
@@ -46,10 +47,30 @@ static void apply_values(const double *v)
     g_gcCfg.snapRadius = (float)v[S_SNAP];
 }
 
-static void on_apply(void *user, uint32_t page, const double *values, uint32_t count)
+/* the settings live in Config\BetterControls\BetterControls.ini, [Settings] (where Hearth's page kept them) */
+static void load_values(void)
 {
-    (void)user; (void)page;
-    if (count >= S_N) apply_values(values);
+    for (int i = 0; i < S_RESET; i++) {
+        wchar_t buf[32];
+        g_v[i] = k_set[i].defValue;
+        if (!GetPrivateProfileStringW(L"Settings", k_set[i].id, L"", buf, 32, g_cfgPath) || !buf[0]) continue;
+        if (!_wcsicmp(buf, L"true") || !_wcsicmp(buf, L"on")) g_v[i] = 1;
+        else if (!_wcsicmp(buf, L"false") || !_wcsicmp(buf, L"off")) g_v[i] = 0;
+        else {
+            double d = _wtof(buf);
+            g_v[i] = d < k_set[i].minValue ? k_set[i].minValue : d > k_set[i].maxValue ? k_set[i].maxValue : d;
+        }
+    }
+    apply_values(g_v);
+}
+
+static void save_values(void)
+{
+    for (int i = 0; i < S_RESET; i++) {
+        wchar_t buf[32];
+        _snwprintf(buf, 31, k_set[i].type == HEARTH_BOOL ? L"%.0f" : L"%g", g_v[i]); buf[31] = 0;
+        WritePrivateProfileStringW(L"Settings", k_set[i].id, buf, g_cfgPath);
+    }
 }
 
 static void store(void)
@@ -163,9 +184,52 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     g_picking = 0;
 }
 
-static void draw_buttons(void *user, const HearthUiV1 *ui, HearthUiCtx *c)
+static void draw_settings(const HearthUiV1 *ui, HearthUiCtx *c)
+{
+    static const wchar_t *onoff[] = { L"Off", L"On" };
+    static int confirm;
+    int changed = 0;
+    for (int i = 0; i < S_RESET; i++) {
+        const HearthSettingV1 *s = &k_set[i];
+        if (s->help2 && !wcsncmp(s->help2, L"section:", 8)) { ui->Space(c, 8); ui->Text(c, s->help2 + 8, HEARTH_TEXT_HEADING); }
+        if (s->type == HEARTH_BOOL) {
+            int sel = g_v[i] >= 0.5;
+            ui->Text(c, s->label, HEARTH_TEXT_NORMAL); ui->SameLine(c);
+            if (ui->Choice(c, onoff, 2, &sel)) { g_v[i] = sel; changed = 1; }
+        } else if (ui->size >= offsetof(HearthUiV1, Slider) + sizeof ui->Slider && ui->Slider) {
+            if (ui->Slider(c, s->label, &g_v[i], s->minValue, s->maxValue, s->step, s->step < 1 ? L"%.2f" : L"%.0f")) changed = 1;
+        }
+    }
+    ui->Space(c, 8);
+    ui->Text(c, L"Buttons", HEARTH_TEXT_HEADING);
+    if (!confirm) { if (ui->Button(c, L"Reset all buttons and keys", 0, 1)) confirm = 1; }
+    else {
+        ui->Text(c, L"Put every button and key of every mode back to the defaults?", HEARTH_TEXT_WARNING);
+        if (ui->Button(c, L"Reset", 1, 1)) {
+            confirm = 0; gc_bindings_default(&g_b); store();
+            if (g_notify) g_notify->Notify(L"Better Controls: all buttons reset to the defaults", HEARTH_NOTE_GOOD);
+        }
+        ui->SameLine(c);
+        if (ui->Button(c, L"Cancel", 0, 1)) confirm = 0;
+    }
+    ui->Help(c, L"Controls bar: the controller's buttons along the top. Reticle: the ring where you aim. "
+                L"Dead zones: how far a stick moves before it counts. Snap distance: how close to your aim "
+                L"something usable must be for the reticle to jump onto it (0 = never).");
+    if (changed) { apply_values(g_v); g_dirtyAt = GetTickCount() | 1; }
+}
+
+static void draw_buttons(const HearthUiV1 *ui, HearthUiCtx *c);
+static void draw_panel(void *user, const HearthUiV1 *ui, HearthUiCtx *c)
 {
     (void)user;
+    static int view;
+    static const wchar_t *views[] = { L"Buttons & keys", L"Settings" };
+    if (!g_picking) ui->Choice(c, views, 2, &view);
+    if (view == 1 && !g_picking) draw_settings(ui, c); else draw_buttons(ui, c);
+}
+
+static void draw_buttons(const HearthUiV1 *ui, HearthUiCtx *c)
+{
     static const wchar_t *devs[] = { L"Controller", L"Keyboard & mouse" };
     if (!g_picking) {
         int d = g_dev, m = g_mode;
@@ -198,41 +262,19 @@ static void draw_buttons(void *user, const HearthUiV1 *ui, HearthUiCtx *c)
     }
 }
 
-void gc_page_init(HMODULE hc, const GcBindings *initial)
+void gc_page_init(HMODULE hc, const GcBindings *initial, const wchar_t *configDir)
 {
     g_b = *initial;
-    HearthGetApiFn f = (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetSettingsApi");
-    g_set = f ? (const HearthSettingsApiV1 *)f(1) : NULL;
-    f = (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetNotifyApi");
+    _snwprintf(g_cfgPath, MAX_PATH - 1, L"%ls\\BetterControls.ini", configDir ? configDir : L"."); g_cfgPath[MAX_PATH - 1] = 0;
+    load_values();
+    HearthGetApiFn f = (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetNotifyApi");
     g_notify = f ? (const HearthNotifyApiV1 *)f(1) : NULL;
-    if (g_set) {
-        static HearthPageV1 page;
-        page.size = sizeof page; page.version = 1; page.id = L"BetterControls"; page.title = L"Better Controls";
-        page.count = S_N; page.settings = k_set; page.onApply = on_apply;
-        g_page = g_set->RegisterPage(&page);
-        if (g_page > 0) {
-            double v[S_N];
-            for (int i = 0; i < S_N; i++) if (g_set->GetValue((uint32_t)g_page, (uint32_t)i, &v[i])) v[i] = k_set[i].defValue;
-            apply_values(v);
-            g_resetSeen = v[S_RESET];
-        }
-    }
     f = (HearthGetApiFn)(void *)GetProcAddress(hc, "HearthGetPanelApi");
     const HearthPanelApiV1 *panel = f ? (const HearthPanelApiV1 *)f(1) : NULL;
-    if (panel) panel->RegisterPanel(L"BetterControlsButtons", L"Better Controls - Buttons & keys", draw_buttons, NULL);
+    if (panel) panel->RegisterPanel(L"BetterControls", L"Better Controls", draw_panel, NULL);   /* one entry: buttons and settings */
 }
 
 void gc_page_poll(void)
 {
-    static DWORD last;
-    DWORD now = GetTickCount();
-    if (!g_set || g_page <= 0 || now - last < 400) return;
-    last = now;
-    double v;
-    if (!g_set->GetValue((uint32_t)g_page, S_RESET, &v) && v > g_resetSeen) {
-        g_resetSeen = v;
-        gc_bindings_default(&g_b);
-        store();
-        if (g_notify) g_notify->Notify(L"Better Controls: all buttons reset to the defaults", HEARTH_NOTE_GOOD);
-    }
+    if (g_dirtyAt && GetTickCount() - g_dirtyAt > 800) { g_dirtyAt = 0; save_values(); }
 }

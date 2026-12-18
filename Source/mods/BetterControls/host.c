@@ -107,7 +107,7 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     load_bindings(&b);
     gc_input_set_bindings(&b);
 
-    gc_page_init(hc, &b);
+    gc_page_init(hc, &b, ctx ? ctx->configDir : NULL);
     gc_input_poll = gc_page_poll;
     gc_overlay_init();
     gc_bar_init();
