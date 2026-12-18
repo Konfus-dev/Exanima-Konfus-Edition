@@ -6,7 +6,7 @@ static const char *const k_actId[GC_NACT] = {
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "Overhead", "HearthMenu",
     "Click", "RightClick", "Back", "ScrollUp", "ScrollDown", "Transfer", "Equip" };
 static const char *const k_actLabel[GC_NACT] = {
-    "-", "Slash", "Jab", "Block", "Interact", "Combat", "Switch", "Sprint",
+    "-", "Slash", "Jab", "Walk to pointer", "Interact", "Combat", "Switch", "Sprint",
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Overhead", "Mods menu",
     "Click", "Right click", "Back", "Scroll up", "Scroll down", "Transfer", "Equip" };
 static const char *const k_btnId[GC_NBTN] = {
@@ -66,7 +66,6 @@ void gc_bindings_default(GcBindings *o)
     B(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
     B(GC_COMBAT, GC_BTN_LB, GC_ACT_ALT_ATTACK, GC_HOLD);  /* jab */
     B(GC_COMBAT, GC_BTN_RB, GC_ACT_OVERHEAD, GC_HOLD);    /* overhead (RT slashes) */
-    B(GC_COMBAT, GC_BTN_B, GC_ACT_BLOCK, GC_HOLD);
     B(GC_COMBAT, GC_BTN_X, GC_ACT_SPRINT, GC_HOLD);
     B(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
     B(GC_COMBAT, GC_BTN_L3, GC_ACT_CROUCH, GC_TOGGLE);   /* the game crouches only in combat stance (0xC25A0), while its key is held */

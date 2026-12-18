@@ -25,7 +25,7 @@ ONE INTERACT BUTTON
 CONTROLLER
   Left stick walk (push fully to run)        Right stick pointer
   A / RT  interact (Combat: A interact, RT slash)
-  B       (Combat: block)   X  switch equipped (Combat: sprint)   Y  inventory
+  B       -                 X  switch equipped (Combat: sprint)   Y  inventory
   LB      hold + right stick: orbit camera (Combat: jab)
   RB      sprint (hold; Combat: overhead)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
@@ -37,6 +37,8 @@ CONTROLLER
   Attacks: RT slash (from the side the pointer is on), LB jab, RB overhead. On the
   keyboard: left click slashes, E jabs, Z overheads (Alt + click and a double click
   still work the game's way); rebind them on the F10 page, mouse thumb buttons too.
+  Exanima has no block button: you defend by not attacking and facing the blow (let go
+  of an attack to abandon it and parry).
   Exanima crouches only in combat stance. Crouch is press on / press off and combat is
   hold-to-fight by default; either can be
   switched (toggle or hold) on the F10 Better Controls page under "Button behaviour".
