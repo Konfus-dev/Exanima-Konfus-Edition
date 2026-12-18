@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tests install.sh against fake Steam installs in a temp HOME.
 set -u
-REPO=$(cd "$(dirname "$0")/../.." && pwd)
+REPO=${INSTALL_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}   # INSTALL_ROOT: an unpacked release instead
 INST=$REPO/install.sh
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 pass=0; failn=0

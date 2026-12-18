@@ -1,6 +1,6 @@
 # Tests install.ps1 against fake Steam folders. Runs on Windows PowerShell 5.1 or pwsh (also on Linux).
 $ErrorActionPreference = 'Stop'
-$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Repo = if ($env:INSTALL_ROOT) { $env:INSTALL_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }   # INSTALL_ROOT: an unpacked release instead
 $Inst = Join-Path $Repo 'install.ps1'
 $Files = Join-Path $Repo 'GameFiles'
 $T = Join-Path ([IO.Path]::GetTempPath()) ("konfus-test-" + [Guid]::NewGuid())

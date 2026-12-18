@@ -1,0 +1,124 @@
+# Test -> Build -> Release.
+#   Every push and pull request runs Test and Build (the packages are kept as run artifacts).
+#   Pushing a version tag (v1.2.0) also publishes a GitHub release with both packages.
+# One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
+# through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
+name: Test, Build, Release
+
+on:
+  push:
+    branches: [master, build-mods]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------- 1. Test
+  test-linux:
+    name: Test (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools (MinGW-w64, Wine)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 wine64 wine xvfb xauth zip unzip
+      - name: Unit tests
+        run: Source/tests/run_unit_tests.sh
+      - name: Build layout
+        run: Source/tests/test_build.sh
+      - name: Mods loaded in Wine
+        run: |
+          export WINE=$(command -v wine || command -v wine64)
+          xvfb-run -a Source/tests/wine/run_wine_tests.sh
+      - name: Linux installer
+        run: Source/tests/test_install_linux.sh
+
+  test-windows:
+    name: Test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows installer (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\Source\tests\test_install_windows.ps1
+      - name: Windows installer (PowerShell 7)
+        shell: pwsh
+        run: .\Source\tests\test_install_windows.ps1
+
+  # ---------------------------------------------------------------- 2. Build
+  build:
+    name: Build
+    needs: [test-linux, test-windows]
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 zip unzip
+      - name: Version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}; else v=0.0.0-dev.${GITHUB_SHA::7}; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Build the mods
+        run: Source/build.sh
+      - name: Package (Windows .zip, Linux .tar.gz)
+        run: Source/tools/package.sh "${{ steps.ver.outputs.version }}" dist
+      - name: Check the packages (contents, then the Linux installer on the unpacked package)
+        run: Source/tests/test_package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/*
+          if-no-files-found: error
+
+  build-check-windows:
+    name: Build (check the Windows package on Windows)
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - name: Install from the unpacked Windows package
+        shell: powershell
+        run: |
+          $zip = Get-ChildItem dist\*-Windows.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath pkg
+          $env:INSTALL_ROOT = (Resolve-Path pkg\Exanima-Konfus-Edition).Path
+          .\Source\tests\test_install_windows.ps1
+
+  # ---------------------------------------------------------------- 3. Release
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, build-check-windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cat > notes.md <<NOTES
+          ## Install
+          1. Close Exanima.
+          2. Download the package for your system below and unpack it:
+             - **Windows:** \`Exanima-Konfus-Edition-$VERSION-Windows.zip\`, then double-click \`install.bat\`.
+             - **Linux (Steam / Proton, Steam Deck):** \`Exanima-Konfus-Edition-$VERSION-Linux.tar.gz\`, then run \`./install.sh\`.
+          3. Start the game and press **F10**.
+
+          Full guide: [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md). Your saves are backed up before anything changes.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Exanima: Konfus Edition $VERSION" --notes-file notes.md --generate-notes

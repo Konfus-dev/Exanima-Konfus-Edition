@@ -91,11 +91,16 @@ him straight back. Only the body changes; face, skills, gear and story stay the 
 ## Install
 
 1. **Close Exanima.**
-2. Download this repo: the green **Code** button → **Download ZIP**, then unzip it.
-   (Or `git clone https://github.com/Konfus-dev/Exanima-Konfus-Edition.git`.)
+2. Download the package for your system from the
+   [latest release](https://github.com/Konfus-dev/Exanima-Konfus-Edition/releases/latest) and unpack it:
+   - **Windows:** `Exanima-Konfus-Edition-<version>-Windows.zip`
+   - **Linux (Steam / Proton, Steam Deck):** `Exanima-Konfus-Edition-<version>-Linux.tar.gz`
+
+   (Or take the latest code: the green **Code** button → **Download ZIP**, or
+   `git clone https://github.com/Konfus-dev/Exanima-Konfus-Edition.git`.)
 3. Run the installer:
    - **Windows:** double-click `install.bat`.
-   - **Linux (Steam / Proton):** run `./install.sh` in a terminal.
+   - **Linux:** run `./install.sh` in a terminal.
 4. **Linux only:** set Exanima's Steam launch options (right-click Exanima →
    Properties → Launch Options) to:
 
@@ -163,6 +168,11 @@ patches, settings pages and key bindings.
 
 Run the tests with `Source/tests/run_unit_tests.sh`, `Source/tests/test_build.sh`,
 `Source/tests/wine/run_wine_tests.sh` and `Source/tests/test_install_linux.sh`.
+
+**Releases:** every push runs Test and Build on GitHub Actions
+(`.github/workflows/release.yml`); pushing a version tag such as `v1.0.0` also publishes
+a release with the Windows and Linux packages (`Source/tools/package.sh` makes them,
+`Source/tests/test_package.sh` checks them).
 
 **Coming later:** Better Tooltip (compare an item with what you have equipped) and
 multiplayer on Hearth.
