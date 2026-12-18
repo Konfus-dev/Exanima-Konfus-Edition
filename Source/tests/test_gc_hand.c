@@ -30,9 +30,21 @@ static void test_raster(void)
     CHECK(lit > 60);
 }
 
+static void test_raster_larger_than_the_picture(void)
+{
+    static uint32_t px[128 * 128]; int hx, hy, w, h, ihx, ihy;
+    const uint32_t *p = gc_hand_image(&w, &h, &ihx, &ihy);
+    gc_hand_raster(px, 128, &hx, &hy);
+    int lit = 0, src = 0;
+    for (int i = 0; i < 128 * 128; i++) lit += A(px[i]) > 0x60;
+    for (int i = 0; i < w * h; i++) src += A(p[i]) > 0x60;
+    CHECK(lit > src);                                       /* enlarged, no holes */
+    CHECK(hx >= ihx && hy >= ihy && hy < 6);
+}
+
 int main(void)
 {
-    test_image(); test_raster();
+    test_image(); test_raster(); test_raster_larger_than_the_picture();
     printf(fails ? "test_gc_hand: FAILED\n" : "test_gc_hand: ok\n");
     return fails != 0;
 }

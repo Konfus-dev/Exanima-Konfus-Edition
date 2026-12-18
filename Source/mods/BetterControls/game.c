@@ -364,9 +364,17 @@ int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
 /* the hand (hand.c) as a Windows cursor, for the screens that use the Windows cursor */
 static HCURSOR hand_cursor(void)
 {
-    static HCURSOR h;
-    if (h) return h;
-    int size = GetSystemMetrics(SM_CXCURSOR); if (size < 32 || size > 128) size = 32;
+    /* as big as the drawn hand: GC_HAND_HEIGHT at 1080p, scaled with the window (as overlay.c) */
+    static HCURSOR h; static int made;
+    RECT rc; float s = 1;
+    HWND w = gc_game_hwnd();
+    if (w && GetClientRect(w, &rc) && rc.bottom > 64) s = (float)rc.bottom / 1080.0f;
+    s = s < 0.7f ? 0.7f : s > 2.2f ? 2.2f : s;
+    int size = (int)(GC_HAND_HEIGHT * s + 0.5f);
+    if (size < 32) size = 32;
+    if (h && size == made) return h;
+    if (h) DestroyIcon(h);
+    h = NULL; made = size;
     uint32_t *px; int hx, hy;
     BITMAPV5HEADER bi; memset(&bi, 0, sizeof bi);
     bi.bV5Size = sizeof bi; bi.bV5Width = size; bi.bV5Height = -size; bi.bV5Planes = 1; bi.bV5BitCount = 32;
@@ -382,7 +390,7 @@ static HCURSOR hand_cursor(void)
     }
     if (color) DeleteObject(color);
     if (mask) DeleteObject(mask);
-    if (!h) h = LoadCursorW(NULL, (LPCWSTR)IDC_HAND);
+    if (!h) { made = 0; return LoadCursorW(NULL, (LPCWSTR)IDC_HAND); }
     return h;
 }
 
@@ -549,6 +557,25 @@ int gc_game_probe_hover(char *out, int n)
     for (int d = 0; d < 6 && ok(f) && len < n - 120; d++, f = ptr_at(f, GC_OFF_FORM_PARENT))
         len += form_line(f, d, out + len, n - len);
     return len;
+}
+
+/* the game's pointer record +0x38: what part of the window under it the pointer is on - a menu button, an
+   item slot, a window's button - or -1 for nothing (0x80000000 while a button is held) */
+int gc_game_gui_hover(void)
+{
+    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR);
+    if (!ok(cur) || !ok(ptr_at(cur, 0x30))) return 0;
+    int32_t v = *(int32_t *)(cur + 0x38);
+    return v != -1 && v != INT32_MIN;
+}
+
+/* the pointer is on the character picture (the inventory's TCharacterView: items can be dragged off it) */
+int gc_game_over_character(void)
+{
+    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR), *f = ptr_at(cur, 0x30);
+    uint8_t *vm = ok(f) ? *(uint8_t **)f : NULL, *nm = ok(vm) ? *(uint8_t **)(vm + GC_OFF_VMT_CLASSNAME) : NULL;
+    static const char want[] = "TCharacterView";
+    return ok(nm) && nm[0] == sizeof want - 1 && !memcmp(nm + 1, want, sizeof want - 1);
 }
 
 int gc_game_close_loot(void)

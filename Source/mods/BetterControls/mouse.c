@@ -26,6 +26,9 @@ void mouse_frame(GcMode mode, float dt)
     if (down && !wasDown && hand) dragHand = 1;
     if (!down || !(mode == GC_EXPLORE || mode == GC_INVENTORY)) dragHand = 0;
     if (dragHand && pointer_client(&x, &y)) hand = 1;
+    /* windows and menus: a button, an item, or an item you drag */
+    if (!hand && !gc_game_pointer_on_world() && (gc_game_gui_hover() || gc_game_dragging() ||
+                                                 (mode == GC_INVENTORY && gc_game_over_character())) && pointer_client(&x, &y)) hand = 1;
     if (hand) { g_handX = (float)x; g_handY = (float)y; }
     g_hand = hand;
     if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");

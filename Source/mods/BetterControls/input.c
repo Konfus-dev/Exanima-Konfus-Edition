@@ -232,7 +232,10 @@ void my_frame(void)
     }
     /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
     /* the mouse over something usable: the gold hand (overlay.c) stands in for the game's arrow */
-    g_view.hand = g_hand && g_view.source != GC_SRC_PAD && !g_view.hearthMenu;
+    /* where Windows shows its cursor (the menus) the hand is that cursor; elsewhere the overlay draws it */
+    CURSORINFO ci; memset(&ci, 0, sizeof ci); ci.cbSize = sizeof ci;
+    int winCursor = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
+    g_view.hand = g_hand && !winCursor && g_view.source != GC_SRC_PAD && !g_view.hearthMenu;
     g_view.hx = g_handX; g_view.hy = g_handY;
     gc_game_hide_drawn_pointer((g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu) || g_view.hand);   /* our reticle, pointer or hand stands in */
     /* the controller's camera is yours (R3 centres it; lock-on turns it): no game camera follow */

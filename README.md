@@ -30,6 +30,8 @@ Controls for an Xbox-type controller and for mouse and keyboard.
   body, or talk. Hold to move, drag or throw an object.
 - **Gold means "use".** When the mouse is on an object that you can use and it is in
   reach, the pointer changes to a gold gauntlet. It stays while you drag the object.
+  The gauntlet also shows on menu buttons, items, window buttons and the character
+  picture in the inventory.
   With a controller, the target circle changes to gold. When you stand still, the target goes to the nearest object that you can
   use.
 - **Manual camera.** The right stick moves the pointer. It does not turn the camera.
