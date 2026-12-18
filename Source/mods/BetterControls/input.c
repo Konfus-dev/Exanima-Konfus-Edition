@@ -286,6 +286,7 @@ static void hide_cursor(int hide)
    the part under the aim (a limb), which then holds in turn. */
 static struct { void *who; uintptr_t cls; int isChar; float p[3]; } g_anc;
 static int g_snapHave;                                  /* an anchor is set */
+static int g_combatLogs;
 static float g_snapLost;                                /* seconds the anchor went unseen */
 
 static int anchor_world(float w[3])
@@ -1021,19 +1022,27 @@ static void my_poll(void)
     if (g_world.valid && g_view.active && !g_view.hearthMenu && g_view.mode != GC_MENU) {
         float aim[3], cur[3];
         memcpy(aim, g_world.aim, 12);
-        static int sgn, steady; static float prev[3];      /* which way the game's blended aim points vs ours: */
-        int have = gc_game_aim_smooth(cur);                 /* learnt while the aim holds still, then used */
-        float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]);
-        steady = fabsf(aim[0] - prev[0]) + fabsf(aim[2] - prev[2]) < 0.01f && L > 0.3f ? steady + 1 : 0;
-        memcpy(prev, aim, 12);
-        if (have && !sgn && steady > 60) {
-            float C = sqrtf(cur[0] * cur[0] + cur[2] * cur[2]), d = (cur[0] * aim[0] + cur[2] * aim[2]) / (C * L);
-            if (d > 0.9f || d < -0.9f) {
-                sgn = d > 0 ? 1 : -1;
-                if (g_log) g_log(L"[BetterControls] turning: the game's facing points %ls the aim", sgn > 0 ? L"with" : L"against");
+        /* turn toward the stick at most ~500 degrees a second from what we sent last, always the short way:
+           the game blends its facing toward what we send, and a blend toward something behind you swings
+           whichever way, so what we send never gets far ahead of it */
+        static float sent[3]; static DWORD at;
+        DWORD now = GetTickCount();
+        float dt = at ? (now - at) / 1000.0f : 0; at = now;
+        if (dt > 0.1f) dt = 0.1f;
+        if (sent[0] * sent[0] + sent[2] * sent[2] > 1e-4f) gc_aim_limit(sent, aim, 9.0f * dt + 0.02f);
+        memcpy(sent, aim, 12);
+        if (g_view.mode == GC_COMBAT && g_log && g_combatLogs < 300 && aim[0] * aim[0] + aim[2] * aim[2] > 0.01f) {
+            static DWORD logAt;
+            if (now - logAt > 250) {                    /* what turning does in combat, a few times a second */
+                logAt = now; g_combatLogs++;
+                float R[3], U[3], f[3] = { 0 };
+                int hc = gc_game_cam_axes(R, U), hs = gc_game_aim_smooth(cur), hf = gc_game_facing(f);
+                g_log(L"[BetterControls] turn: want %d, send %d, game blend %d, facing %d, camera right %d",
+                      (int)(atan2f(g_world.aim[0], g_world.aim[2]) * 57.3f), (int)(atan2f(aim[0], aim[2]) * 57.3f),
+                      hs ? (int)(atan2f(cur[0], cur[2]) * 57.3f) : 999, hf ? (int)(atan2f(f[0], f[2]) * 57.3f) : 999,
+                      hc ? (int)(atan2f(R[0], R[2]) * 57.3f) : 999);
             }
         }
-        if (have && sgn) { cur[0] *= sgn; cur[2] *= sgn; gc_aim_limit(cur, aim, 1.0f); }   /* always the short way round */
         gc_game_write_pad(g_world.move, aim, g_world.run, g_world.sprint);
         gc_game_or_bits(g_world.keys, g_world.mouse);
     } else gc_game_write_pad(g_zero, g_zero, 0, 0);
