@@ -1,70 +1,173 @@
 # Konfus's Exanima
 
-A ready-to-install Exanima mod set, all running on **Hearth Loader**. Every mod
-can be switched on or off in the game with **F10 -> Mods** (changes apply the
-next time you start the game).
+A ready-to-install mod pack for **Exanima 0.9.5.2** (64-bit, Steam), built on
+[Hearth Loader](https://www.nexusmods.com/exanima/mods/26). It plays well with a
+controller, adds liquid blood, and offers a female Derrin, all without touching
+your save files.
 
-For Exanima **0.9.5.2 (64-bit, Steam)**.
+Every mod can be switched on or off in the game: press **F10**, open **Mods**, and
+restart the game for the change to apply.
 
-## What's included
+## Features
 
-| Mod | What it does |
-|---|---|
-| Hearth Loader 0.9.32 | The mod loader and the F10 menu |
-| Better Controls 1.0.0 | Simple controls for controller and mouse & keyboard: four modes, one interact button, rebinding (F10 -> Better Controls) |
-| Darrinette | Derrin is a woman (Darrinette), on your existing save. Your save file is never changed. |
-| Blood Galore (liquid blood) | Physics blood that sprays, drips and stains you and everyone; testing mode. Settings in F10 -> Blood Galore |
+### Better Controls: controller and mouse & keyboard
+
+Simple, standard controls for an Xbox-style controller and for mouse & keyboard.
+
+- **Four modes that switch by themselves:** Explore (walking around), Combat (guard
+  raised), Inventory (your bag, a chest or body, the journal, trading, with the world
+  still running) and Menu (pause menu, dialogs, conversation choices).
+- **Switch devices any time.** Whichever device you touched last is in charge, and
+  the other lets go cleanly.
+- **One interact button.** Click to use, pick up, open a door, loot a body or chest,
+  or talk. Hold to move, drag or throw. The pointer turns into a hand (gold on the
+  controller) over anything you can use, and settles on the nearest usable thing
+  when you stand still.
+- **A manual camera.** The right stick moves a pointer like a mouse and never spins
+  the camera. R3 swings the camera behind you.
+- **Lock-on (Dark Souls style):** R3 in combat (middle mouse on the keyboard) locks on
+  to the enemy in front of you, preferring ones already fighting you, and keeps the
+  camera on them. Flick the right stick to switch targets.
+- **Dedicated attacks.** Exanima picks slash, jab or overhead from how you click;
+  here each has its own button.
+- **Quick inventory moves:** send the item under the pointer to the other side
+  (chest ↔ bag), or put an item lying in the world straight into your bag, and equip
+  with one button.
+- **Hold or toggle:** combat stance is hold-to-fight and crouch is press on/off by
+  default; either can be switched.
+- **Everything is rebindable**, per mode, for the controller and the keyboard, in
+  **F10 → Better Controls**. A controls bar shows your current buttons.
+
+| Controller | Explore | Combat |
+|---|---|---|
+| Left stick | walk (push fully to run) | move |
+| Right stick | pointer | pointer (you face it) |
+| A | interact | interact |
+| RT | interact | slash |
+| LB | hold + right stick: orbit camera | jab |
+| RB | sprint (hold) | overhead |
+| X | switch equipped | sprint (hold) |
+| Y | inventory | inventory |
+| LT | hold to fight | hold to fight |
+| L3 | sprint on/off | crouch on/off |
+| R3 | camera behind you | lock on |
+| Start / Back | pause / journal | pause / journal |
+| D-pad down | F10 mod menu | F10 mod menu |
+
+In menus, either stick moves the pointer, A clicks, X right-clicks and B goes back.
+
+**Mouse & keyboard (combat):** left click slashes, **E** jabs, **Z** overheads and the
+middle mouse button locks on. In inventory windows, **Shift + click** moves an item to
+the other side and **Ctrl + click** equips it.
+
+Exanima has no block button: you defend by not attacking and facing the blow, and
+you can let go of an attack to abandon it. Crouching only works in combat stance.
+
+Full guide: `HearthLoader/Documentation/BetterControls-README.txt` in the game folder
+([source](Source/mods/BetterControls/README.txt)).
+
+### Blood Galore: liquid blood
+
+Wounds spray and drip real liquid blood that splashes, pools, runs down walls and
+stains floors, objects and characters (you, Darrinette and everyone else). Bloody
+weapons fling strings of blood when swung.
+
+- **F5** blood on/off, **F6** clear all blood.
+- **F10 → Blood Galore:** amount, force, spread, drop size, gravity, stickiness,
+  darkness and more, applied at once.
+- **Testing mode:** your character sprays blood continuously in a circle, with no
+  health lost.
+
+Built on penni's [Cruor](https://www.nexusmods.com/exanima/mods/20) blood engine,
+moved onto Hearth Loader. [Details](Source/mods/BloodGalore/README.txt).
+
+### Darrinette: female Derrin
+
+Derrin, your companion, is a woman, on the save you already have, in the normal game.
+The save file on disk always keeps the normal Derrin, so switching the mod off brings
+him straight back. Only the body changes; face, skills, gear and story stay the same.
+[Details](Source/mods/FemaleDerrin/README.txt).
 
 ## Install
 
-1. Close Exanima.
-2. Download this repo (green **Code** button -> **Download ZIP**) and unzip it, or `git clone` it.
+1. **Close Exanima.**
+2. Download this repo: the green **Code** button → **Download ZIP**, then unzip it.
+   (Or `git clone https://github.com/Konfus-dev/Konfus-s-Exanima.git`.)
 3. Run the installer:
    - **Windows:** double-click `install.bat`.
-   - **Linux (Steam/Proton):** run `./install.sh` in a terminal.
-4. **Linux only:** set Exanima's Steam launch option (right-click Exanima -> Properties ->
-   Launch Options) to:
+   - **Linux (Steam / Proton):** run `./install.sh` in a terminal.
+4. **Linux only:** set Exanima's Steam launch options (right-click Exanima →
+   Properties → Launch Options) to:
 
-       WINEDLLOVERRIDES=winmm=n,b %command%
+   ```
+   WINEDLLOVERRIDES=winmm=n,b %command%
+   ```
 
-   (`./install.sh --set-launch-option` does it for you while Steam is closed.)
+   Or run `./install.sh --set-launch-option` while Steam is closed and it sets it for you.
+5. **Using a controller?** Turn Steam Input off for Exanima (Steam → Exanima →
+   Properties → Controller), so Better Controls is the only thing reading the controller.
+   While Steam Input is on, Better Controls leaves the controller to the game's own
+   Steam support (mouse & keyboard still get everything).
 
-The installer finds Exanima through Steam (including other Steam library drives and
-Flatpak Steam), backs up your saves first, and moves any older loader (Anvil, EMTK)
-into `_konfus-replaced` inside the game folder instead of deleting it. If it can't find
-the game, pass the folder: `install.bat -GameDir "D:\Games\Exanima"` or
-`./install.sh --game-dir ~/Games/Exanima`.
+   | Controller | Windows | Linux / Proton |
+   |---|---|---|
+   | Xbox and other XInput pads | ✔ | ✔ |
+   | PlayStation, Switch Pro, generic pads | needs an XInput driver such as DS4Windows | ✔ (Proton presents them as Xbox pads) |
+   | Steam Deck built-in controls | — | uses the game's own Steam controller support (Steam Input can't be turned off for them) |
+6. Start the game and press **F10** to see the mods.
 
+The installer:
+
+- finds Exanima through Steam, including other library drives and Flatpak or Snap Steam;
+- **backs up your saves** before changing anything;
+- moves any older loader (Anvil, EMTK) into `_konfus-replaced` in the game folder
+  instead of deleting it.
+
+If it can't find the game, point it at the folder:
+
+```
+install.bat -GameDir "D:\Games\Exanima"
+./install.sh --game-dir ~/Games/Exanima
+```
+
+**Update:** download the new version and run the installer again.
 **Uninstall:** `install.bat -Uninstall` or `./install.sh --uninstall`.
 
-## Keys
+On Windows, Blood Galore needs the Microsoft Visual C++ 2015-2022 runtime (x64),
+which most PCs already have.
 
-- **F10** - Hearth menu (mods on/off, settings, key bindings).
-- **Blood Galore:** F5 blood on/off, F6 clear blood, numpad to tune; "Testing mode" is a switch in F10 -> Blood Galore.
-- **Controls:** see `HearthLoader/Documentation/BetterControls-README.txt` (D-pad down opens F10). Switch Steam Input off for Exanima.
+## Keys at a glance
+
+| Key | What it does |
+|---|---|
+| F10 | Hearth menu: mods on/off, settings, rebinding |
+| F5 / F6 | Blood on/off / clear blood |
+| E / Z | Jab / overhead (combat) |
+| Middle mouse | Lock on (combat) |
 
 ## For developers
 
-    GameFiles/               built files that go into the Exanima folder (committed; the installers copy these)
-    install.sh / install.bat the installers (install.ps1 does the Windows work)
-    Source/build.sh          rebuilds GameFiles/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
-    Source/third_party/Hearth/ Hearth Loader: Loader/ (shipped files), SDK/ (mod interface)
-    Source/mods/<Mod>/       one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
-    Source/third_party/      bundled Hearth Loader and the Cruor blood engine (unchanged)
-    Source/tools/            helpers (Steam launch wrapper, reverse-engineering scripts)
-    Source/tests/            run_unit_tests.sh, test_build.sh, installer tests
-    Source/docs/             designs and plans
+```
+GameFiles/                 built files the installers copy into the game folder (committed)
+install.sh, install.bat    the installers (install.ps1 does the Windows work)
+Source/build.sh            rebuilds GameFiles/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
+Source/mods/<Mod>/         one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
+Source/third_party/Hearth/ Hearth Loader: Loader/ (shipped files), SDK/ (mod interface)
+Source/tools/              helpers (Steam launch wrapper, reverse-engineering scripts)
+Source/tests/              unit, build, Wine and installer tests
+Source/docs/               designs, plans and reverse-engineering notes
+```
 
-Mods follow Hearth's rule: never patch the game directly - use Hearth's pointer hooks,
-CALL hooks and code patches, its settings pages, keybinds and messages.
+Mods follow Hearth's rule: never patch the game's files; use Hearth's hooks, code
+patches, settings pages and key bindings.
 
-## Roadmap
+Run the tests with `Source/tests/run_unit_tests.sh`, `Source/tests/test_build.sh`,
+`Source/tests/wine/run_wine_tests.sh` and `Source/tests/test_install_linux.sh`.
 
-1. Repo, build and installers (Windows + Linux) - `Source/docs/plans/2026-12-17-1-repo-build-install.md`
-2. Female Derrin - `Source/docs/plans/2026-12-17-2-female-derrin.md`
-3. Cruor on Hearth - `Source/docs/plans/2026-12-17-3-cruor-hearth.md`
-4. Multiplayer (Unofficial Exanima Multiplayer Mod, Nexus 24) on Hearth - to be designed after 1-3.
+**Coming later:** Better Tooltip (compare an item with what you have equipped) and
+multiplayer on Hearth.
 
 ## Credits
 
-See [CREDITS.md](CREDITS.md). Fan project; not affiliated with Bare Mettle Entertainment.
+See [CREDITS.md](CREDITS.md). A fan project, not affiliated with Bare Mettle
+Entertainment.

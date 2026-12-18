@@ -4,7 +4,6 @@ Exanima 0.9.5.2 (64-bit) only. Replaces Good Controller (your buttons carry over
 
 BEFORE YOU PLAY
   Switch Steam Input OFF for Exanima (Steam > Exanima > Properties > Controller).
-  Keep "Controller mode" ON in Exanima's options so the right stick can aim.
 
 FOUR MODES, BOTH DEVICES (they switch by themselves)
   Explore     walking around
@@ -16,7 +15,6 @@ FOUR MODES, BOTH DEVICES (they switch by themselves)
 ONE INTERACT BUTTON
   Mouse: left click.   Controller: A or RT (in combat only A - RT attacks).
   One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
-  Hold: move, drag, throw.
   The pointer turns into a hand over anything you can use; on the controller the
   reticle turns gold. The right stick moves the pointer like a mouse (as close to you as you
   like); standing still with it left alone for half a second, it settles on the nearest
@@ -68,4 +66,4 @@ CHANGING CONTROLS
 
 FOR TESTING
   The Hearth log (HearthLoader\Logs) notes each mode change and each interact
-  (what was under the pointer, and whether a window opened after a double-click).
+  (what was under the pointer, and whether a window opened after the click).

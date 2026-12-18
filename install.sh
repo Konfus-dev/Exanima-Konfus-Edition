@@ -41,6 +41,7 @@ steam_roots() {
     echo "$HOME/.local/share/Steam"
     echo "$HOME/.steam/steam"
     echo "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+    echo "$HOME/snap/steam/common/.local/share/Steam"
 }
 libraries() {
     local r
