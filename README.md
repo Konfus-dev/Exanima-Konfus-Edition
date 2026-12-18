@@ -44,14 +44,14 @@ Simple, standard controls for an Xbox-style controller and for mouse & keyboard.
 | Right stick | pointer | pointer (you face it) | pointer | pointer |
 | A | interact | interact | click | click |
 | RT | interact | slash | click | click |
-| B | - | - | close window | back |
+| B | Nothing | Nothing | close window | back |
 | X | switch equipped | sprint (hold) | equip item | right click |
-| Y | inventory | inventory | your inventory (beside a chest or body) | - |
+| Y | inventory | inventory | your inventory (beside a chest or body) | Nothing |
 | LB | hold + right stick: orbit camera | jab | scroll up | scroll up |
 | RB | sprint (hold) | overhead | scroll down | scroll down |
 | LT | hold to fight | hold to fight | right click | right click |
-| L3 | sprint on/off | crouch on/off | sprint on/off | - |
-| R3 | camera behind you | lock on | item to the other side | - |
+| L3 | sprint on/off | crouch on/off | sprint on/off | Nothing |
+| R3 | camera behind you | lock on | item to the other side | Nothing |
 | Start | pause | pause | pause | back |
 | Back | journal | journal | journal | back |
 | D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
@@ -63,11 +63,11 @@ dialogs and conversation choices. Back + Start together pauses the controller.
 | Mouse & keyboard | Explore | Combat | Inventory | Menu |
 |---|---|---|---|---|
 | Left click | interact (hold: drag, throw) | slash | click | click |
-| E | - | jab | - | - |
-| Z | - | overhead | - | - |
-| Middle mouse | orbit camera | lock on | - | - |
-| Shift + click | - | - | item to the other side | - |
-| Ctrl + click | - | - | equip item | - |
+| E | Nothing | jab | Nothing | Nothing |
+| Z | Nothing | overhead | Nothing | Nothing |
+| Middle mouse | orbit camera | lock on | Nothing | Nothing |
+| Shift + click | Nothing | Nothing | item to the other side | Nothing |
+| Ctrl + click | Nothing | Nothing | equip item | Nothing |
 
 Everything else uses Exanima's own keys (WASD, Tab for combat, I for inventory, X to
 crouch in combat...).
