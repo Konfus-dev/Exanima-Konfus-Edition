@@ -34,5 +34,7 @@ int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, flo
 /* turn aim (xz, any length) at most maxStep radians away from cur, the short way round; the game blends its
    facing toward the aim, and a blend toward something nearly behind you can swing the long way */
 void gc_aim_limit(const float cur[3], float aim[3], float maxStep);
+/* the thing (screen point sx/sy, on[i] != 0 if it is on screen) nearest to rest, within maxR pixels; -1 none */
+int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n, float restX, float restY, float maxR);
 
 #endif

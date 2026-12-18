@@ -108,3 +108,14 @@ void gc_aim_limit(const float cur[3], float aim[3], float maxStep)
     float c[2] = { cur[0], cur[2] }, w[2] = { aim[0], aim[2] }, o[2];
     if (gc_cam_turn_step(c, w, maxStep, 0, o)) { aim[0] = o[0] * L; aim[2] = o[1] * L; }
 }
+
+int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n, float restX, float restY, float maxR)
+{
+    int best = -1; float bd = maxR * maxR;
+    for (int i = 0; i < n; i++) {
+        if (!on[i]) continue;
+        float dx = sx[i] - restX, dy = sy[i] - restY, d = dx * dx + dy * dy;
+        if (d <= bd) { bd = d; best = i; }
+    }
+    return best;
+}

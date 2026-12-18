@@ -18,7 +18,9 @@ ONE INTERACT BUTTON
   One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
   Hold: move, drag, throw.
   The pointer turns into a hand over anything you can use; on the controller the
-  reticle turns gold (and snaps onto usable things near your aim once you slow down; not while walking).
+  reticle turns gold. Walking, the right stick turns you (like holding the right mouse button).
+  Standing still, it moves a free pointer like a mouse (as close to you as you like); leave it
+  for half a second and it settles on the nearest usable thing. Moving it never fights you.
 
 CONTROLLER
   Left stick walk (push fully to run)        Right stick aim / turn

@@ -215,12 +215,13 @@ int gc_game_pick_who(float x, float y, float hit[3], void **who)
     uint8_t *me = *AT(uint8_t *, GC_RVA_PLAYER);
     if (root == me) return 0;                                    /* yourself */
     const float *hp = (const float *)(h + GC_OFF_HIT_POINT);
-    if (ok(me)) {                                                /* what you wear or hold: close to you and off the floor */
+    int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
+    if (ok(me) && kind == 1) {                                   /* items you wear or hold: close to you and off the floor
+                                                                    (chests, bodies and doors near you still count) */
         const float *pos = (const float *)(me + GC_OFF_CHAR_POS);
         float dx = hp[0] - pos[0], dz = hp[2] - pos[2], ground = *(const float *)(me + GC_OFF_CHAR_GROUND_Y);
         if (dx * dx + dz * dz < 80.0f * 80.0f && hp[1] > ground + 15.0f) return 0;
     }
-    int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
     if (kind) memcpy(hit, hp, 12);
     if (who) *who = root;
     return kind;

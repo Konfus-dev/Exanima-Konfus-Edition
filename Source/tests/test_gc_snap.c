@@ -113,8 +113,19 @@ static void test_aim_limit_short_way(void)
     float z[3] = { 0, 0, 0 }; gc_aim_limit(cur, z, 1.0f); CHECK(z[0] == 0 && z[2] == 0);
 }
 
+static void test_screen_pick_nearest_within(void)
+{
+    const float sx[3] = { 500, 130, 160 }, sy[3] = { 500, 100, 140 }, ok[3] = { 1, 1, 1 };
+    CHECK(gc_snap_screen_pick(sx, sy, ok, 3, 100, 100, 100) == 1);   /* 30 px away beats 72 px */
+    CHECK(gc_snap_screen_pick(sx, sy, ok, 3, 100, 100, 20) == -1);   /* nothing that close */
+    const float only[3] = { 1, 0, 1 };                                   /* off screen: skipped */
+    CHECK(gc_snap_screen_pick(sx, sy, only, 3, 100, 100, 100) == 2);
+    CHECK(gc_snap_screen_pick(sx, sy, ok, 0, 100, 100, 100) == -1);
+}
+
 int main(void)
 {
+    test_screen_pick_nearest_within();
     test_aim_limit_short_way();
     test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
     test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last(); test_snap_groups_by_object();
