@@ -118,6 +118,13 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *x = &out->b[GC_INVENTORY][GC_BTN_X];
         if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
     }
+    if (version < 6) {                                   /* crouch was a tap - too short for the game to crouch */
+        for (int m = 0; m < GC_NMODES; m++)
+            for (int k = 0; k < GC_NBTN; k++) {
+                GcBinding *c = &out->b[m][k];
+                if (c->action == GC_ACT_CROUCH && c->style == GC_TAP) { c->style = GC_TOGGLE; if (upgraded) *upgraded = 1; }
+            }
+    }
     if (version < 5) {                                   /* Y opens your inventory again; transfer moved to R3 */
         GcBinding *y = &out->b[GC_INVENTORY][GC_BTN_Y], *r3 = &out->b[GC_INVENTORY][GC_BTN_R3];
         if (y->action == GC_ACT_TRANSFER) { y->action = GC_ACT_INVENTORY; y->style = GC_TAP; if (upgraded) *upgraded = 1; }

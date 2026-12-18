@@ -18,14 +18,14 @@ ONE INTERACT BUTTON
   One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
   Hold: move, drag, throw.
   The pointer turns into a hand over anything you can use; on the controller the
-  reticle turns gold. Walking, the right stick turns you (like holding the right mouse button).
-  Standing still, it moves a free pointer like a mouse (as close to you as you like); leave it
-  for half a second and it settles on the nearest usable thing. Moving it never fights you.
+  reticle turns gold. The right stick moves the pointer like a mouse (as close to you as you
+  like); standing still with it left alone for half a second, it settles on the nearest
+  usable thing. R3 swings the camera round behind where you face.
 
 CONTROLLER
-  Left stick walk (push fully to run)        Right stick aim / turn
+  Left stick walk (push fully to run)        Right stick pointer
   A / RT  interact (Combat: A interact, RT attack)
-  B       crouch (Combat: alternate attack)  X  switch equipped   Y  inventory
+  B       crouch on/off (Combat: alternate attack)  X  switch equipped   Y  inventory
   LB      hold + right stick: orbit camera (Combat: block)
   RB      sprint (hold)   L3 sprint on/off   LT  combat on/off   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu

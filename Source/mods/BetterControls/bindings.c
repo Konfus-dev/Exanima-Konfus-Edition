@@ -51,7 +51,7 @@ void gc_bindings_default(GcBindings *o)
 #define B(m, k, a, s) (o->b[m][k].action = (a), o->b[m][k].style = (s))
     B(GC_EXPLORE, GC_BTN_A, GC_ACT_USE, GC_HOLD);         /* interact = a left click at the reticle: */
     B(GC_EXPLORE, GC_BTN_RT, GC_ACT_USE, GC_HOLD);        /* tap, double or hold like the mouse */
-    B(GC_EXPLORE, GC_BTN_B, GC_ACT_CROUCH, GC_TAP);
+    B(GC_EXPLORE, GC_BTN_B, GC_ACT_CROUCH, GC_TOGGLE);   /* the game crouches while its key is held: press to crouch, again to stand */
     B(GC_EXPLORE, GC_BTN_X, GC_ACT_SWITCH_EQUIPPED, GC_TAP);
     B(GC_EXPLORE, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     B(GC_EXPLORE, GC_BTN_LB, GC_ACT_ORBIT, GC_HOLD);

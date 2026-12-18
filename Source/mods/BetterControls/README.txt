@@ -25,7 +25,7 @@ ONE INTERACT BUTTON
 CONTROLLER
   Left stick walk (push fully to run)        Right stick pointer
   A / RT  interact (Combat: A interact, RT attack)
-  B       crouch (Combat: alternate attack)  X  switch equipped   Y  inventory
+  B       crouch on/off (Combat: alternate attack)  X  switch equipped   Y  inventory
   LB      hold + right stick: orbit camera (Combat: block)
   RB      sprint (hold)   L3 sprint on/off   LT  combat on/off   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
