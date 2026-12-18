@@ -36,6 +36,13 @@ int  gc_game_char_kind(void *who, uintptr_t cls);   /* 0x10 alive, 8 dead...; 0 
 void gc_game_char_pos(void *who, float pos[3]);
 int  gc_game_characters(void **out, int *aggro, int cap);   /* living characters near you but you; aggro = in combat stance */
 int  gc_game_cursor_shape(void);
+typedef struct { int have, x, y, w, h; } GcRect;
+typedef struct {
+    GcRect invList, charView, lootList;   /* your inventory's item list and character picture; the open chest/body's list */
+    int hover;                            /* under the game's pointer: 0 other, 1 your list, 2 your picture, 3 the loot window */
+} GcInvLayout;
+void gc_game_inv_layout(GcInvLayout *l);   /* client pixels */
+int  gc_game_dragging(void);               /* the game's pointer holds an item */
 int  gc_game_probe_windows(char *out, int n);   /* the inventory/loot windows' layout, for the log */
 int  gc_game_probe_hover(char *out, int n);     /* the window under the game's pointer, up to its parents */
 void gc_game_hide_drawn_pointer(int hide);           /* the pointer Exanima draws itself in gameplay */

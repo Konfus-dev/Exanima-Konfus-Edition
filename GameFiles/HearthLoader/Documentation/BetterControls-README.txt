@@ -33,7 +33,10 @@ CONTROLLER
   Menus:      either stick moves the pointer, A/RT click, X/LT right click,
               B back, LB/RB scroll.
   Inventory:  left stick walks, right stick moves the pointer, A/RT click,
-              X/LT right click, B closes the window, Y inventory, LB/RB scroll.
+              LT right click, B closes the window, LB/RB scroll.
+              Y: the item under the pointer to the other side (chest/body <-> you).
+              X: equip the item under the pointer (weapons to your main hand).
+              Keyboard & mouse: Shift + click = to the other side, Ctrl + click = equip.
   Back + Start together: pause the controller (again to resume).
   In the F10 menu: stick/D-pad move, A select, B back, LB/RB tabs, Start/Back close.
 

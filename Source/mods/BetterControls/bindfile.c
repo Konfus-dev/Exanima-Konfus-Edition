@@ -114,6 +114,11 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
             if (upgraded) *upgraded = 1;
         }
     }
+    if (version < 4) {                                   /* inventory quick transfer (Y) and equip (X) */
+        GcBinding *y = &out->b[GC_INVENTORY][GC_BTN_Y], *x = &out->b[GC_INVENTORY][GC_BTN_X];
+        if (y->action == GC_ACT_INVENTORY && y->style == GC_TAP) { y->action = GC_ACT_TRANSFER; if (upgraded) *upgraded = 1; }
+        if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
+    }
     return bad;
 }
 

@@ -42,8 +42,8 @@ static void test_defaults_match_spec_table(void)
     W(GC_MENU, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD); W(GC_MENU, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
     /* Inventory: the same clicks, B closes, Y inventory */
     W(GC_INVENTORY, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);   W(GC_INVENTORY, GC_BTN_RT, GC_ACT_CLICK, GC_HOLD);
-    W(GC_INVENTORY, GC_BTN_X, GC_ACT_RIGHT_CLICK, GC_HOLD); W(GC_INVENTORY, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
-    W(GC_INVENTORY, GC_BTN_B, GC_ACT_BACK, GC_TAP);     W(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
+    W(GC_INVENTORY, GC_BTN_X, GC_ACT_EQUIP, GC_TAP); W(GC_INVENTORY, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
+    W(GC_INVENTORY, GC_BTN_B, GC_ACT_BACK, GC_TAP);     W(GC_INVENTORY, GC_BTN_Y, GC_ACT_TRANSFER, GC_TAP);
     W(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP); W(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     W(GC_INVENTORY, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD); W(GC_INVENTORY, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD);
     W(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE); W(GC_INVENTORY, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
@@ -87,6 +87,11 @@ static void test_inventory_mode_rules(void)
     CHECK(gc_action_allowed(GC_MENU, GC_ACT_SCROLL_UP) == 1);
     CHECK(gc_action_allowed(GC_EXPLORE, GC_ACT_SCROLL_UP) == 0);
     CHECK(gc_action_allowed(GC_MENU, GC_ACT_INVENTORY) == 0);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_TRANSFER) && gc_action_allowed(GC_INVENTORY, GC_ACT_EQUIP));
+    CHECK(!gc_action_allowed(GC_MENU, GC_ACT_TRANSFER) && !gc_action_allowed(GC_EXPLORE, GC_ACT_EQUIP));
+    CHECK(!strcmp(gc_action_id(GC_ACT_TRANSFER), "Transfer") && gc_action_from_id("Equip") == GC_ACT_EQUIP);
+    GcBindings d; gc_bindings_default(&d);
+    CHECK(d.key[GC_INVENTORY][GC_KEY_TRANSFER] == 0x10 && d.key[GC_INVENTORY][GC_KEY_EQUIP] == 0x11);   /* Shift, Ctrl */
 }
 
 static void test_bar_labels_menu_mode(void)

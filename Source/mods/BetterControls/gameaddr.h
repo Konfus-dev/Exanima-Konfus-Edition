@@ -53,6 +53,9 @@
 #define GC_RVA_VMT_INVENTORY     0x3174E8  /* inventory (and the player's own) */
 #define GC_RVA_VMT_JOURNAL       0x3176C8
 #define GC_RVA_VMT_CHARLOOT      0x317A48  /* containers and bodies */
+#define GC_RVA_VMT_ITEMCONTAINER 0x310590  /* TGUIItemContainer: an item list (inventory, loot windows) */
+#define GC_RVA_VMT_CHARVIEW      0x317308  /* TCharacterView: the character picture; a weapon dropped on its left/right half
+                                              goes to that hand (0x136F60), apparel anywhere on it is worn */
 #define GC_RVA_VMT_SHOP          0x323270  /* trading */
 #define GC_RVA_VMT_DIALOGUE      0x3276D0  /* TDialogueChoices */
 #define GC_RVA_VMT_MAINMENU      0x312ED0

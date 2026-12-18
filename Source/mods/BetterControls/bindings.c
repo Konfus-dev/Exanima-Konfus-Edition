@@ -4,11 +4,11 @@
 static const char *const k_actId[GC_NACT] = {
     "None", "Attack", "AltAttack", "Block", "Use", "ToggleCombat", "SwitchEquipped", "Sprint",
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "HearthMenu",
-    "Click", "RightClick", "Back", "ScrollUp", "ScrollDown" };
+    "Click", "RightClick", "Back", "ScrollUp", "ScrollDown", "Transfer", "Equip" };
 static const char *const k_actLabel[GC_NACT] = {
     "-", "Attack", "Alt attack", "Block", "Interact", "Combat", "Switch", "Sprint",
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Mods menu",
-    "Click", "Right click", "Back", "Scroll up", "Scroll down" };
+    "Click", "Right click", "Back", "Scroll up", "Scroll down", "Transfer", "Equip" };
 static const char *const k_btnId[GC_NBTN] = {
     "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "Start", "Back",
     "DUp", "DDown", "DLeft", "DRight" };
@@ -38,6 +38,7 @@ int gc_action_allowed(GcMode m, GcAction a)
     if ((unsigned)m >= GC_NMODES || (unsigned)a >= GC_NACT) return 0;
     if (a == GC_ACT_NONE || a == GC_ACT_HEARTH_MENU) return 1;
     int pointer = a >= GC_ACT_CLICK;
+    if (a == GC_ACT_TRANSFER || a == GC_ACT_EQUIP) return m == GC_INVENTORY;
     if (m == GC_MENU) return pointer;
     if (m == GC_INVENTORY) return pointer || a == GC_ACT_INVENTORY || a == GC_ACT_JOURNAL || a == GC_ACT_PAUSE ||
                                   a == GC_ACT_SPRINT || a == GC_ACT_CROUCH;
@@ -86,11 +87,14 @@ void gc_bindings_default(GcBindings *o)
     }
     B(GC_MENU, GC_BTN_START, GC_ACT_BACK, GC_TAP);
     B(GC_MENU, GC_BTN_BACK, GC_ACT_BACK, GC_TAP);
-    B(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
+    B(GC_INVENTORY, GC_BTN_Y, GC_ACT_TRANSFER, GC_TAP);   /* the item under the pointer to the other side */
+    B(GC_INVENTORY, GC_BTN_X, GC_ACT_EQUIP, GC_TAP);      /* ... or onto you */
     B(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
     B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     B(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
     o->key[GC_COMBAT][GC_KEY_LOCK_ON] = 4;                /* middle mouse button */
+    o->key[GC_INVENTORY][GC_KEY_TRANSFER] = 0x10;         /* Shift + left click */
+    o->key[GC_INVENTORY][GC_KEY_EQUIP] = 0x11;            /* Ctrl + left click */
 #undef B
 }
 

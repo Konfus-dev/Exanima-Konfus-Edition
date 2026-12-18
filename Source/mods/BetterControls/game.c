@@ -412,6 +412,47 @@ static int form_tree(uint8_t *f, int depth, char *out, int n)
     return len;
 }
 
+static void child_rect(uint8_t *win, uint8_t *kid, GcRect *r)
+{
+    const int32_t *a = (const int32_t *)(win + 0x20), *b = (const int32_t *)(kid + 0x20);
+    if (a[0] < -100000 || a[1] < -100000 || b[2] <= 0 || b[3] <= 0) return;   /* not laid out yet */
+    r->have = 1; r->x = a[0] + b[0]; r->y = a[1] + b[1]; r->w = b[2]; r->h = b[3];
+}
+
+void gc_game_inv_layout(GcInvLayout *l)
+{
+    memset(l, 0, sizeof *l);
+    uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK), *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR), *hov = ptr_at(cur, 0x30);
+    if (!ok(task)) return;
+    int k = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
+    uint8_t **wins = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
+    if (k <= 0 || k >= 512 || !ok(wins)) return;
+    for (int i = 0; i < k; i++) {
+        uint8_t *w = wins[i];
+        if (!ok(w) || !w[GC_OFF_FORM_VISIBLE]) continue;
+        uint32_t tag = *(uint32_t *)(w + GC_OFF_FORM_TAG);
+        if (tag != GC_TAG_LOOT && tag != GC_TAG_INVENTORY) continue;
+        int n = *(int32_t *)(w + GC_OFF_FORM_NCHILD);
+        uint8_t **kids = *(uint8_t ***)(w + GC_OFF_FORM_CHILDREN);
+        if (n <= 0 || n >= 64 || !ok(kids)) continue;
+        for (int j = 0; j < n; j++) {
+            uint8_t *c = kids[j];
+            if (!ok(c) || !c[GC_OFF_FORM_VISIBLE]) continue;
+            uintptr_t v = vmt(c);
+            if (tag == GC_TAG_INVENTORY && v == GC_RVA_VMT_ITEMCONTAINER) { child_rect(w, c, &l->invList); if (c == hov) l->hover = 1; }
+            else if (tag == GC_TAG_INVENTORY && v == GC_RVA_VMT_CHARVIEW) { child_rect(w, c, &l->charView); if (c == hov) l->hover = 2; }
+            else if (tag == GC_TAG_LOOT && v == GC_RVA_VMT_ITEMCONTAINER) {
+                GcRect r = { 0, 0, 0, 0, 0 };
+                child_rect(w, c, &r);                        /* a loot window has two lists: the lower one is the bag */
+                if (r.have && (!l->lootList.have || r.y > l->lootList.y)) l->lootList = r;
+                if (c == hov) l->hover = 3;
+            }
+        }
+    }
+}
+
+int gc_game_dragging(void) { return ok(ptr_at(*AT(uint8_t *, GC_RVA_GUI_CURSOR), 0x48)); }
+
 int gc_game_probe_windows(char *out, int n)
 {
     uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK);
