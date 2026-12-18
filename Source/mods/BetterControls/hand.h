@@ -1,18 +1,17 @@
-/* Better Controls - the "you can use this" hand: one shape for the drawn pointer and the Windows cursor (pure C). */
+/* Better Controls - the "you can use this" hand: a gold gauntlet line drawing (art/hand.webp, turned into
+ * pixels by Source/tools/make_hand_image.sh). The lines are nearly solid; the fill is faint and clears
+ * towards the centre. One picture for the drawn pointer and the Windows cursor (pure C).
+ * Gold is the colour of "usable" (the controller's target uses it too). */
 #ifndef GC_HAND_H
 #define GC_HAND_H
 #include <stdint.h>
 
-#define GC_HAND_MAXRECT 12
-#define GC_HAND_FILL    0xFFFF8C1Au   /* orange, ARGB - the colour of "usable" (the reticle uses it too) */
-#define GC_HAND_OUTLINE 0xFF1A1008u
-#define GC_HAND_EDGE    1.5f          /* outline width, in shape units */
+#define GC_HAND_FILL   0xFFC48C40u   /* the amber of the lines, ARGB (the controller's target) */
+#define GC_HAND_HEIGHT 44.0f         /* drawn height at 1080p, in pixels */
 
-/* The hand as rectangles {x0, y0, x1, y1} in units (about a pixel at 1080p), the pointing fingertip
-   at (0, 0) - the hotspot - and the hand below it. Returns the count. */
-int gc_hand_rects(float r[GC_HAND_MAXRECT][4]);
-/* The hand drawn into size*size ARGB pixels (0 = see-through), units * scale = pixels;
-   *hx, *hy = the hotspot's pixel. */
-void gc_hand_raster(uint32_t *px, int size, float scale, uint32_t fill, uint32_t outline, int *hx, int *hy);
+/* The picture: w*h ARGB pixels (straight alpha), the pointing fingertip at (*hx, *hy). */
+const uint32_t *gc_hand_image(int *w, int *h, int *hx, int *hy);
+/* The picture shrunk to fit size*size ARGB pixels (0 = see-through); *hx, *hy = the fingertip there. */
+void gc_hand_raster(uint32_t *px, int size, int *hx, int *hy);
 
 #endif

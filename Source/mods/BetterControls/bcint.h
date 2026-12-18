@@ -19,6 +19,7 @@ typedef struct { int was, kind; DWORD at; } GcOneTrack;
 enum { OUT_USE, OUT_COMBAT, OUT_SWITCH, OUT_INVENTORY, OUT_JOURNAL, OUT_PAUSE, OUT_HEARTH,
        OUT_BACK, OUT_CLICK, OUT_RCLICK, OUT_TALK, OUT_N };
 enum { QD_IDLE, QD_PLACE, QD_PRESS, QD_NUDGE, QD_MOVE, QD_DROP, QD_CLICK2, QD_END };
+#define HAND_REACH 300.0f   /* the hand shows over usable things this close (xz, game units); further: the game's pointer */
 #define SC_ESC 0x01u
 #define LOCK_RANGE 1500.0f                              /* ~15 m (world units are cm) */
 

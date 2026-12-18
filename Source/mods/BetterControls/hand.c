@@ -1,35 +1,31 @@
 /* Better Controls - the hand (see hand.h). */
-#include <string.h>
 #include "hand.h"
+#include "hand_img.h"
 
-static const float k_rects[][4] = {
-    { -2.5f,  0.0f,  2.5f, 13.0f },   /* the pointing finger */
-    {  2.5f,  7.0f,  5.8f, 13.0f },   /* the folded fingers' knuckles */
-    {  5.8f,  8.0f,  9.0f, 13.0f },
-    {  9.0f,  9.5f, 11.5f, 13.0f },
-    { -2.5f, 12.0f, 11.5f, 21.0f },   /* palm */
-    { -6.5f, 12.5f, -2.5f, 17.0f },   /* thumb */
-    { -0.5f, 21.0f, 10.0f, 25.0f },   /* wrist */
-};
-#define N ((int)(sizeof k_rects / sizeof k_rects[0]))
-
-int gc_hand_rects(float r[GC_HAND_MAXRECT][4]) { memcpy(r, k_rects, sizeof k_rects); return N; }
-
-static int inside(float x, float y, float grow)
+const uint32_t *gc_hand_image(int *w, int *h, int *hx, int *hy)
 {
-    for (int i = 0; i < N; i++)
-        if (x >= k_rects[i][0] - grow && x < k_rects[i][2] + grow && y >= k_rects[i][1] - grow && y < k_rects[i][3] + grow) return 1;
-    return 0;
+    *w = GC_HAND_IMG_W; *h = GC_HAND_IMG_H; *hx = GC_HAND_IMG_HOTX; *hy = GC_HAND_IMG_HOTY;
+    return (const uint32_t *)k_hand_img;
 }
 
-void gc_hand_raster(uint32_t *px, int size, float scale, uint32_t fill, uint32_t outline, int *hx, int *hy)
+void gc_hand_raster(uint32_t *px, int size, int *hx, int *hy)
 {
-    /* the shape spans x -6.5..11.5, y 0..25: put it inside with the outline */
-    float ox = (6.5f + GC_HAND_EDGE) * scale + 0.5f, oy = GC_HAND_EDGE * scale + 0.5f;
+    /* box filter: each cursor pixel averages the picture pixels under it (colour weighted by alpha) */
+    float k = (float)GC_HAND_IMG_H / (float)size;          /* the picture is taller than wide: fit the height */
+    int used = (int)(GC_HAND_IMG_W / k + 0.999f);
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++) {
-            float ux = (x + 0.5f - ox) / scale, uy = (y + 0.5f - oy) / scale;
-            px[y * size + x] = inside(ux, uy, 0) ? fill : inside(ux, uy, GC_HAND_EDGE) ? outline : 0;
+            float a = 0, r = 0, g = 0, b = 0; int n = 0;
+            if (x < used)
+                for (int sy = (int)(y * k); sy < (int)((y + 1) * k) && sy < GC_HAND_IMG_H; sy++)
+                    for (int sx = (int)(x * k); sx < (int)((x + 1) * k) && sx < GC_HAND_IMG_W; sx++) {
+                        uint32_t p = k_hand_img[sy * GC_HAND_IMG_W + sx];
+                        float pa = (float)(p >> 24) / 255.0f;
+                        a += pa; r += pa * ((p >> 16) & 0xFF); g += pa * ((p >> 8) & 0xFF); b += pa * (p & 0xFF); n++;
+                    }
+            if (!n || a < 0.02f * n) { px[y * size + x] = 0; continue; }
+            px[y * size + x] = ((uint32_t)(a / n * 255.0f + 0.5f) << 24) | ((uint32_t)(r / a + 0.5f) << 16) |
+                               ((uint32_t)(g / a + 0.5f) << 8) | (uint32_t)(b / a + 0.5f);
         }
-    *hx = (int)ox; *hy = (int)oy;
+    *hx = (int)(GC_HAND_IMG_HOTX / k); *hy = (int)(GC_HAND_IMG_HOTY / k);
 }

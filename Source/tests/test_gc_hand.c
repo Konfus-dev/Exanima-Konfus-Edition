@@ -4,36 +4,35 @@
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __func__, __LINE__, #c); fails++; } } while (0)
+#define A(c) ((c) >> 24)
 
-static void test_shape_points_up_from_the_hotspot(void)
+static void test_image(void)
 {
-    float r[GC_HAND_MAXRECT][4]; int n = gc_hand_rects(r);
-    CHECK(n >= 5 && n <= GC_HAND_MAXRECT);
+    int w, h, hx, hy; const uint32_t *p = gc_hand_image(&w, &h, &hx, &hy);
+    CHECK(p && w > 32 && h > 32 && h > w);
+    CHECK(hx >= 0 && hx < w / 3 && hy >= 0 && hy < 4);                 /* fingertip at the top left */
     int tip = 0;
-    for (int i = 0; i < n; i++) {
-        CHECK(r[i][0] < r[i][2] && r[i][1] < r[i][3]);
-        CHECK(r[i][1] >= 0);                                   /* nothing above the fingertip */
-        if (r[i][0] <= 0 && r[i][2] >= 0 && r[i][1] == 0) tip = 1;   /* the fingertip is the hotspot */
-    }
+    for (int y = 0; y < 4; y++) for (int x = hx - 3; x <= hx + 3; x++) if (x >= 0 && A(p[y * w + x]) > 0x80) tip = 1;
     CHECK(tip);
+    CHECK(A(p[0]) == 0 && A(p[w - 1]) == 0 && A(p[(h - 1) * w + w - 1]) == 0);   /* black is see-through */
+    int solid = 0, faint = 0, full = 0;
+    for (int i = 0; i < w * h; i++) { unsigned a = A(p[i]); solid += a > 0xC0; faint += a > 0 && a < 0x60; full += a == 0xFF; }
+    CHECK(solid > 200 && faint > 200 && full == 0);                     /* lines, a faint fill, nothing fully solid */
 }
 
 static void test_raster(void)
 {
-    uint32_t px[32 * 32]; int hx = -1, hy = -1;
-    gc_hand_raster(px, 32, 1.0f, GC_HAND_FILL, GC_HAND_OUTLINE, &hx, &hy);
-    CHECK(hx > 0 && hx < 32 && hy >= 0 && hy < 4);
-    CHECK(px[(hy + 3) * 32 + hx] == GC_HAND_FILL);              /* inside the finger */
-    CHECK(px[(hy + 3) * 32 + hx - 4] == GC_HAND_OUTLINE);       /* its edge */
-    CHECK(px[0] == 0 && px[31] == 0);                           /* corners see-through */
-    int fill = 0; for (int i = 0; i < 32 * 32; i++) fill += px[i] == GC_HAND_FILL;
-    CHECK(fill > 120);
-    CHECK((GC_HAND_FILL >> 24) == 0xFF && ((GC_HAND_FILL >> 16) & 0xFF) > 0xE0 && ((GC_HAND_FILL >> 8) & 0xFF) < 0xA0 && (GC_HAND_FILL & 0xFF) < 0x40);   /* opaque orange (ARGB) */
+    static uint32_t px[32 * 32]; int hx = -1, hy = -1;
+    gc_hand_raster(px, 32, &hx, &hy);
+    CHECK(hx >= 0 && hx < 12 && hy >= 0 && hy < 3);
+    CHECK(A(px[0]) == 0 && A(px[32 * 32 - 1]) == 0);
+    int lit = 0; for (int i = 0; i < 32 * 32; i++) lit += A(px[i]) > 0x60;
+    CHECK(lit > 60);
 }
 
 int main(void)
 {
-    test_shape_points_up_from_the_hotspot(); test_raster();
+    test_image(); test_raster();
     printf(fails ? "test_gc_hand: FAILED\n" : "test_gc_hand: ok\n");
     return fails != 0;
 }

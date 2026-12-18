@@ -14,10 +14,20 @@ void mouse_frame(GcMode mode, float dt)
         g_lockAim = gc_game_world_to_client(p, &g_lockAimX, &g_lockAimY);
     }
     int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) && !owned(VK_LBUTTON), x, y, kind = 0;
+    float hit[3] = { 0 }, me[3], dist = -1;
     if ((mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world() && pointer_client(&x, &y))
-        kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
-    if (kind) { g_handX = (float)x; g_handY = (float)y; }
-    g_hand = kind != 0;
+        kind = gc_game_pick((float)x, (float)y, hit);
+    if (kind && gc_game_player_pos(me))
+        dist = sqrtf((hit[0] - me[0]) * (hit[0] - me[0]) + (hit[2] - me[2]) * (hit[2] - me[2]));
+    /* the hand only in reach: further away the game's own pointer (and its "too far" X) shows */
+    int hand = kind != 0 && dist >= 0 && dist <= HAND_REACH;
+    /* a drag that started on something usable keeps the hand until you let go, however far it goes */
+    static int dragHand;
+    if (down && !wasDown && hand) dragHand = 1;
+    if (!down || !(mode == GC_EXPLORE || mode == GC_INVENTORY)) dragHand = 0;
+    if (dragHand && pointer_client(&x, &y)) hand = 1;
+    if (hand) { g_handX = (float)x; g_handY = (float)y; }
+    g_hand = hand;
     if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");
     {   /* combat: the jab / overhead keys (E / Z by default) - my_poll turns them into the game's attack */
         unsigned kj = g_bind.key[GC_COMBAT][GC_KEY_JAB], ko = g_bind.key[GC_COMBAT][GC_KEY_OVERHEAD];

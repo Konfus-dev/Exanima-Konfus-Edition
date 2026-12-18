@@ -361,7 +361,7 @@ void gc_game_hide_drawn_pointer(int hide)
 
 int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
 
-/* the orange hand (hand.c) as a Windows cursor, for the screens that use the Windows cursor */
+/* the hand (hand.c) as a Windows cursor, for the screens that use the Windows cursor */
 static HCURSOR hand_cursor(void)
 {
     static HCURSOR h;
@@ -376,7 +376,7 @@ static HCURSOR hand_cursor(void)
     ReleaseDC(NULL, dc);
     HBITMAP mask = CreateBitmap(size, size, 1, 1, NULL);
     if (color && mask) {
-        gc_hand_raster(px, size, size / 32.0f, GC_HAND_FILL, GC_HAND_OUTLINE, &hx, &hy);
+        gc_hand_raster(px, size, &hx, &hy);
         ICONINFO ii = { FALSE, (DWORD)hx, (DWORD)hy, mask, color };
         h = CreateIconIndirect(&ii);
     }

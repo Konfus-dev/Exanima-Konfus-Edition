@@ -231,7 +231,7 @@ void my_frame(void)
         }
     }
     /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
-    /* the mouse over something usable: the orange hand (overlay.c) stands in for the game's arrow */
+    /* the mouse over something usable: the gold hand (overlay.c) stands in for the game's arrow */
     g_view.hand = g_hand && g_view.source != GC_SRC_PAD && !g_view.hearthMenu;
     g_view.hx = g_handX; g_view.hy = g_handY;
     gc_game_hide_drawn_pointer((g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu) || g_view.hand);   /* our reticle, pointer or hand stands in */

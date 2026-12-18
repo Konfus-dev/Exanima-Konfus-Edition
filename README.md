@@ -28,9 +28,9 @@ Controls for an Xbox-type controller and for mouse and keyboard.
 - **Two devices.** The last device that you used has control.
 - **One interact button.** Click to use, pick up, open a door, open a chest or a
   body, or talk. Hold to move, drag or throw an object.
-- **Orange means "use".** When the mouse is on an object that you can use, the
-  pointer changes to an orange hand. With a controller, the target circle changes to
-  orange. When you stand still, the target goes to the nearest object that you can
+- **Gold means "use".** When the mouse is on an object that you can use and it is in
+  reach, the pointer changes to a gold gauntlet. It stays while you drag the object.
+  With a controller, the target circle changes to gold. When you stand still, the target goes to the nearest object that you can
   use.
 - **Manual camera.** The right stick moves the pointer. It does not turn the camera.
   R3 turns the camera to look toward your pointer.
