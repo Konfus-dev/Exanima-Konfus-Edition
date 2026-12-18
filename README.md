@@ -215,8 +215,9 @@ Source/tests/test_install_linux.sh
 GitHub Actions (`.github/workflows/release.yml`) has five steps: Changes, Test,
 Build, Install and Release.
 
-- A push to `main` does all five steps. The release number is
-  `v<VERSION>.<number of commits on main>`. The `VERSION` file holds the first part.
+- A push to `main` does all five steps. The `VERSION` file holds the release number.
+  The first release of a number is `v<VERSION>` (for example `v1.0`). Each later push
+  to `main` adds the number of commits since then (`v1.0.1`, `v1.0.2`).
 - A pull request to `main` or `dev` does all steps but Release. It cannot merge if a
   step fails.
 - When only `.md` files change, the pipeline stops after Changes. No release occurs.
