@@ -119,3 +119,12 @@ int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n
     }
     return best;
 }
+
+void gc_combat_aim_reach(const float camFwd[3], float aim[3])
+{
+    float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]), F = sqrtf(camFwd[0] * camFwd[0] + camFwd[2] * camFwd[2]);
+    if (L < 1e-4f || F < 1e-4f) return;
+    float d = (aim[0] * camFwd[0] + aim[2] * camFwd[2]) / (L * F);
+    float want = 0.15f + 0.45f * (d > 0 ? d : 0);
+    aim[0] = aim[0] / L * want; aim[2] = aim[2] / L * want;
+}

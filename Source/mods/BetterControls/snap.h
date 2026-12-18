@@ -35,6 +35,10 @@ int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, flo
    facing toward the aim, and a blend toward something nearly behind you can swing the long way */
 void gc_aim_limit(const float cur[3], float aim[3], float maxStep);
 /* the thing (screen point sx/sy, on[i] != 0 if it is on screen) nearest to rest, within maxR pixels; -1 none */
+/* combat: the game turns the camera toward where the aim point lands on screen; a point behind the camera
+   lands mirrored and the camera spins the wrong way. Keep the point near you unless it's ahead of the camera:
+   length 0.15 (sideways or back) up to 0.6 (straight ahead); camFwd is the camera's flat forward (xz) */
+void gc_combat_aim_reach(const float camFwd[3], float aim[3]);
 int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n, float restX, float restY, float maxR);
 
 #endif

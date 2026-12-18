@@ -123,8 +123,18 @@ static void test_screen_pick_nearest_within(void)
     CHECK(gc_snap_screen_pick(sx, sy, ok, 0, 100, 100, 100) == -1);
 }
 
+static void test_combat_aim_reach(void)
+{
+    float fwd[3] = { 0, 0, 1 };
+    float a[3] = { 0, 0, 1 };  gc_combat_aim_reach(fwd, a);  CHECK(fabsf(a[2] - 0.6f) < 1e-3f);      /* ahead: far */
+    float b[3] = { 0, 0, -1 }; gc_combat_aim_reach(fwd, b);  CHECK(fabsf(b[2] + 0.15f) < 1e-3f);     /* back toward the camera: close */
+    float c[3] = { 1, 0, 0 };  gc_combat_aim_reach(fwd, c);  CHECK(fabsf(c[0] - 0.15f) < 1e-3f && c[2] == 0);
+    float z[3] = { 0, 0, 0 };  gc_combat_aim_reach(fwd, z);  CHECK(z[0] == 0 && z[2] == 0);
+}
+
 int main(void)
 {
+    test_combat_aim_reach();
     test_screen_pick_nearest_within();
     test_aim_limit_short_way();
     test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();

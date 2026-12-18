@@ -1025,6 +1025,10 @@ static void my_poll(void)
         /* turn toward the stick at most ~500 degrees a second from what we sent last, always the short way:
            the game blends its facing toward what we send, and a blend toward something behind you swings
            whichever way, so what we send never gets far ahead of it */
+        if (g_view.mode == GC_COMBAT) {
+            float R[3], U[3];
+            if (gc_game_cam_axes(R, U)) { float f[3] = { R[2], 0, -R[0] }; gc_combat_aim_reach(f, aim); }
+        }
         static float sent[3]; static DWORD at;
         DWORD now = GetTickCount();
         float dt = at ? (now - at) / 1000.0f : 0; at = now;
