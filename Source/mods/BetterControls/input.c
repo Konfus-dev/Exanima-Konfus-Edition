@@ -856,6 +856,14 @@ static void tick(void)
     set_out(OUT_CLICK, 0, 0); set_out(OUT_RCLICK, 0, 0); set_out(OUT_BACK, 0, 0);
     float R[3], U[3];
     if (!gc_game_cam_axes(R, U)) { g_world.valid = 0; return; }
+    {   /* combat: the camera follows where you face, so camera-relative sticks would chase themselves (turn
+           -> camera turns -> "right" moves on -> turn again). Hold the camera's directions still while a
+           stick is in use; take them fresh once both are let go. */
+        static float lr[3], lu[3]; static int latched;
+        int using = lx * lx + ly * ly > 0.01f || rx * rx + ry * ry > 0.01f;
+        if (mode != GC_COMBAT || !using || !latched) { memcpy(lr, R, 12); memcpy(lu, U, 12); latched = mode == GC_COMBAT && using; }
+        if (latched) { memcpy(R, lr, 12); memcpy(U, lu, 12); }
+    }
     int orbit = a.active[GC_ACT_ORBIT];
     gc_cam_relative(R, U, lx, ly, g_world.move);
     if (orbit) {
@@ -876,7 +884,7 @@ static void tick(void)
         static float last[3];
         if (orbit || freePtr) { if (!orbit) memcpy(g_world.aim, last, 12); }
         else if (rx * rx + ry * ry > 0.0001f) memcpy(last, g_world.aim, 12);
-        else if (m > 0.15f) {
+        else if (m > 0.15f && mode == GC_EXPLORE) {     /* combat: you keep looking where you were */
             g_world.aim[0] = g_world.move[0] / m * 0.6f; g_world.aim[1] = 0; g_world.aim[2] = g_world.move[2] / m * 0.6f;
             memcpy(last, g_world.aim, 12);
         } else memcpy(g_world.aim, last, 12);
