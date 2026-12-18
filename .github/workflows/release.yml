@@ -7,7 +7,7 @@ name: Test, Build, Release
 
 on:
   push:
-    branches: [master, build-mods]
+    branches: [main, build-mods]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
