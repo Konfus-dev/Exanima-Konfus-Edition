@@ -169,9 +169,9 @@ Run the tests with `Source/tests/run_unit_tests.sh`, `Source/tests/test_build.sh
 `Source/tests/wine/run_wine_tests.sh` and `Source/tests/test_install_linux.sh`.
 
 **Releases:** GitHub Actions (`.github/workflows/release.yml`) runs Test → Build →
-Release on every push to `main`, publishing `v<VERSION>.<commits on main>` (the
+Install → Release on every push to `main`, publishing `v<VERSION>.<commits on main>` (the
 `VERSION` file holds the first part) with the Windows and Linux packages. Pull requests
-into `main` run Test and Build, and must pass both to merge. Packages (`Source/tools/package.sh` makes them,
+into `main` run Test, Build and Install, and must pass all three to merge. Packages (`Source/tools/package.sh` makes them,
 `Source/tests/test_package.sh` checks them).
 
 **Coming later:** Better Tooltip (compare an item with what you have equipped) and

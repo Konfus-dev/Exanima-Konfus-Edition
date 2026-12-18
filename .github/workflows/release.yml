@@ -1,9 +1,9 @@
-# Test -> Build -> Release.
+# Test -> Build -> Install -> Release.
 #   A push to main runs all three and publishes a release: v<VERSION file>.<commits on main>, e.g. v1.0.83.
-#   A pull request into main runs Test and Build only (main's branch protection requires them to pass).
+#   A pull request into main runs Test, Build and Install (main's branch protection requires all three).
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
-name: Test, Build, Release
+name: Pipeline
 
 on:
   push:
@@ -15,9 +15,9 @@ permissions:
   contents: read
 
 jobs:
-  # ---------------------------------------------------------------- 1. Test
-  test-linux:
-    name: Test (Linux)
+  # ---------------------------------------------------------------- 1. Test (Linux: unit, build, Wine, Linux installer)
+  test:
+    name: Test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -37,22 +37,10 @@ jobs:
       - name: Linux installer
         run: bash Source/tests/test_install_linux.sh
 
-  test-windows:
-    name: Test (Windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Windows installer (Windows PowerShell 5.1)
-        shell: powershell
-        run: .\Source\tests\test_install_windows.ps1
-      - name: Windows installer (PowerShell 7)
-        shell: pwsh
-        run: .\Source\tests\test_install_windows.ps1
-
   # ---------------------------------------------------------------- 2. Build
   build:
     name: Build
-    needs: [test-linux, test-windows]
+    needs: test
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.ver.outputs.version }}
@@ -79,15 +67,22 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  build-check-windows:
-    name: Build (check the Windows package on Windows)
+  # ---------------------------------------------------------------- 3. Install (Windows)
+  install:
+    name: Install
     needs: build
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Installer tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\Source\tests\test_install_windows.ps1
+      - name: Installer tests (PowerShell 7)
+        shell: pwsh
+        run: .\Source\tests\test_install_windows.ps1
       - uses: actions/download-artifact@v4
         with: { name: packages, path: dist }
-      - name: Install from the unpacked Windows package
+      - name: Install from the Windows package
         shell: powershell
         run: |
           $zip = Get-ChildItem dist\*-Windows.zip | Select-Object -First 1
@@ -95,11 +90,11 @@ jobs:
           $env:INSTALL_ROOT = (Resolve-Path pkg\Exanima-Konfus-Edition).Path
           .\Source\tests\test_install_windows.ps1
 
-  # ---------------------------------------------------------------- 3. Release
+  # ---------------------------------------------------------------- 4. Release
   release:
     name: Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, build-check-windows]
+    needs: [build, install]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
