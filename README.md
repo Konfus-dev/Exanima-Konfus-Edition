@@ -183,7 +183,8 @@ Run the tests with `Source/tests/run_unit_tests.sh`, `Source/tests/test_build.sh
 **Releases:** GitHub Actions (`.github/workflows/release.yml`) runs Test → Build →
 Install → Release on every push to `main`, publishing `v<VERSION>.<commits on main>` (the
 `VERSION` file holds the first part) with the Windows and Linux packages. Pull requests
-into `main` run Test, Build and Install, and must pass all three to merge. Packages (`Source/tools/package.sh` makes them,
+into `main` run Test, Build and Install, and must pass all three to merge. Changes to `.md` files alone
+skip the build and release. Packages (`Source/tools/package.sh` makes them,
 `Source/tests/test_package.sh` checks them).
 
 **Coming later:** Better Tooltip (compare an item with what you have equipped) and
