@@ -101,8 +101,21 @@ static void test_cam_turn_step(void)
     CHECK(gc_cam_turn_step(cur, left, 0.1f, 0.3f, out) == 1 && atan2f(out[0], out[1]) < 0);   /* the short way round */
 }
 
+static void test_aim_limit_short_way(void)
+{
+    float cur[3] = { 0, 0, 1 }, aim[3] = { -0.1f, 0, -0.8f };      /* nearly behind you, a touch to the left */
+    gc_aim_limit(cur, aim, 1.0f);
+    float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]), turn = atan2f(aim[0], aim[2]);
+    CHECK(fabsf(L - sqrtf(0.01f + 0.64f)) < 1e-3f);                 /* as strong as asked */
+    CHECK(turn < 0 && turn > -1.01f);                                  /* left, at most one step */
+    float a2[3] = { 0.3f, 0, 0.3f }; gc_aim_limit(cur, a2, 1.0f);     /* within a step: unchanged */
+    CHECK(fabsf(a2[0] - 0.3f) < 1e-4f && fabsf(a2[2] - 0.3f) < 1e-4f);
+    float z[3] = { 0, 0, 0 }; gc_aim_limit(cur, z, 1.0f); CHECK(z[0] == 0 && z[2] == 0);
+}
+
 int main(void)
 {
+    test_aim_limit_short_way();
     test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
     test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last(); test_snap_groups_by_object();
     printf("test_gc_snap: %s\n", fails ? "FAILED" : "all passed");

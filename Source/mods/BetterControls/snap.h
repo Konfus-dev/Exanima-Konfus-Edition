@@ -31,5 +31,8 @@ int gc_lock_next(const GcLockCand *c, int n, int cx, int cy, int dir);
 /* Gentle camera turn on the ground plane: rotate cur (xz) toward want by at most maxStep radians, the
    short way round, once they differ by more than dead radians. Returns 1 if out is a new direction. */
 int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, float dead, float out[2]);
+/* turn aim (xz, any length) at most maxStep radians away from cur, the short way round; the game blends its
+   facing toward the aim, and a blend toward something nearly behind you can swing the long way */
+void gc_aim_limit(const float cur[3], float aim[3], float maxStep);
 
 #endif

@@ -100,3 +100,11 @@ int gc_cam_turn_step(const float cur[2], const float want[2], float maxStep, flo
     out[0] = sinf(a + s); out[1] = cosf(a + s);
     return 1;
 }
+
+void gc_aim_limit(const float cur[3], float aim[3], float maxStep)
+{
+    float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]);
+    if (L < 1e-4f || cur[0] * cur[0] + cur[2] * cur[2] < 1e-4f) return;
+    float c[2] = { cur[0], cur[2] }, w[2] = { aim[0], aim[2] }, o[2];
+    if (gc_cam_turn_step(c, w, maxStep, 0, o)) { aim[0] = o[0] * L; aim[2] = o[1] * L; }
+}

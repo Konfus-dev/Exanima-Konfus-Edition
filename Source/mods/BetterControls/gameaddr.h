@@ -29,6 +29,7 @@
 #define GC_RVA_CONTROLLER_MODE   0x2B72D0  /* uint8 the game's "Controller mode enabled" option (pad aim is ignored when 0) */
 #define GC_RVA_PLAYER            0x4F0830  /* TSGCharacter* player */
 #define GC_RVA_CURSOR_DRAW_FN    0x13E9C0  /* draws the game's own in-world pointer (cursor shape -2); no arguments */
+#define GC_RVA_CURSOR_COLOUR     0x2B9300  /* RGBA the drawn pointer copies (ff cd 4c ff, amber); 0x2B92F0 red = combat stance */
 #define GC_RVA_CURSOR_DRAW_PTR   0x499930  /* the game calls the pointer drawing through this (set once at 0x13F24F) */
 #define GC_RVA_CONTROL           0x4EFD70  /* TPlayerControl* (Hearth var.CtlPtr) */
 #define GC_RVA_GAMEEDIT          0x4EFDD0  /* TGameEditControls* (hover/use logic of the 3D view) */

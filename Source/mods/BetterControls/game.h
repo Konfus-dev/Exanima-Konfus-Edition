@@ -45,7 +45,9 @@ void gc_game_inv_layout(GcInvLayout *l);   /* client pixels */
 int  gc_game_dragging(void);               /* the game's pointer holds an item */
 int  gc_game_probe_windows(char *out, int n);   /* the inventory/loot windows' layout, for the log */
 int  gc_game_probe_hover(char *out, int n);     /* the window under the game's pointer, up to its parents */
-void gc_game_hide_drawn_pointer(int hide);           /* the pointer Exanima draws itself in gameplay */
+void gc_game_hide_drawn_pointer(int hide);
+void gc_game_drawn_pointer_use(int on);              /* tint the game's arrow: something usable is under it */           /* the pointer Exanima draws itself in gameplay */
+int  gc_game_aim_smooth(float f[3]);                 /* the game's own blended aim (what you face toward) */
 int  gc_game_facing(float f[3]);                     /* where you face (xz), or where the camera looks */
 float gc_game_ground_y(void);
 int  gc_game_camera_dir(float d[2]);                 /* camera's side of you, ground plane x,z (unit) */

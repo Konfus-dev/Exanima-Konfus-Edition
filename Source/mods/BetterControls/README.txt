@@ -35,6 +35,7 @@ CONTROLLER
   Inventory:  left stick walks, right stick moves the pointer, A/RT click,
               LT right click, B closes the window, LB/RB scroll.
               Y: your inventory (beside a chest or body).  R3: the item under the pointer to the other side.
+              R3 on an item lying in the world (inventory open) puts it in your bag.
               X: equip the item under the pointer (weapons to your main hand).
               Keyboard & mouse: Shift + click = to the other side, Ctrl + click = equip.
   Back + Start together: pause the controller (again to resume).

@@ -128,6 +128,14 @@ void gc_game_or_bits(uint32_t keys, uint32_t mouse)
     *AT(uint32_t, GC_RVA_MOUSE_BITS) |= mouse;
 }
 
+int gc_game_aim_smooth(float f[3])
+{
+    uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
+    if (!ok(ch)) return 0;
+    memcpy(f, ch + GC_OFF_CHAR_AIM_SMOOTH, 12);
+    return f[0] * f[0] + f[2] * f[2] > 0.01f;
+}
+
 void gc_game_camera_snap(void)
 {
     uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
@@ -313,15 +321,25 @@ int gc_game_aim_for(const float obj[3], float aim[3])
 /* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
    0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
 /* the game's own drawn pointer (gameplay): skipped while hidden */
-static int g_drawnHidden;
+static int g_drawnHidden, g_drawnUse;
 static void (*g_cursorDraw)(void);
-static void cursor_draw(void) { if (!g_drawnHidden && g_cursorDraw) g_cursorDraw(); }
+static void cursor_draw(void)
+{
+    if (g_drawnHidden || !g_cursorDraw) return;
+    /* over something usable: the same arrow in another colour (it takes its colour from this RGBA, amber) */
+    uint8_t *col = AT(uint8_t, GC_RVA_CURSOR_COLOUR), keep[4];
+    memcpy(keep, col, 4);
+    if (g_drawnUse) { static const uint8_t use[4] = { 0x8C, 0xF0, 0x7A, 0xFF }; memcpy(col, use, 4); }
+    g_cursorDraw();
+    memcpy(col, keep, 4);
+}
 void gc_game_hide_drawn_pointer(int hide)
 {
     void **slot = AT(void *, GC_RVA_CURSOR_DRAW_PTR), *orig = g_exe + GC_RVA_CURSOR_DRAW_FN;
     if (*slot == orig) { g_cursorDraw = (void (*)(void))orig; *slot = (void *)cursor_draw; }
     g_drawnHidden = hide;
 }
+void gc_game_drawn_pointer_use(int on) { g_drawnUse = on; }
 
 int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
 
