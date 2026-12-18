@@ -42,6 +42,17 @@ static void test_snap_sticks_to_last(void)
     CHECK(gc_snap_pick_sticky(o + 0, 1, mid, player, 60, last, 1) == 0); /* within twice the distance: holds */
 }
 
+static void test_snap_groups_by_object(void)
+{
+    int a, b;
+    GcHit h[4] = { { { 0, 0, 0 }, 8, &a }, { { 10, 20, 0 }, 8, &a }, { { 20, 10, 0 }, 8, &a }, { { 300, 0, 0 }, 1, &b } };
+    GcObject o[4]; void *who[4];
+    CHECK(gc_snap_group(h, 4, o, who, 4) == 2);
+    CHECK(who[0] == &a && fabsf(o[0].pos[0] - 10) < 1e-4f && fabsf(o[0].pos[1] - 10) < 1e-4f && o[0].kind == 8);   /* the middle of it */
+    CHECK(who[1] == &b && o[1].pos[0] == 300);
+    CHECK(gc_snap_group(h, 4, o, who, 1) == 1);              /* room for one */
+}
+
 static void test_input_source_switch(void)
 {
     GcSource s = GC_SRC_PAD;
@@ -93,7 +104,7 @@ static void test_cam_turn_step(void)
 int main(void)
 {
     test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
-    test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last();
+    test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last(); test_snap_groups_by_object();
     printf("test_gc_snap: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;
 }

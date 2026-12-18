@@ -226,12 +226,14 @@ static void move_pointer(float dx, float dy)
 }
 
 /* once a frame: keep the game reading our pointer while it's shown, or give it the OS cursor back */
-static int g_lockAim, g_lockAimX, g_lockAimY;          /* lock-on with the mouse: the game's pointer sits on the target */
+static int g_lockAim, g_lockAimX, g_lockAimY;
+static int g_clickHold, g_clickX, g_clickY;             /* the controller's interact click spot (gameplay) */          /* lock-on with the mouse: the game's pointer sits on the target */
 static void virt_sync(void)
 {
     static int wrote;
     if (g_view.pointer && g_view.active && !g_view.hearthMenu) { gc_game_virtual_pointer(1, (int)g_vx, (int)g_vy); wrote = 1; return; }
     if (g_virt) { g_virt = 0; g_view.pointer = 0; }
+    if (g_clickHold && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_clickX, g_clickY); wrote = 1; return; }
     if (g_lockAim && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_lockAimX, g_lockAimY); wrote = 1; return; }
     if (wrote) { gc_game_virtual_pointer(0, 0, 0); wrote = 0; }
 }
@@ -269,42 +271,82 @@ static void hide_cursor(int hide)
 }
 
 /* ---- reticle snap: sample the game's own pick around the reticle, steer the aim onto the best hit ---- */
-static float g_snapLast[3]; static int g_snapHave;
+/* ---- reticle snap: settle on the middle of a usable thing, and hold it ----
+   The anchor is a world point on one object: a living character's is kept relative to them (it
+   follows them), anything else stays put. On a character, aiming off the middle moves the anchor to
+   the part under the aim (a limb), which then holds in turn. */
+static struct { void *who; uintptr_t cls; int isChar; float p[3]; } g_anc;
+static int g_snapHave;                                  /* an anchor is set */
+
+static int anchor_world(float w[3])
+{
+    if (!g_snapHave) return 0;
+    if (!g_anc.isChar) { memcpy(w, g_anc.p, 12); return 1; }
+    if (gc_game_char_kind(g_anc.who, g_anc.cls) != 0x10) return 0;
+    float c[3]; gc_game_char_pos(g_anc.who, c);
+    for (int k = 0; k < 3; k++) w[k] = c[k] + g_anc.p[k];
+    return 1;
+}
+
+static void anchor_set(void *who, int kind, const float w[3])
+{
+    g_anc.who = who; g_anc.cls = gc_game_class_of(who); g_anc.isChar = kind == 0x10;
+    if (g_anc.isChar) { float c[3]; gc_game_char_pos(who, c); for (int k = 0; k < 3; k++) g_anc.p[k] = w[k] - c[k]; }
+    else memcpy(g_anc.p, w, 12);
+    g_snapHave = 1;
+}
+
+static float dist_xz(const float a[3], const float b[3]) { float x = a[0] - b[0], z = a[2] - b[2]; return sqrtf(x * x + z * z); }
+
 static void snap(HWND hwnd)
 {
     float pos[3]; RECT rc;
     if (!gc_game_player_pos(pos) || !GetClientRect(hwnd, &rc) || rc.bottom < 64) return;
     float L = sqrtf(g_world.aim[0] * g_world.aim[0] + g_world.aim[2] * g_world.aim[2]);
-    float k = 50.0f + 250.0f * L;
+    float k = 50.0f + 250.0f * L;                       /* where the stick points (before any snap) */
     float aimPt[3] = { pos[0] + g_world.aim[0] / (L > 1e-6f ? L : 1) * k, pos[1], pos[2] + g_world.aim[2] / (L > 1e-6f ? L : 1) * k };
-    float s = rc.bottom / 1080.0f;
+    float s = rc.bottom / 1080.0f, A[3];
+    int haveA = anchor_world(A);
     static const float rad[3] = { 40, 90, 150 }; static const int cnt[3] = { 8, 8, 12 };
-    GcObject o[32]; int n = 0;
+    GcHit h[32]; int n = 0;
     for (int ring = -2; ring < 3 && n < 32; ring++)
         for (int i = 0; i < (ring < 0 ? 1 : cnt[ring]) && n < 32; i++) {
             float x, y;
-            if (ring == -2) {                               /* where the last snap target is now */
+            if (ring == -2) {                               /* the anchor, where it is now */
                 int px, py;
-                if (!g_snapHave || !gc_game_world_to_client(g_snapLast, &px, &py)) continue;
+                if (!haveA || !gc_game_world_to_client(A, &px, &py)) continue;
                 x = (float)px; y = (float)py;
             } else if (ring == -1) { x = (float)g_view.rx; y = (float)g_view.ry; }
             else {
                 float a = 6.2831853f * i / cnt[ring];
                 x = g_view.rx + cosf(a) * rad[ring] * s; y = g_view.ry + sinf(a) * rad[ring] * s;
             }
-            float hit[3]; int kind = gc_game_pick(x, y, hit);
-            if (!kind) continue;
-            int dup = 0;
-            for (int j = 0; j < n && !dup; j++) dup = fabsf(o[j].pos[0] - hit[0]) + fabsf(o[j].pos[2] - hit[2]) < 5;
-            if (dup) continue;
-            memcpy(o[n].pos, hit, 12); o[n].kind = kind; n++;
+            void *who = NULL;
+            int kind = gc_game_pick_who(x, y, h[n].pos, &who);
+            if (!kind || !who) continue;
+            h[n].kind = kind; h[n].who = who; n++;
         }
-    int best = gc_snap_pick_sticky(o, n, aimPt, pos, g_gcCfg.snapRadius, g_snapLast, g_snapHave);
+    if (haveA) {                                        /* hold on while it's still there and you aim near it */
+        int seen = 0;
+        for (int i = 0; i < n && !seen; i++) seen = h[i].who == g_anc.who;
+        if (!seen || dist_xz(aimPt, A) > 2 * g_gcCfg.snapRadius) { g_snapHave = 0; haveA = 0; }
+        else if (g_anc.isChar && dist_xz(aimPt, A) > 40) {   /* off the middle of a character: the part you aim at */
+            int bi = -1; float bd = dist_xz(aimPt, A) - 20;
+            for (int i = 0; i < n; i++)
+                if (h[i].who == g_anc.who && dist_xz(h[i].pos, aimPt) < bd && dist_xz(h[i].pos, A) > 35) { bi = i; bd = dist_xz(h[i].pos, aimPt); }
+            if (bi >= 0) { anchor_set(g_anc.who, 0x10, h[bi].pos); anchor_world(A); }
+        }
+    }
+    if (!haveA) {                                       /* something new: the middle of the nearest thing */
+        GcObject o[32]; void *who[32];
+        int m = gc_snap_group(h, n, o, who, 32);
+        int best = gc_snap_pick(o, m, aimPt, pos, g_gcCfg.snapRadius);
+        if (best < 0) return;
+        anchor_set(who[best], o[best].kind, o[best].pos);
+        if (!anchor_world(A)) { g_snapHave = 0; return; }
+    }
     float aim[3];
-    if (best >= 0 && gc_game_aim_for(o[best].pos, aim)) {
-        memcpy(g_world.aim, aim, 12); g_view.snapped = 1;
-        memcpy(g_snapLast, o[best].pos, 12); g_snapHave = 1;
-    } else g_snapHave = 0;
+    if (gc_game_aim_for(A, aim)) { memcpy(g_world.aim, aim, 12); g_view.snapped = 1; }
 }
 
 /* ---- keyboard & mouse: this mode's keys go into the game's own key table ---- */
@@ -370,20 +412,6 @@ static void interact_frame(float dt)
 }
 
 /* ---- pointer placement and the hand ---- */
-static void place_pointer(int x, int y)
-{
-    HWND h = gc_game_hwnd();
-    RECT r;
-    if (!h || !GetClientRect(h, &r) || r.right < 2 || r.bottom < 2) return;
-    if (x < 0) x = 0;
-    if (y < 0) y = 0;
-    if (x > r.right - 1) x = r.right - 1;
-    if (y > r.bottom - 1) y = r.bottom - 1;
-    POINT p = { x, y }, c;
-    if (!ClientToScreen(h, &p) || !GetCursorPos(&c) || (c.x == p.x && c.y == p.y)) return;
-    SetCursorPos(p.x, p.y);
-    g_lastCur = p;
-}
 
 static int pointer_client(int *x, int *y)
 {
@@ -541,7 +569,7 @@ static void tick(void)
     GcMode mode = gc_mode_choose(mi);
     g_view.mode = mode; g_view.hearthMenu = hearth;
     g_view.pointer = 0;                                 /* set again below while the controller steers a menu pointer */
-    g_view.lock = 0; g_lockAim = 0;
+    g_view.lock = 0; g_lockAim = 0; g_clickHold = 0;
 
     XINPUT_STATE s;
     HWND hwnd = gc_game_hwnd();
@@ -695,7 +723,19 @@ static void tick(void)
         if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd); else g_snapHave = 0;
         g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
         g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
-        if (a.active[GC_ACT_USE] && !orbit) place_pointer(x, y);   /* the click (and a drag) lands on the reticle */
+        {   /* the click lands on the reticle through the game's own pointer slot (no OS cursor warp, which
+               Wayland can undo). Both taps of a double land on the first tap's spot; a hold drags along. */
+            static DWORD lastPress, until; static int cx, cy;
+            DWORD now = GetTickCount();
+            if (a.pressed[GC_ACT_USE] && (!until || now - lastPress > GetDoubleClickTime())) { cx = x; cy = y; }
+            if (a.pressed[GC_ACT_USE]) lastPress = now;
+            if (a.active[GC_ACT_USE] && !orbit) {
+                if (now - lastPress > 250) { cx = x; cy = y; }
+                until = now + GetDoubleClickTime() + 150;
+            }
+            if (until && now > until) until = 0;
+            g_clickHold = until != 0; g_clickX = cx; g_clickY = cy;
+        }
         g_view.reticleShown = GetTickCount() - rightAt < 3000 || g_view.canUse || orbit;   /* else out of the way */
     } else g_view.canUse = 0;
 

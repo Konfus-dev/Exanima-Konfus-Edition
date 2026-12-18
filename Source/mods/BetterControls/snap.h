@@ -12,6 +12,11 @@ int gc_snap_pick(const GcObject *objs, int n, const float aim[3], const float pl
 int gc_snap_pick_sticky(const GcObject *objs, int n, const float aim[3], const float player[3], float radius,
                         const float last[3], int haveLast);
 
+/* A pick sample: where it hit, the kind, and the object hit. gc_snap_group makes one entry per
+   object, at the middle of its hits (first-seen order); returns how many (at most cap). */
+typedef struct { float pos[3]; int kind; void *who; } GcHit;
+int gc_snap_group(const GcHit *h, int n, GcObject *out, void **who, int cap);
+
 typedef enum { GC_SRC_MOUSE, GC_SRC_PAD } GcSource;
 /* pad used (button or stick past dead zone) -> PAD; mouse moved more than 4 px or clicked -> MOUSE; else unchanged */
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked);

@@ -30,6 +30,24 @@ int gc_snap_pick_sticky(const GcObject *objs, int n, const float aim[3], const f
     return gc_snap_pick(objs, n, aim, player, radius);
 }
 
+int gc_snap_group(const GcHit *h, int n, GcObject *out, void **who, int cap)
+{
+    int m = 0, cnt[64] = { 0 };
+    if (cap > 64) cap = 64;
+    for (int i = 0; i < n; i++) {
+        int j = 0;
+        while (j < m && who[j] != h[i].who) j++;
+        if (j == m) {
+            if (m == cap) continue;
+            who[m] = h[i].who; out[m].kind = h[i].kind; out[m].pos[0] = out[m].pos[1] = out[m].pos[2] = 0; m++;
+        }
+        for (int k = 0; k < 3; k++) out[j].pos[k] += h[i].pos[k];
+        cnt[j]++;
+    }
+    for (int j = 0; j < m; j++) for (int k = 0; k < 3; k++) out[j].pos[k] /= (float)cnt[j];
+    return m;
+}
+
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked)
 {
     if (padUsed) return GC_SRC_PAD;
