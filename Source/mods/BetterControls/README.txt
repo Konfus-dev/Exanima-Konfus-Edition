@@ -25,16 +25,17 @@ ONE INTERACT BUTTON
 CONTROLLER
   Left stick walk (push fully to run)        Right stick pointer
   A / RT  interact (Combat: A interact, RT attack)
-  B       crouch (Combat: jab - the alternate attack)  X  switch equipped   Y  inventory
+  B       (Combat: jab - the alternate attack)  X  switch equipped   Y  inventory
   LB      hold + right stick: orbit camera (Combat: block)
-  RB      sprint (hold)   L3 sprint on/off   LT  hold to fight   R3 camera behind you
+  RB      sprint (hold)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
   Combat: the left stick moves, the right stick moves the pointer like a mouse and you
           face it (the camera stays where it is). R3 centres the camera
           behind you and locks on to an enemy roughly in front of you (ones fighting you
           first); R3 again lets go. Locked on, the camera keeps pointing at the target;
           flick the right stick left/right to switch. It moves on when the target falls.
-  Crouch is press on / press off and combat is hold-to-fight by default; either can be
+  Exanima crouches only in combat stance. Crouch is press on / press off and combat is
+  hold-to-fight by default; either can be
   switched (toggle or hold) on the F10 Better Controls page under "Button behaviour".
   Menus:      either stick moves the pointer, A/RT click, X/LT right click,
               B back, LB/RB scroll.

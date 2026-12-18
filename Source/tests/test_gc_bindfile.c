@@ -10,7 +10,7 @@ static void test_roundtrip_defaults(void)
     GcBindings d, b; gc_bindings_default(&d);
     char buf[8192]; int n = gc_bindfile_write(&d, buf, sizeof buf);
     CHECK(n > 0 && (int)strlen(buf) == n);
-    CHECK(strstr(buf, "[BetterControls]\r\nVersion=6\r\n") == buf);
+    CHECK(strstr(buf, "[BetterControls]\r\nVersion=7\r\n") == buf);
     CHECK(strstr(buf, "[Explore]\r\n") && strstr(buf, "A=Use,hold\r\n") && strstr(buf, "RB=Sprint,hold\r\n"));
     int newer = 9; memset(&b, 0x55, sizeof b);
     CHECK(gc_bindfile_parse(buf, &b, &newer, NULL) == 0);
@@ -93,8 +93,18 @@ static void test_version3_gets_transfer_equip(void)
 static void test_version5_crouch_toggles(void)
 {
     GcBindings b; int up = 9;
-    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=5\n[Explore]\nB=Crouch,tap\n", &b, NULL, &up) == 0);
-    CHECK(up == 1 && b.b[GC_EXPLORE][GC_BTN_B].action == GC_ACT_CROUCH && b.b[GC_EXPLORE][GC_BTN_B].style == GC_TOGGLE);
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=5\n[Inventory]\nB=Crouch,tap\n", &b, NULL, &up) == 0);
+    CHECK(up == 1 && b.b[GC_INVENTORY][GC_BTN_B].action == GC_ACT_CROUCH && b.b[GC_INVENTORY][GC_BTN_B].style == GC_TOGGLE);
+}
+
+static void test_version6_crouch_to_combat_l3(void)
+{
+    GcBindings b; int up = 9;
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=6\n[Explore]\nB=Crouch,toggle\n[Combat]\nL3=None,hold\n", &b, NULL, &up) == 0);
+    CHECK(up == 1 && b.b[GC_EXPLORE][GC_BTN_B].action == GC_ACT_NONE);
+    CHECK(b.b[GC_COMBAT][GC_BTN_L3].action == GC_ACT_CROUCH && b.b[GC_COMBAT][GC_BTN_L3].style == GC_TOGGLE);
+    up = 9; CHECK(gc_bindfile_parse("[BetterControls]\nVersion=6\n[Combat]\nL3=Journal,tap\n", &b, NULL, &up) == 0);
+    CHECK(b.b[GC_COMBAT][GC_BTN_L3].action == GC_ACT_JOURNAL);   /* the player's own choice kept */
 }
 
 static void test_utf8_bom_ignored(void)
@@ -106,7 +116,7 @@ static void test_utf8_bom_ignored(void)
 static void test_newer_version_flag(void)
 {
     GcBindings b; int newer = 0;
-    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=7\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=8\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
     CHECK(newer == 1);
     CHECK(b.b[GC_MENU][GC_BTN_Y].action == GC_ACT_BACK);
 }
@@ -128,7 +138,7 @@ static void test_small_buffer_returns_minus1(void)
 int main(void)
 {
     test_roundtrip_defaults(); test_rebind_one(); test_bad_lines_counted();
-    test_version2_gets_lock_on(); test_version5_crouch_toggles(); test_version3_gets_transfer_equip(); test_cleared_default_key_kept();
+    test_version2_gets_lock_on(); test_version5_crouch_toggles(); test_version6_crouch_to_combat_l3(); test_version3_gets_transfer_equip(); test_cleared_default_key_kept();
     test_newer_version_flag(); test_version1_file_upgraded(); test_utf8_bom_ignored(); test_empty_text_is_defaults(); test_small_buffer_returns_minus1();
     printf("test_gc_bindfile: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;

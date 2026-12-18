@@ -27,7 +27,7 @@ static const HearthSettingV1 k_set[S_N] = {
       L"How fast the left stick moves the pointer in menus (pixels a second at full push).", NULL, 1400, 200, 4000, 50 },
     { sizeof(HearthSettingV1), HEARTH_FLOAT, L"SnapDistance", L"Reticle snap distance", NULL,
       L"How close to your aim a usable thing must be for the reticle to snap onto it (0 = never).", NULL, 150, 0, 400, 10 },
-    { sizeof(HearthSettingV1), HEARTH_BOOL, L"CrouchToggle", L"Crouch (B): toggle or hold", NULL,
+    { sizeof(HearthSettingV1), HEARTH_BOOL, L"CrouchToggle", L"Crouch (L3 in combat): toggle or hold", NULL,
       L"Toggle: press to crouch, press again to stand. Hold: crouch while held.", L"section:Button behaviour", 1, 0, 1, 1 },
     { sizeof(HearthSettingV1), HEARTH_BOOL, L"CombatHold", L"Combat stance (LT): hold or toggle", NULL,
       L"Hold: fight while held, let go to put your guard down. Toggle: press to fight, press again to stop.", NULL, 1, 0, 1, 1 },

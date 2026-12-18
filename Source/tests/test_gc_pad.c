@@ -54,10 +54,10 @@ static void test_held_across_mode_change_is_ignored(void)
 {
     gc_pad_reset(&s); step(GC_MENU, 0);
     step(GC_MENU, BIT(GC_BTN_B));    CHECK(a.active[GC_ACT_BACK]);
-    step(GC_EXPLORE, BIT(GC_BTN_B)); CHECK(!a.active[GC_ACT_CROUCH] && !a.pressed[GC_ACT_CROUCH] && !a.active[GC_ACT_BACK]);
-    step(GC_EXPLORE, BIT(GC_BTN_B)); CHECK(!a.active[GC_ACT_CROUCH]);
-    step(GC_EXPLORE, 0);
-    step(GC_EXPLORE, BIT(GC_BTN_B)); CHECK(a.active[GC_ACT_CROUCH] && a.pressed[GC_ACT_CROUCH]);
+    step(GC_COMBAT, BIT(GC_BTN_B)); CHECK(!a.active[GC_ACT_ALT_ATTACK] && !a.pressed[GC_ACT_ALT_ATTACK] && !a.active[GC_ACT_BACK]);
+    step(GC_COMBAT, BIT(GC_BTN_B)); CHECK(!a.active[GC_ACT_ALT_ATTACK]);
+    step(GC_COMBAT, 0);
+    step(GC_COMBAT, BIT(GC_BTN_B)); CHECK(a.active[GC_ACT_ALT_ATTACK] && a.pressed[GC_ACT_ALT_ATTACK]);
     /* toggles of the old mode clear */
     gc_pad_reset(&s); step(GC_EXPLORE, 0);
     step(GC_EXPLORE, BIT(GC_BTN_L3)); step(GC_EXPLORE, 0); CHECK(a.active[GC_ACT_SPRINT]);

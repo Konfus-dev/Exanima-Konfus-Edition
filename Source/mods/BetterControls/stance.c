@@ -12,7 +12,7 @@ int held_for(GcMode mode, GcAction act, uint32_t btn)
 int crouch_on(GcMode mode, uint32_t btn, const GcActions *a)
 {
     static int latched;
-    if (mode == GC_COMBAT) latched = 0;                  /* fighting stands you up: B jabs there, so it couldn't */
+    if (mode != GC_COMBAT) latched = 0;                  /* the game crouches only in combat stance: out of it you stand */
     if (a->pressed[GC_ACT_CROUCH]) latched = !latched;
     return g_gcCfg.crouchToggle ? latched : held_for(mode, GC_ACT_CROUCH, btn);
 }

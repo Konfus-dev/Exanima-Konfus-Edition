@@ -118,6 +118,16 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *x = &out->b[GC_INVENTORY][GC_BTN_X];
         if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
     }
+    if (version < 7) {                                   /* crouch works only in combat stance: off Explore B, onto Combat L3 */
+        if (out->b[GC_EXPLORE][GC_BTN_B].action == GC_ACT_CROUCH) {
+            out->b[GC_EXPLORE][GC_BTN_B].action = GC_ACT_NONE; out->b[GC_EXPLORE][GC_BTN_B].style = GC_HOLD;
+            if (upgraded) *upgraded = 1;
+        }
+        if (out->b[GC_COMBAT][GC_BTN_L3].action == GC_ACT_NONE) {
+            out->b[GC_COMBAT][GC_BTN_L3].action = GC_ACT_CROUCH; out->b[GC_COMBAT][GC_BTN_L3].style = GC_TOGGLE;
+            if (upgraded) *upgraded = 1;
+        }
+    }
     if (version < 6) {                                   /* crouch was a tap - too short for the game to crouch */
         for (int m = 0; m < GC_NMODES; m++)
             for (int k = 0; k < GC_NBTN; k++) {
