@@ -500,7 +500,7 @@ static int lock_acquire(float maxDist, const char *why)
     for (int j = 0; j < n; j++) fighting += c[j].aggro;
     if (g_log) g_log(L"[BetterControls] lock-on: %d alive nearby, %d in combat stance", n, fighting);
     if (!n || !gc_game_player_pos(me) || !gc_game_facing(f)) return 0;
-    int i = gc_lock_pick(c, n, me, f, maxDist);
+    int i = gc_lock_pick_cone(c, n, me, f, maxDist, 45.0f);   /* roughly in front of you */
     if (i < 0) return 0;
     lock_set(c[i].who, c[i].aggro ? why : "on (nobody fighting you: the nearest)");
     return 1;
@@ -510,9 +510,10 @@ static int lock_acquire(float maxDist, const char *why)
 static void lock_frame(GcMode mode, int toggle, float flick, float dt)
 {
     if (mode != GC_COMBAT) { if (g_lock.on) lock_set(NULL, "off (left combat)"); return; }
-    if (toggle) {
+    if (toggle) {                                        /* R3: centre the camera behind you; lock on to whoever you face */
+        gc_game_camera_snap();
         if (g_lock.on) lock_set(NULL, "off");
-        else if (!lock_acquire(LOCK_RANGE, "on")) { if (g_log) g_log(L"[BetterControls] lock-on: nobody in reach"); }
+        else if (!lock_acquire(LOCK_RANGE, "on")) { if (g_log) g_log(L"[BetterControls] lock-on: nobody in front (camera centred)"); }
     }
     if (!g_lock.on) return;
     int kind = gc_game_char_kind(g_lock.who, g_lock.cls);
@@ -536,7 +537,7 @@ static void lock_frame(GcMode mode, int toggle, float flick, float dt)
         }
     }
     g_lock.flickX = flick;
-    /* the camera: gently round behind you, so you and the target are both in view */
+    /* locked on: the camera keeps turning so it points past you at the target (otherwise it's yours) */
     if (d > 1e-3f) {
         float cur[2], want[2] = { -dx / d, -dz / d }, out[2];
         if (gc_game_camera_dir(cur) && gc_cam_turn_step(cur, want, 1.3f * dt, 0.35f, out)) gc_game_camera_turn(out);
@@ -997,10 +998,6 @@ static void my_frame(void)
                   g_gcCfg.reticle, gc_game_cursor_shape());
         }
     }
-    /* combat with the controller: the camera comes round behind you through the game's own camera turn,
-       which goes the short way (left alone, the combat camera sometimes catches up the long way round) */
-    if (g_view.active && !g_view.hearthMenu && g_view.mode == GC_COMBAT && g_view.source == GC_SRC_PAD && !g_lock.on)
-        gc_game_camera_snap();
     /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
     gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu);   /* our reticle or pointer stands in */
     gc_game_drawn_pointer_use(g_hand && g_view.source != GC_SRC_PAD);   /* the mouse over something usable */
@@ -1030,8 +1027,8 @@ static void my_poll(void)
            the game blends its facing toward what we send, and a blend toward something behind you swings
            whichever way, so what we send never gets far ahead of it */
         if (g_view.mode == GC_COMBAT) {
-            float R[3], U[3];
-            if (gc_game_cam_axes(R, U)) { float f[3] = { R[2], 0, -R[0] }; gc_combat_aim_reach(f, aim); }
+            float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]);   /* the aim point right in front of you */
+            if (L > 1e-4f) { aim[0] *= 0.15f / L; aim[2] *= 0.15f / L; }
         }
         static float sent[3]; static DWORD at;
         DWORD now = GetTickCount();

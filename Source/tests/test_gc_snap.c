@@ -82,6 +82,17 @@ static void test_lock_pick_prefers_aggro(void)
     CHECK(gc_lock_pick(c, 3, me, face, 1500) == 0);          /* nobody fighting you in reach: the nearest */
 }
 
+static void test_lock_pick_cone(void)
+{
+    float me[3] = { 0, 0, 0 }, face[3] = { 0, 0, 1 };
+    GcLockCand c[3] = { { { 0, 0, -300 }, 0, 0, 0, 0, 1 }, { { 300, 0, 600 }, 0, 0, 0, 0, 0 }, { { -200, 0, 900 }, 0, 0, 0, 0, 1 } };
+    CHECK(gc_lock_pick_cone(c, 3, me, face, 1500, 45) == 2);   /* in front and fighting you; the one behind doesn't count */
+    c[2].aggro = 0;
+    CHECK(gc_lock_pick_cone(c, 3, me, face, 1500, 45) == 1);   /* nobody in front fighting you: the nearest in front */
+    c[1].pos[0] = 900; c[2].pos[0] = -1200;
+    CHECK(gc_lock_pick_cone(c, 3, me, face, 1500, 45) == -1);  /* nobody in front at all */
+}
+
 static void test_lock_next_by_side(void)
 {
     GcLockCand c[4] = { { { 0, 0, 0 }, 500, 300, 1, 0, 0 }, { { 0, 0, 0 }, 700, 320, 1, 0, 0 }, { { 0, 0, 0 }, 300, 310, 1, 0, 0 }, { { 0, 0, 0 }, 900, 300, 0, 0, 0 } };
@@ -123,21 +134,12 @@ static void test_screen_pick_nearest_within(void)
     CHECK(gc_snap_screen_pick(sx, sy, ok, 0, 100, 100, 100) == -1);
 }
 
-static void test_combat_aim_reach(void)
-{
-    float fwd[3] = { 0, 0, 1 };
-    float a[3] = { 0, 0, 1 };  gc_combat_aim_reach(fwd, a);  CHECK(fabsf(a[2] - 0.6f) < 1e-3f);      /* ahead: far */
-    float b[3] = { 0, 0, -1 }; gc_combat_aim_reach(fwd, b);  CHECK(fabsf(b[2] + 0.15f) < 1e-3f);     /* back toward the camera: close */
-    float c[3] = { 1, 0, 0 };  gc_combat_aim_reach(fwd, c);  CHECK(fabsf(c[0] - 0.15f) < 1e-3f && c[2] == 0);
-    float z[3] = { 0, 0, 0 };  gc_combat_aim_reach(fwd, z);  CHECK(z[0] == 0 && z[2] == 0);
-}
 
 int main(void)
 {
-    test_combat_aim_reach();
     test_screen_pick_nearest_within();
     test_aim_limit_short_way();
-    test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
+    test_lock_pick_cone(); test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
     test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last(); test_snap_groups_by_object();
     printf("test_gc_snap: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;

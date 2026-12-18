@@ -55,26 +55,33 @@ GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int
     return cur;
 }
 
-int gc_lock_pick(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist)
+static float lock_angle(const GcLockCand *c, const float me[3], const float facing[3], float *dist)
 {
     float fl = sqrtf(facing[0] * facing[0] + facing[2] * facing[2]);
-    int best = -1; float bestScore = 0, anyAggro = 0;
+    float dx = c->pos[0] - me[0], dz = c->pos[2] - me[2], d = sqrtf(dx * dx + dz * dz);
+    *dist = d;
+    if (fl < 1e-6f || d < 1e-6f) return 0;
+    float cs = (dx * facing[0] + dz * facing[2]) / (d * fl);
+    return acosf(cs > 1 ? 1 : cs < -1 ? -1 : cs) * 57.29578f;
+}
+
+int gc_lock_pick_cone(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist, float maxAng)
+{
+    int best = -1, anyAggro = 0; float bestScore = 0, d;
+    for (int i = 0; i < n; i++)
+        if (c[i].aggro && lock_angle(&c[i], me, facing, &d) <= maxAng && d <= maxDist) anyAggro = 1;
     for (int i = 0; i < n; i++) {
-        float dx = c[i].pos[0] - me[0], dz = c[i].pos[2] - me[2];
-        if (c[i].aggro && dx * dx + dz * dz <= maxDist * maxDist) anyAggro = 1;
-    }
-    for (int i = 0; i < n; i++) {
-        float dx = c[i].pos[0] - me[0], dz = c[i].pos[2] - me[2], d = sqrtf(dx * dx + dz * dz);
-        if (d > maxDist || (anyAggro && !c[i].aggro)) continue;
-        float ang = 0;
-        if (fl > 1e-6f && d > 1e-6f) {
-            float cs = (dx * facing[0] + dz * facing[2]) / (d * fl);
-            ang = acosf(cs > 1 ? 1 : cs < -1 ? -1 : cs) * 57.29578f;
-        }
+        float ang = lock_angle(&c[i], me, facing, &d);
+        if (d > maxDist || ang > maxAng || (anyAggro && !c[i].aggro)) continue;
         float score = d * (1 + ang / 90.0f);
         if (best < 0 || score < bestScore) { best = i; bestScore = score; }
     }
     return best;
+}
+
+int gc_lock_pick(const GcLockCand *c, int n, const float me[3], const float facing[3], float maxDist)
+{
+    return gc_lock_pick_cone(c, n, me, facing, maxDist, 181.0f);
 }
 
 int gc_lock_next(const GcLockCand *c, int n, int cx, int cy, int dir)
@@ -120,11 +127,3 @@ int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n
     return best;
 }
 
-void gc_combat_aim_reach(const float camFwd[3], float aim[3])
-{
-    float L = sqrtf(aim[0] * aim[0] + aim[2] * aim[2]), F = sqrtf(camFwd[0] * camFwd[0] + camFwd[2] * camFwd[2]);
-    if (L < 1e-4f || F < 1e-4f) return;
-    float d = (aim[0] * camFwd[0] + aim[2] * camFwd[2]) / (L * F);
-    float want = 0.15f + 0.45f * (d > 0 ? d : 0);
-    aim[0] = aim[0] / L * want; aim[2] = aim[2] / L * want;
-}
