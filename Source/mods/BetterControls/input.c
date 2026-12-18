@@ -205,6 +205,7 @@ static void track_source(int padUsed, float dt)
 
 /* the controller's pointer in menus: ours, drawn by the overlay and handed to the game (no OS cursor warps) */
 static float g_vx, g_vy; static int g_virt;
+static int g_lastX, g_lastY; static DWORD g_lastAt;   /* where the reticle last put the game's pointer */
 
 static void move_pointer(float dx, float dy)
 {
@@ -213,7 +214,8 @@ static void move_pointer(float dx, float dy)
     if (!h || !GetClientRect(h, &r) || r.right < 2 || r.bottom < 2) return;
     if (!g_virt) {                                      /* start where the OS cursor is */
         POINT p;
-        if (GetCursorPos(&p) && ScreenToClient(h, &p)) { g_vx = (float)p.x; g_vy = (float)p.y; }
+        if (g_lastAt && GetTickCount() - g_lastAt < 2000) { g_vx = (float)g_lastX; g_vy = (float)g_lastY; }   /* where you were aiming */
+        else if (GetCursorPos(&p) && ScreenToClient(h, &p)) { g_vx = (float)p.x; g_vy = (float)p.y; }
         else { g_vx = r.right / 2.0f; g_vy = r.bottom / 2.0f; }
         g_virt = 1;
     }
@@ -236,7 +238,11 @@ static void virt_sync(void)
     if (g_qdHold && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_qdX, g_qdY); wrote = 1; return; }
     if (g_view.pointer && g_view.active && !g_view.hearthMenu) { gc_game_virtual_pointer(1, (int)g_vx, (int)g_vy); wrote = 1; return; }
     if (g_virt) { g_virt = 0; g_view.pointer = 0; }
-    if (g_clickHold && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_clickX, g_clickY); wrote = 1; return; }
+    if (g_clickHold && !g_view.hearthMenu) {
+        gc_game_virtual_pointer(1, g_clickX, g_clickY); wrote = 1;
+        g_lastX = g_clickX; g_lastY = g_clickY; g_lastAt = GetTickCount();
+        return;
+    }
     if (g_lockAim && !g_view.hearthMenu) { gc_game_virtual_pointer(1, g_lockAimX, g_lockAimY); wrote = 1; return; }
     if (wrote) { gc_game_virtual_pointer(0, 0, 0); wrote = 0; }
 }
