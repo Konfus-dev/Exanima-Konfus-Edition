@@ -2,5 +2,5 @@ Cruor 1.0.1 by penni - https://www.nexusmods.com/exanima/mods/20
 Author's permission: "Do whatever the fuck you please with this. Just credit
 Exanima Modding Toolkit (EMTK) if used."
 Credit: Exanima Modding Toolkit (EMTK) - https://github.com/ExanimaModding/Toolkit
-cruor.dll is shipped unchanged; Konfus's Exanima runs it on Hearth Loader through
+cruor.dll is shipped unchanged; Exanima: Konfus Edition runs it on Hearth Loader through
 a stand-in for EMTK's framework (mods/Cruor in this repo).

@@ -1,4 +1,4 @@
-DARRINETTE 1.0.0 - female Derrin, a Hearth Loader mod (Konfus's Exanima)
+DARRINETTE 1.0.0 - female Derrin, a Hearth Loader mod (Exanima: Konfus Edition)
 Requires Exanima 0.9.5.2 x64 and Hearth Loader 0.9.32 or later.
 
 WHAT IT DOES

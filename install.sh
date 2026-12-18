@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Konfus's Exanima - Linux installer (Steam + Proton).
+# Exanima: Konfus Edition - Linux installer (Steam + Proton).
 #
 #   ./install.sh                      install (finds Exanima through Steam)
 #   ./install.sh --game-dir DIR       install into this Exanima folder
@@ -66,7 +66,7 @@ if pgrep -f '[\\/]Exanima[.]exe' >/dev/null 2>&1; then die "Exanima is running -
 
 say "Exanima folder: $GAME_DIR"
 if [ $YES -eq 0 ]; then
-    if [ $UNINSTALL -eq 1 ]; then read -r -p "Uninstall Konfus's Exanima from there? [y/N] " a; else read -r -p "Install Konfus's Exanima there? [y/N] " a; fi
+    if [ $UNINSTALL -eq 1 ]; then read -r -p "Uninstall Exanima: Konfus Edition from there? [y/N] " a; else read -r -p "Install Exanima: Konfus Edition there? [y/N] " a; fi
     case "$a" in y|Y|yes|YES) ;; *) say "Nothing changed."; exit 0 ;; esac
 fi
 

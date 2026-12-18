@@ -1,4 +1,4 @@
-# Konfus's Exanima
+# Exanima: Konfus Edition
 
 A ready-to-install mod pack for **Exanima 0.9.5.2** (64-bit, Steam), built on
 [Hearth Loader](https://www.nexusmods.com/exanima/mods/26). It plays well with a
@@ -92,7 +92,7 @@ him straight back. Only the body changes; face, skills, gear and story stay the 
 
 1. **Close Exanima.**
 2. Download this repo: the green **Code** button → **Download ZIP**, then unzip it.
-   (Or `git clone https://github.com/Konfus-dev/Konfus-s-Exanima.git`.)
+   (Or `git clone https://github.com/Konfus-dev/Exanima-Konfus-Edition.git`.)
 3. Run the installer:
    - **Windows:** double-click `install.bat`.
    - **Linux (Steam / Proton):** run `./install.sh` in a terminal.

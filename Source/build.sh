@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Konfus's Exanima into ../GameFiles - the exact tree the installers copy
+# Builds Exanima: Konfus Edition into ../GameFiles - the exact tree the installers copy
 # into the Exanima folder. Needs MinGW-w64 (x86_64-w64-mingw32-gcc) only when there
 # are mods to compile. Usage: ./build.sh
 #

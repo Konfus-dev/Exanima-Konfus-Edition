@@ -1,5 +1,5 @@
 <#
-  Konfus's Exanima - Windows installer. Double-click install.bat, or run:
+  Exanima: Konfus Edition - Windows installer. Double-click install.bat, or run:
     powershell -ExecutionPolicy Bypass -File install.ps1 [-GameDir DIR] [-Uninstall] [-Yes]
 
   Finds Exanima through Steam, backs up your saves, moves older loaders (Anvil, EMTK)
@@ -67,7 +67,7 @@ if (Get-Process -Name Exanima -ErrorAction SilentlyContinue) { Fail 'Exanima is 
 Write-Host "Exanima folder: $GameDir"
 if (-not $Yes) {
     $what = 'Install'; if ($Uninstall) { $what = 'Uninstall' }
-    $a = Read-Host "$what Konfus's Exanima there? [y/N]"
+    $a = Read-Host "$what Exanima: Konfus Edition there? [y/N]"
     if ($a -notmatch '^(y|yes)$') { Write-Host 'Nothing changed.'; exit 0 }
 }
 

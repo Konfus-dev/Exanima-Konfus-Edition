@@ -1,6 +1,6 @@
 # Credits
 
-Konfus's Exanima bundles and builds on:
+Exanima: Konfus Edition bundles and builds on:
 
 - **Hearth Loader** 0.9.32 by ColtonDev - MIT License
   (https://www.nexusmods.com/exanima/mods/26, /31; source: https://github.com/cmfyanon12/Hearth_Loader).

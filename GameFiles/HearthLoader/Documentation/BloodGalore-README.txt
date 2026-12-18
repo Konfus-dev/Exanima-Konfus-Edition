@@ -1,4 +1,4 @@
-BLOOD GALORE 1.0.0 - liquid blood (Konfus's Exanima)
+BLOOD GALORE 1.0.0 - liquid blood (Exanima: Konfus Edition)
 Requires Exanima 0.9.5.2 x64 and Hearth Loader 0.9.32 or later.
 On Windows, also the Microsoft Visual C++ 2015-2022 runtime (x64), which most PCs have.
 
