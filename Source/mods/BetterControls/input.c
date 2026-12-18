@@ -882,11 +882,11 @@ static void tick(void)
        where you were. Walking (and in combat): it says where you face, like holding the right mouse button. */
     /* Combat (not locked on): the same free pointer and no controller aim at all - you face the pointer like
        with the mouse, and the game doesn't swing the camera (it does that for controller aim in combat). */
-    int freePtr = (mode == GC_EXPLORE && (still > 0.3f || orbit)) || (mode == GC_COMBAT && !g_lock.on);
+    int freePtr = mode == GC_EXPLORE || (mode == GC_COMBAT && !g_lock.on);   /* Explore: always (user: the game fights stick aiming) */
     if (!orbit && !freePtr) gc_cam_relative(R, U, rx, ry, g_world.aim);
     {   /* the right stick untouched: aim ahead of you, the way you walk (and keep it when you stop) */
         static float last[3];
-        if (mode == GC_COMBAT && freePtr) g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
+        if (freePtr) g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
         else if (orbit || freePtr) { if (!orbit) memcpy(g_world.aim, last, 12); }
         else if (rx * rx + ry * ry > 0.0001f) memcpy(last, g_world.aim, 12);
         else if (m > 0.15f && mode == GC_EXPLORE) {     /* combat: you keep looking where you were */
@@ -920,8 +920,9 @@ static void tick(void)
         static int wasFree; static float fx, fy, idle;
         RECT rc; int cw = 1920, ch = 1080;
         if (GetClientRect(hwnd, &rc) && rc.right > 1) { cw = rc.right; ch = rc.bottom; }
-        if (freePtr && !wasFree) {                      /* you stopped: the pointer starts where you were aiming */
-            fx = (float)x; fy = (float)y; idle = 1; g_snapHave = 0;
+        if (freePtr && !wasFree) {                      /* the pointer starts where the game's was (or mid-screen) */
+            fx = (float)x; fy = (float)y;
+            if (x <= 0 || y <= 0 || x >= cw || y >= ch) { fx = cw / 2.0f; fy = ch / 2.0f; } idle = 1; g_snapHave = 0;
             g_restX = fx; g_restY = fy; g_snapR = g_gcCfg.snapRadius * 1.2f * ch / 1080.0f;
         }
         wasFree = freePtr;
@@ -937,7 +938,7 @@ static void tick(void)
             if (fy < 0) fy = 0;
             if (fx > cw - 1) fx = (float)(cw - 1);
             if (fy > ch - 1) fy = (float)(ch - 1);
-            if (mode == GC_EXPLORE && !orbit && idle > 0.5f && g_gcCfg.snapRadius > 0 && !a.active[GC_ACT_USE]) g_view.snapped = snap_screen(hwnd, dt, &fx, &fy);
+            if (mode == GC_EXPLORE && still > 0.3f && !orbit && idle > 0.5f && g_gcCfg.snapRadius > 0 && !a.active[GC_ACT_USE]) g_view.snapped = snap_screen(hwnd, dt, &fx, &fy);
             x = (int)fx; y = (int)fy;
         } else g_snapHave = 0;
         g_view.rx = x; g_view.ry = y;
