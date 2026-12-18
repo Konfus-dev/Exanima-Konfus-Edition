@@ -547,6 +547,20 @@ static void mouse_frame(GcMode mode, float dt)
     wasDown = down;
 }
 
+/* probe for quick transfer / equip: the windows' layout when an inventory opens, the window under
+   the pointer at each left click there */
+static void probe(GcMode mode)
+{
+    static GcMode was; static int n, down;
+    static char buf[6000];
+    int d = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0, click = d && !down;
+    down = d;
+    if (!g_log || n > 60) { was = mode; return; }
+    if (mode == GC_INVENTORY && was != GC_INVENTORY && gc_game_probe_windows(buf, sizeof buf)) { n++; g_log(L"[BetterControls] probe: windows\n%hs", buf); }
+    if (mode == GC_INVENTORY && click && gc_game_probe_hover(buf, sizeof buf)) { n++; g_log(L"[BetterControls] probe: %hs", buf); }
+    was = mode;
+}
+
 static void tick(void)
 {
     LARGE_INTEGER now; QueryPerformanceCounter(&now);
@@ -568,6 +582,7 @@ static void tick(void)
     GcModeInputs mi = { hearth, win == GC_WIN_MENU, gi.combat, win == GC_WIN_WORLD, gi.outOfWorld };
     GcMode mode = gc_mode_choose(mi);
     g_view.mode = mode; g_view.hearthMenu = hearth;
+    probe(mode);
     g_view.pointer = 0;                                 /* set again below while the controller steers a menu pointer */
     g_view.lock = 0; g_lockAim = 0; g_clickHold = 0;
 

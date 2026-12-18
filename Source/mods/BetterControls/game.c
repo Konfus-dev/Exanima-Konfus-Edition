@@ -389,6 +389,58 @@ void gc_game_virtual_pointer(int on, int x, int y)
 }
 
 /* B in Inventory: close the front loot window (chest, body) the way the game does; 1 if one was closed */
+/* ---- probe (quick transfer / equip): the inventory windows' layout, for the log ---- */
+static int form_line(uint8_t *f, int depth, char *out, int n)
+{
+    uint8_t *vm = *(uint8_t **)f, *nm = ok(vm) ? *(uint8_t **)(vm + GC_OFF_VMT_CLASSNAME) : NULL;
+    const int32_t *r = (const int32_t *)(f + 0x20);
+    return snprintf(out, n, "%*s%.*s tag %08x vis %d rect %d,%d %dx%d kids %d\n", depth * 2, "",
+                    ok(nm) ? (nm[0] < 40 ? nm[0] : 40) : 1, ok(nm) ? (const char *)nm + 1 : "?",
+                    *(uint32_t *)(f + GC_OFF_FORM_TAG), f[GC_OFF_FORM_VISIBLE], r[0], r[1], r[2], r[3],
+                    *(int32_t *)(f + GC_OFF_FORM_NCHILD));
+}
+
+static int form_tree(uint8_t *f, int depth, char *out, int n)
+{
+    if (!ok(f) || n < 120 || depth > 4) return 0;
+    int len = form_line(f, depth, out, n);
+    int k = *(int32_t *)(f + GC_OFF_FORM_NCHILD);
+    uint8_t **kids = *(uint8_t ***)(f + GC_OFF_FORM_CHILDREN);
+    if (k <= 0 || k >= 256 || !ok(kids)) return len;
+    for (int i = 0; i < k && len < n - 120; i++)
+        if (ok(kids[i]) && kids[i][GC_OFF_FORM_VISIBLE]) len += form_tree(kids[i], depth + 1, out + len, n - len);
+    return len;
+}
+
+int gc_game_probe_windows(char *out, int n)
+{
+    uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK);
+    out[0] = 0;
+    if (!ok(task)) return 0;
+    int len = 0, k = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
+    uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
+    if (k <= 0 || k >= 512 || !ok(kids)) return 0;
+    for (int i = 0; i < k && len < n - 120; i++) {
+        uint8_t *f = kids[i];
+        if (!ok(f) || !f[GC_OFF_FORM_VISIBLE]) continue;
+        uint32_t tag = *(uint32_t *)(f + GC_OFF_FORM_TAG);
+        if (tag != GC_TAG_LOOT && tag != GC_TAG_INVENTORY) continue;
+        len += form_tree(f, 0, out + len, n - len);
+    }
+    return len;
+}
+
+int gc_game_probe_hover(char *out, int n)
+{
+    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR), *f = ptr_at(cur, 0x30), *drag = ptr_at(cur, 0x48);
+    out[0] = 0;
+    if (!ok(f)) return 0;
+    int len = snprintf(out, n, "dragging %p; under the pointer: ", (void *)drag);
+    for (int d = 0; d < 6 && ok(f) && len < n - 120; d++, f = ptr_at(f, GC_OFF_FORM_PARENT))
+        len += form_line(f, d, out + len, n - len);
+    return len;
+}
+
 int gc_game_close_loot(void)
 {
     uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK);
