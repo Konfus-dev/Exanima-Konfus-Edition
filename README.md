@@ -1,196 +1,231 @@
 # Exanima: Konfus Edition
 
-A ready-to-install mod pack for **Exanima 0.9.5.2** (64-bit, Steam), built on
-[Hearth Loader](https://www.nexusmods.com/exanima/mods/26). It plays well with a
-controller, adds liquid blood, and offers a female Derrin, all without touching
-your save files.
+A mod pack for **Exanima 0.9.5.2** (64-bit, Steam). It uses
+[Hearth Loader](https://www.nexusmods.com/exanima/mods/26).
 
-Every mod can be switched on or off in the game: press **F10**, open **Mods**, and
-restart the game for the change to apply.
+The pack contains three mods:
 
-## Features
+- **Better Controls:** controls for a controller and for mouse and keyboard.
+- **Blood Galore:** liquid blood.
+- **Darrinette:** Derrin is a woman.
 
-### Better Controls: controller and mouse & keyboard
+The mods do not change your save files.
 
-Simple, standard controls for an Xbox-style controller and for mouse & keyboard.
+To turn a mod on or off, push **F10** in the game and open **Mods**. The change
+starts when you start the game again.
 
-- **Four modes that switch by themselves:** Explore (walking around), Combat (guard
-  raised), Inventory (your bag, a chest or body, the journal, trading, with the world
-  still running) and Menu (pause menu, dialogs, conversation choices).
-- **Switch devices any time.** Whichever device you touched last is in charge, and
-  the other lets go cleanly.
-- **One interact button.** Click to use, pick up, open a door, loot a body or chest,
-  or talk. Hold to move, drag or throw. The pointer turns into a hand (gold on the
-  controller) over anything you can use, and settles on the nearest usable thing
-  when you stand still.
-- **A manual camera.** The right stick moves a pointer like a mouse and never spins
-  the camera. R3 swings the camera behind you.
-- **Lock-on (Dark Souls style):** R3 in combat (middle mouse on the keyboard) locks on
-  to the enemy in front of you, preferring ones already fighting you, and keeps the
-  camera on them. Flick the right stick to switch targets.
-- **Dedicated attacks.** Exanima picks slash, jab or overhead from how you click;
-  here each has its own button.
-- **Quick inventory moves:** send the item under the pointer to the other side
-  (chest ↔ bag), or put an item lying in the world straight into your bag, and equip
-  with one button.
-- **Hold or toggle:** combat stance is hold-to-fight and crouch is press on/off by
-  default; either can be switched.
-- **Everything is rebindable**, per mode, for the controller and the keyboard, in
-  **F10 → Better Controls**. A controls bar shows your current buttons.
+## Better Controls
+
+Controls for an Xbox-type controller and for mouse and keyboard.
+
+- **Four modes.** The mod changes the mode for you:
+  - **Explore:** you walk.
+  - **Combat:** your guard is up.
+  - **Inventory:** a window is open and the world does not stop. Examples: your
+    bag, a chest, a body, the journal, skills, trade.
+  - **Menu:** all other screens. Examples: the pause menu, the main menu, dialogs,
+    talk choices.
+- **Two devices.** The last device that you used has control.
+- **One interact button.** Click to use, pick up, open a door, open a chest or a
+  body, or talk. Hold to move, drag or throw an object.
+- **Pointer.** The pointer changes to a hand (gold on the controller) when it is on
+  an object that you can use. When you stand still, it goes to the nearest object
+  that you can use.
+- **Manual camera.** The right stick moves the pointer. It does not turn the camera.
+  R3 turns the camera behind you.
+- **Lock on.** In combat, R3 (middle mouse button) locks on to the enemy in front of
+  you. Enemies that attack you come first. The camera stays on the target. Move the
+  right stick left or right to change the target.
+- **One button for each attack:** slash, jab and overhead.
+- **Fast inventory.** Move the item under the pointer to the other side (chest to
+  bag, bag to chest). Put an item from the ground into your bag. Equip an item with
+  one button.
+- **Hold or toggle.** By default, you hold LT to fight and push L3 to crouch or
+  stand. You can change each one.
+- **Change all buttons and keys** for each mode in **F10 → Better Controls**. A bar
+  at the top of the screen shows your buttons.
+
+### Controller
 
 | Controller | Explore | Combat | Inventory | Menu |
 |---|---|---|---|---|
-| Left stick | walk (push fully to run) | move | walk | pointer |
-| Right stick | pointer | pointer (you face it) | pointer | pointer |
-| A | interact | interact | click | click |
-| RT | interact | slash | click | click |
-| B | Nothing | Nothing | close window | back |
-| X | switch equipped | sprint (hold) | equip item | right click |
-| Y | inventory | inventory | your inventory (beside a chest or body) | Nothing |
-| LB | hold + right stick: orbit camera | jab | scroll up | scroll up |
-| RB | sprint (hold) | overhead | scroll down | scroll down |
-| LT | hold to fight | hold to fight | right click | right click |
-| L3 | sprint on/off | crouch on/off | sprint on/off | Nothing |
-| R3 | camera behind you | lock on | item to the other side | Nothing |
-| Start | pause | pause | pause | back |
-| Back | journal | journal | journal | back |
+| Left stick | Walk (push fully to run) | Move | Walk | Pointer |
+| Right stick | Pointer | Pointer (you face it) | Pointer | Pointer |
+| A | Interact | Interact | Click | Click |
+| RT | Interact | Slash | Click | Click |
+| B | Nothing | Nothing | Close window | Back |
+| X | Switch equipped | Sprint (hold) | Equip item | Right click |
+| Y | Inventory | Inventory | Your inventory (at a chest or body) | Nothing |
+| LB | Hold + right stick: orbit camera | Jab | Scroll up | Scroll up |
+| RB | Sprint (hold) | Overhead | Scroll down | Scroll down |
+| LT | Hold to fight | Hold to fight | Right click | Right click |
+| L3 | Sprint on/off | Crouch on/off | Sprint on/off | Nothing |
+| R3 | Camera behind you | Lock on | Item to the other side | Nothing |
+| Start | Pause | Pause | Pause | Back |
+| Back | Journal | Journal | Journal | Back |
 | D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
 
-Inventory is any window that leaves the world running: your bag, a chest or body, the
-journal, skills or trading. Menu is everything else on screen: the pause and main menus,
-dialogs and conversation choices. Back + Start together pauses the controller.
+Push Back and Start together to stop the controller. Push them again to start it.
 
-| Mouse & keyboard | Explore | Combat | Inventory | Menu |
+### Mouse and keyboard
+
+| Mouse and keyboard | Explore | Combat | Inventory | Menu |
 |---|---|---|---|---|
-| Left click | interact (hold: drag, throw) | slash | click | click |
-| E | Nothing | jab | Nothing | Nothing |
-| Z | Nothing | overhead | Nothing | Nothing |
-| Middle mouse | orbit camera | lock on | Nothing | Nothing |
-| Shift + click | Nothing | Nothing | item to the other side | Nothing |
-| Ctrl + click | Nothing | Nothing | equip item | Nothing |
+| Left click | Interact (hold: drag, throw) | Slash | Click | Click |
+| E | Nothing | Jab | Nothing | Nothing |
+| Z | Nothing | Overhead | Nothing | Nothing |
+| Middle mouse | Orbit camera | Lock on | Nothing | Nothing |
+| Shift + click | Nothing | Nothing | Item to the other side | Nothing |
+| Ctrl + click | Nothing | Nothing | Equip item | Nothing |
 
-Everything else uses Exanima's own keys (WASD, Tab for combat, I for inventory, X to
-crouch in combat...).
+All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
+the inventory, X to crouch.
 
-Exanima has no block button: you defend by not attacking and facing the blow, and
-you can let go of an attack to abandon it. Crouching only works in combat stance.
+### Notes
 
-Full guide: `HearthLoader/Documentation/BetterControls-README.txt` in the game folder
-([source](Source/mods/BetterControls/README.txt)).
+- Exanima has no block button. To defend, do not attack and face the attack. To
+  stop an attack, release the button.
+- You can crouch only in combat.
+- Full guide: `HearthLoader/Documentation/BetterControls-README.txt` in the game
+  folder ([source](Source/mods/BetterControls/README.txt)).
 
-### Blood Galore: liquid blood
+## Blood Galore
 
-Wounds spray and drip real liquid blood that splashes, pools, runs down walls and
-stains floors, objects and characters (you, Darrinette and everyone else). Bloody
-weapons fling strings of blood when swung.
+Wounds spray and drip liquid blood. The blood splashes, makes pools and runs down
+walls. It stays on floors, objects and characters. Weapons with blood on them throw
+blood when you swing them.
 
-- **F10 → Blood Galore:** amount, force, spread, drop size, gravity, stickiness,
-  darkness and more, applied at once.
-- **Debug mode** (on the same page) unlocks three buttons: **Spray** on/off (your
-  character sprays blood continuously in a circle, no health lost), **Blood** on/off,
-  and **Clear** all blood.
+- **F10 → Blood Galore:** set the amount, force, spread, drop size, gravity,
+  stickiness, darkness and more. Push **Apply**. The change is immediate.
+- **Debug mode** (same page): turn it on and push **Apply**. Then these buttons
+  operate:
+  - **Spray** on/off: your character sprays blood in a circle. You do not lose
+    health.
+  - **Blood** on/off: Blood Galore blood or the blood of Exanima.
+  - **Clear:** removes all blood.
 
-Built on penni's [Cruor](https://www.nexusmods.com/exanima/mods/20) blood engine,
-moved onto Hearth Loader. [Details](Source/mods/BloodGalore/README.txt).
+Blood Galore uses the [Cruor](https://www.nexusmods.com/exanima/mods/20) blood engine
+by penni. [Full guide](Source/mods/BloodGalore/README.txt).
 
-### Darrinette: female Derrin
+## Darrinette
 
-Derrin, your companion, is a woman, on the save you already have, in the normal game.
-The save file on disk always keeps the normal Derrin, so switching the mod off brings
-him straight back. Only the body changes; face, skills, gear and story stay the same.
-[Details](Source/mods/FemaleDerrin/README.txt).
+Derrin, your companion, is a woman. It works with your current save in the normal
+game. The save file always keeps the original Derrin. When you turn the mod off,
+Derrin is a man again. Only the body changes. The face, skills, equipment and story
+do not change. [Full guide](Source/mods/FemaleDerrin/README.txt).
 
 ## Install
 
-1. **Close Exanima.**
+1. Close Exanima.
 2. Download the package for your system from the
-   [latest release](https://github.com/Konfus-dev/Exanima-Konfus-Edition/releases/latest) and unpack it:
+   [latest release](https://github.com/Konfus-dev/Exanima-Konfus-Edition/releases/latest):
    - **Windows:** `Exanima-Konfus-Edition-<version>-Windows.zip`
    - **Linux (Steam / Proton, Steam Deck):** `Exanima-Konfus-Edition-<version>-Linux.tar.gz`
-
-   (Or take the latest code: the green **Code** button → **Download ZIP**, or
-   `git clone https://github.com/Konfus-dev/Exanima-Konfus-Edition.git`.)
-3. Run the installer:
+3. Unpack the package.
+4. Start the installer:
    - **Windows:** double-click `install.bat`.
-   - **Linux:** run `./install.sh` in a terminal.
-4. **Linux only:** set Exanima's Steam launch options (right-click Exanima →
-   Properties → Launch Options) to:
+   - **Linux:** in a terminal, type `./install.sh`.
+5. **Linux only:** set the Steam launch options for Exanima. In Steam, right-click
+   Exanima, then click **Properties → Launch Options**. Type:
 
    ```
    WINEDLLOVERRIDES=winmm=n,b %command%
    ```
 
-   Or run `./install.sh --set-launch-option` while Steam is closed and it sets it for you.
-5. **Using a controller?** Turn Steam Input off for Exanima (Steam → Exanima →
-   Properties → Controller), so Better Controls is the only thing reading the controller.
-   While Steam Input is on, Better Controls leaves the controller to the game's own
-   Steam support (mouse & keyboard still get everything).
+   Or close Steam and type `./install.sh --set-launch-option`. The installer sets it
+   for you.
+6. **Controller only:** turn off Steam Input for Exanima. In Steam, right-click
+   Exanima, then click **Properties → Controller**. When Steam Input is on, Better
+   Controls does not read the controller. Mouse and keyboard controls still operate.
+7. Start the game. Push **F10** to see the mods.
 
-   | Controller | Windows | Linux / Proton |
-   |---|---|---|
-   | Xbox and other XInput pads | ✔ | ✔ |
-   | PlayStation, Switch Pro, generic pads | needs an XInput driver such as DS4Windows | ✔ (Proton presents them as Xbox pads) |
-   | Steam Deck built-in controls | — | uses the game's own Steam controller support (Steam Input can't be turned off for them) |
-6. Start the game and press **F10** to see the mods.
+### Controllers
 
-The installer:
+| Controller | Windows | Linux / Proton |
+|---|---|---|
+| Xbox and other XInput controllers | Yes | Yes |
+| PlayStation, Switch Pro, other controllers | Install an XInput driver (example: DS4Windows) | Yes |
+| Steam Deck controls | Not applicable | No. Steam Input cannot be turned off. The game uses its own Steam controls. |
 
-- finds Exanima through Steam, including other library drives and Flatpak or Snap Steam;
-- **backs up your saves** before changing anything;
-- moves any older loader (Anvil, EMTK) into `_konfus-replaced` in the game folder
-  instead of deleting it.
+### What the installer does
 
-If it can't find the game, point it at the folder:
+- It finds Exanima in all Steam libraries. Flatpak Steam and Snap Steam are also
+  found.
+- It makes a copy of your saves before it changes files.
+- It moves old mod loaders (Anvil, EMTK) to `_konfus-replaced` in the game folder.
+  It does not delete them.
+
+If the installer does not find the game, give the game folder:
 
 ```
 install.bat -GameDir "D:\Games\Exanima"
 ./install.sh --game-dir ~/Games/Exanima
 ```
 
-**Update:** download the new version and run the installer again.
-**Uninstall:** `install.bat -Uninstall` or `./install.sh --uninstall`.
+- **Update:** download the new package and start the installer again.
+- **Remove:** type `install.bat -Uninstall` or `./install.sh --uninstall`.
+- **Windows:** Blood Galore needs the Microsoft Visual C++ 2015-2022 runtime (x64).
+  Most computers have it.
 
-On Windows, Blood Galore needs the Microsoft Visual C++ 2015-2022 runtime (x64),
-which most PCs already have.
+## Contributions
 
-## Keys at a glance
+Contributions are welcome. Read these rules before you start.
 
-| Key | What it does |
+1. Open an issue before you start a large change. Tell what you want to change and
+   why.
+2. Make one change in each pull request.
+3. Send pull requests to the `dev` branch, not `main`.
+4. All tests must pass. The pull request cannot merge if a test fails.
+5. Add a test for each new function or each fix, when it is possible.
+6. Do not change game files. Use the hooks and patches of Hearth Loader.
+7. Do not add files that you do not have the right to share.
+8. Your contribution uses the MIT license of this project.
+9. The owner decides what goes into the pack. The owner can refuse a change that does
+   not fit the pack. This decision is final.
+10. Be respectful. Do not insult or attack other persons. The owner removes
+    comments that break this rule.
+
+### Build and test
+
+You need MinGW-w64 (`x86_64-w64-mingw32-gcc`). For the Wine tests, you also need Wine
+or Proton.
+
+```
+Source/build.sh                       # builds GameFiles/
+Source/tests/run_unit_tests.sh
+Source/tests/test_build.sh
+Source/tests/wine/run_wine_tests.sh
+Source/tests/test_install_linux.sh
+```
+
+| Folder | Contents |
 |---|---|
-| F10 | Hearth menu: mods on/off, settings, rebinding, Blood Galore's debug buttons |
-| E / Z | Jab / overhead (combat) |
-| Middle mouse | Lock on (combat) |
+| `GameFiles/` | The built files. The installers copy them into the game folder. |
+| `Source/mods/<Mod>/` | One Hearth mod: source, settings file, build file, guide. |
+| `Source/third_party/Hearth/` | Hearth Loader files and its SDK. |
+| `Source/tools/` | Tools: packages, Steam launch wrapper, reverse-engineering scripts. |
+| `Source/tests/` | Unit, build, Wine and installer tests. |
+| `Source/docs/` | Designs, plans and reverse-engineering notes. |
 
-## For developers
+### Releases
 
-```
-GameFiles/                 built files the installers copy into the game folder (committed)
-install.sh, install.bat    the installers (install.ps1 does the Windows work)
-Source/build.sh            rebuilds GameFiles/ (needs MinGW-w64: x86_64-w64-mingw32-gcc)
-Source/mods/<Mod>/         one Hearth mod each: source, <Mod>.hearth.ini, mod.mk.sh, README.txt
-Source/third_party/Hearth/ Hearth Loader: Loader/ (shipped files), SDK/ (mod interface)
-Source/tools/              helpers (Steam launch wrapper, reverse-engineering scripts)
-Source/tests/              unit, build, Wine and installer tests
-Source/docs/               designs, plans and reverse-engineering notes
-```
+GitHub Actions (`.github/workflows/release.yml`) has five steps: Changes, Test,
+Build, Install and Release.
 
-Mods follow Hearth's rule: never patch the game's files; use Hearth's hooks, code
-patches, settings pages and key bindings.
+- A push to `main` does all five steps. The release number is
+  `v<VERSION>.<number of commits on main>`. The `VERSION` file holds the first part.
+- A pull request to `main` or `dev` does all steps but Release. It cannot merge if a
+  step fails.
+- When only `.md` files change, the pipeline stops after Changes. No release occurs.
 
-Run the tests with `Source/tests/run_unit_tests.sh`, `Source/tests/test_build.sh`,
-`Source/tests/wine/run_wine_tests.sh` and `Source/tests/test_install_linux.sh`.
+## Future work
 
-**Releases:** GitHub Actions (`.github/workflows/release.yml`) runs Test → Build →
-Install → Release on every push to `main`, publishing `v<VERSION>.<commits on main>` (the
-`VERSION` file holds the first part) with the Windows and Linux packages. Pull requests
-into `main` run Test, Build and Install, and must pass all three to merge. Changes to `.md` files alone
-skip the build and release. Packages (`Source/tools/package.sh` makes them,
-`Source/tests/test_package.sh` checks them).
+- **Better Tooltip:** compares an item with the item that you have equipped.
+- **Multiplayer** on Hearth Loader.
 
-**Coming later:** Better Tooltip (compare an item with what you have equipped) and
-multiplayer on Hearth.
+## License
 
-## Credits
+[MIT](LICENSE). Third-party files keep their own licenses. See
+[CREDITS.md](CREDITS.md).
 
-See [CREDITS.md](CREDITS.md). A fan project, not affiliated with Bare Mettle
-Entertainment.
+This is a fan project. It is not related to Bare Mettle Entertainment.

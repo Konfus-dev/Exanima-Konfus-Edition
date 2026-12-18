@@ -20,6 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-This licence covers Konfus's own code (mods/, tools/, the build and install
-scripts). Bundled third-party files in third_party/ and game/ keep their own
-licences; see CREDITS.md.
+This licence covers Konfus's own code: Source/mods/, Source/tools/, Source/tests/,
+the build script and the installers. Third-party files in Source/third_party/ (and
+their copies in GameFiles/) keep their own licences. See CREDITS.md.

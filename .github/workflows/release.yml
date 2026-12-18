@@ -1,7 +1,7 @@
 # Changes -> Test -> Build -> Install -> Release.
 #   Changes that are only .md files (READMEs, credits) skip the rest: no build, no release.
 #   A push to main runs all three and publishes a release: v<VERSION file>.<commits on main>, e.g. v1.0.83.
-#   A pull request into main runs Test, Build and Install (main's branch protection requires all three).
+#   A pull request into main or dev runs Test, Build and Install (branch protection requires all three).
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
 name: Pipeline
@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
