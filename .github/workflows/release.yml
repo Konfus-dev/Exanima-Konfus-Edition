@@ -1,6 +1,7 @@
-# Test -> Build -> Install -> Release.
+# Changes -> Test -> Build -> Install -> Release.
+#   Changes that are only .md files (READMEs, credits) skip the rest: no build, no release.
 #   A push to main runs all three and publishes a release: v<VERSION file>.<commits on main>, e.g. v1.0.83.
-#   A pull request into main runs Test, Build and Install (main's branch protection requires all three).
+#   A pull request into main or dev runs Test, Build and Install (branch protection requires all three).
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
 name: Pipeline
@@ -9,15 +10,36 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
 
 jobs:
+  # ---------------------------------------------------------------- 0. Changes: anything besides .md files?
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: diff
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then code=true   # new branch or unknown base
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qv '\.md$'; then code=true
+          else code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ $code = true ] && echo "Code changed: Test, Build, Install and Release run." || echo "Only .md files changed: nothing to build or release."
+
   # ---------------------------------------------------------------- 1. Test (Linux: unit, build, Wine, Linux installer)
   test:
     name: Test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
