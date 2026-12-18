@@ -780,9 +780,8 @@ static void my_frame(void)
                   g_gcCfg.reticle, gc_game_cursor_shape());
         }
     }
-    /* the pointer Exanima draws itself in the world: gone while the controller drives */
-    gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu &&
-                               (g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT));
+    /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
+    gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu);   /* our reticle or pointer stands in */
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }
