@@ -82,15 +82,7 @@ Push Back and Start together to stop the controller. Push them again to start it
 | Ctrl + click | Nothing | Nothing | Equip item | Nothing |
 
 All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
-the inventory, X to crouch.
-
-### Notes
-
-- Exanima has no block button. To defend, do not attack and face the attack. To
-  stop an attack, release the button.
-- You can crouch only in combat.
-- Full guide: `HearthLoader/Documentation/BetterControls-README.txt` in the game
-  folder ([source](Source/mods/BetterControls/README.txt)).
+the inventory, X to crouch. [Full guide](Guides/Better-Controls.md).
 
 ## Blood Galore
 
