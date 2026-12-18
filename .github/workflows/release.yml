@@ -28,15 +28,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 wine64 wine xvfb xauth zip unzip
       - name: Unit tests
-        run: Source/tests/run_unit_tests.sh
+        run: bash Source/tests/run_unit_tests.sh
       - name: Build layout
-        run: Source/tests/test_build.sh
+        run: bash Source/tests/test_build.sh
       - name: Mods loaded in Wine
         run: |
           export WINE=$(command -v wine || command -v wine64)
-          xvfb-run -a Source/tests/wine/run_wine_tests.sh
+          xvfb-run -a bash Source/tests/wine/run_wine_tests.sh
       - name: Linux installer
-        run: Source/tests/test_install_linux.sh
+        run: bash Source/tests/test_install_linux.sh
 
   test-windows:
     name: Test (Windows)
@@ -67,11 +67,11 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}; else v=0.0.0-dev.${GITHUB_SHA::7}; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Build the mods
-        run: Source/build.sh
+        run: bash Source/build.sh
       - name: Package (Windows .zip, Linux .tar.gz)
-        run: Source/tools/package.sh "${{ steps.ver.outputs.version }}" dist
+        run: bash Source/tools/package.sh "${{ steps.ver.outputs.version }}" dist
       - name: Check the packages (contents, then the Linux installer on the unpacked package)
-        run: Source/tests/test_package.sh
+        run: bash Source/tests/test_package.sh
       - uses: actions/upload-artifact@v4
         with:
           name: packages

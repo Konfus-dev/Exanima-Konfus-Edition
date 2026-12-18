@@ -1,7 +1,8 @@
 /* settings.c - see settings.h
  *
- * Page "Cruor": Cruor's 13 settings, a "Test blood stream" switch and two key
- * bindings. Cruor-settings.txt is the source of truth, because Cruor itself
+ * Page "Blood Galore": Cruor's 13 settings, then a Debug section: the "Debug mode" switch
+ * and three buttons that act at once (spray on/off, blood on/off, clear), dimmed until
+ * Debug mode is on. Cruor-settings.txt is the source of truth, because Cruor itself
  * rewrites it when the player tunes with the numpad: on start its values are
  * shown on the page; Apply writes the page's values to it (Cruor reloads it);
  * a watcher shows numpad changes on the page within a second. */
@@ -12,17 +13,18 @@
 #include "settings_file.h"
 #include "keys.h"
 
-#define IDX_TEST  CRUOR_NSET
-#define IDX_CLEAR (CRUOR_NSET + 1)
+#define IDX_TEST  CRUOR_NSET          /* "Debug mode" (ini key TestingMode, as before) */
+#define IDX_SPRAY (CRUOR_NSET + 1)
 #define IDX_ONOFF (CRUOR_NSET + 2)
-#define NALL      (CRUOR_NSET + 3)
+#define IDX_CLEAR (CRUOR_NSET + 3)
+#define NALL      (CRUOR_NSET + 4)
 
 static const HearthSettingsApiV1 *g_api;
 static int g_page;
 static wchar_t g_path[MAX_PATH];
 static HearthLogFn g_log;
-static volatile LONG g_test;
-static volatile LONG g_keys[2];
+static volatile LONG g_test, g_spray;
+static volatile LONG g_clicks[2];  /* button clicks not yet handed over: 0 = clear, 1 = blood on/off */
 static FILETIME g_lastWrite;      /* the file's time when we last read or wrote it */
 
 static const wchar_t *const k_labels[CRUOR_NSET] = {
@@ -38,7 +40,7 @@ static const wchar_t *const k_help[CRUOR_NSET] = {
 static const wchar_t *const k_ids[NALL] = {
     L"amount", L"force", L"spread", L"drop_size", L"splat_size", L"gravity", L"stickiness",
     L"drip_seconds", L"darkness", L"drip_amount", L"hit_impact", L"cast_off", L"cast_off_string",
-    L"TestingMode", L"ClearBlood", L"BloodOnOff" };
+    L"TestingMode", L"DebugSpray", L"DebugBloodOnOff", L"DebugClear" };
 static HearthSettingV1 g_set[NALL];
 
 static void logf_(const wchar_t *fmt, ...)
@@ -94,9 +96,23 @@ static DWORD WINAPI watcher(void *arg)
     (void)arg;
     for (int tick = 0;; tick++) {
         double v;
-        if (g_api->GetValue((uint32_t)g_page, IDX_TEST, &v) == 0) InterlockedExchange(&g_test, v != 0);
-        if (g_api->GetValue((uint32_t)g_page, IDX_CLEAR, &v) == 0) InterlockedExchange(&g_keys[0], (LONG)v);
-        if (g_api->GetValue((uint32_t)g_page, IDX_ONOFF, &v) == 0) InterlockedExchange(&g_keys[1], (LONG)v);
+        static double seen[3];             /* button counts already acted on (they start at 0 each session) */
+        if (g_api->GetValue((uint32_t)g_page, IDX_TEST, &v) == 0) {
+            InterlockedExchange(&g_test, v != 0);
+            if (v == 0) InterlockedExchange(&g_spray, 0);   /* debug off stops the spray; on again starts without it */
+        }
+        if (g_api->GetValue((uint32_t)g_page, IDX_SPRAY, &v) == 0 && v > seen[0]) {
+            int n = (int)(v - seen[0]); seen[0] = v;
+            if (g_test && (n & 1)) { LONG on = !g_spray; InterlockedExchange(&g_spray, on); logf_(L"[BloodGalore] Debug spray %ls.", on ? L"on" : L"off"); }
+        }
+        if (g_api->GetValue((uint32_t)g_page, IDX_ONOFF, &v) == 0 && v > seen[1]) {
+            if (g_test) { InterlockedExchangeAdd(&g_clicks[1], (LONG)(v - seen[1])); logf_(L"[BloodGalore] Blood on/off pressed."); }
+            seen[1] = v;
+        }
+        if (g_api->GetValue((uint32_t)g_page, IDX_CLEAR, &v) == 0 && v > seen[2]) {
+            if (g_test) { InterlockedExchangeAdd(&g_clicks[0], (LONG)(v - seen[2])); logf_(L"[BloodGalore] Clear blood pressed."); }
+            seen[2] = v;
+        }
         if (tick % 10 == 0) {                 /* once a second: did Cruor rewrite its file (numpad)? */
             FILETIME t;
             if (file_time(&t) && CompareFileTime(&t, &g_lastWrite) != 0) {
@@ -127,15 +143,21 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
         }
     }
     HearthSettingV1 *t = &g_set[IDX_TEST];
-    t->type = HEARTH_BOOL; t->label = L"Testing mode"; t->defValue = 0; t->maxValue = 1; t->step = 1;
-    t->help = L"While on, your character sprays blood continuously - no health lost. For trying settings out; switch it off to stop.";
-    t->help2 = L"section:Testing";
-    HearthSettingV1 *c = &g_set[IDX_CLEAR];
-    c->type = HEARTH_KEY; c->label = L"Blood Galore: clear all blood"; c->defValue = HEARTH_KEY_VALUE(VK_F6, 0);
-    c->help = L"Removes all blood from the level.";
+    t->type = HEARTH_BOOL; t->label = L"Debug mode"; t->defValue = 0; t->maxValue = 1; t->step = 1;
+    t->help = L"Turns on the debug buttons below (apply first). For trying settings out.";
+    t->help2 = L"section:Debug";
+    HearthSettingV1 *sp = &g_set[IDX_SPRAY];
+    sp->type = HEARTH_BUTTON; sp->label = L"Spray"; sp->shortLabel = L"On / off";
+    sp->help = L"Your character sprays blood continuously, turning round and raining it back down - no health lost.";
+    sp->help2 = L"needs:TestingMode";
     HearthSettingV1 *o = &g_set[IDX_ONOFF];
-    o->type = HEARTH_KEY; o->label = L"Blood Galore: blood on / off"; o->defValue = HEARTH_KEY_VALUE(VK_F5, 0);
+    o->type = HEARTH_BUTTON; o->label = L"Blood"; o->shortLabel = L"On / off";
     o->help = L"Switches Blood Galore's blood off (the game's own blood) and on again.";
+    o->help2 = L"needs:TestingMode";
+    HearthSettingV1 *c = &g_set[IDX_CLEAR];
+    c->type = HEARTH_BUTTON; c->label = L"Clear all blood"; c->shortLabel = L"Clear";
+    c->help = L"Removes all blood from the level.";
+    c->help2 = L"needs:TestingMode";
 
     static HearthPageV1 page;
     memset(&page, 0, sizeof page);
@@ -150,12 +172,10 @@ int cruor_settings_register(const HearthSettingsApiV1 *api, const wchar_t *setti
     else write_file(fv);                                   /* first start: write the page's values */
     api->Commit((uint32_t)g_page, all, NALL);
     file_time(&g_lastWrite);
-    InterlockedExchange(&g_keys[0], (LONG)all[IDX_CLEAR]);
-    InterlockedExchange(&g_keys[1], (LONG)all[IDX_ONOFF]);
     InterlockedExchange(&g_test, all[IDX_TEST] != 0);
     CloseHandle(CreateThread(NULL, 0, watcher, NULL, 0, NULL));
     return 1;
 }
 
-int cruor_settings_test_stream(void) { return (int)g_test; }
-unsigned cruor_settings_key(int which) { return (unsigned)g_keys[which ? 1 : 0]; }
+int cruor_settings_test_stream(void) { return g_test && g_spray; }
+int cruor_settings_take_clicks(int which) { return (int)InterlockedExchange(&g_clicks[which ? 1 : 0], 0); }

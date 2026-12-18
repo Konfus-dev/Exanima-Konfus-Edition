@@ -72,11 +72,11 @@ Wounds spray and drip real liquid blood that splashes, pools, runs down walls an
 stains floors, objects and characters (you, Darrinette and everyone else). Bloody
 weapons fling strings of blood when swung.
 
-- **F5** blood on/off, **F6** clear all blood.
 - **F10 → Blood Galore:** amount, force, spread, drop size, gravity, stickiness,
   darkness and more, applied at once.
-- **Testing mode:** your character sprays blood continuously in a circle, with no
-  health lost.
+- **Debug mode** (on the same page) unlocks three buttons: **Spray** on/off (your
+  character sprays blood continuously in a circle, no health lost), **Blood** on/off,
+  and **Clear** all blood.
 
 Built on penni's [Cruor](https://www.nexusmods.com/exanima/mods/20) blood engine,
 moved onto Hearth Loader. [Details](Source/mods/BloodGalore/README.txt).
@@ -145,8 +145,7 @@ which most PCs already have.
 
 | Key | What it does |
 |---|---|
-| F10 | Hearth menu: mods on/off, settings, rebinding |
-| F5 / F6 | Blood on/off / clear blood |
+| F10 | Hearth menu: mods on/off, settings, rebinding, Blood Galore's debug buttons |
 | E / Z | Jab / overhead (combat) |
 | Middle mouse | Lock on (combat) |
 

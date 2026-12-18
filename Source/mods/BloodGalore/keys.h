@@ -2,16 +2,17 @@
 #pragma once
 #include <stdint.h>
 
-/* a key binding as Hearth stores it: vk | (modifiers << 8) */
-#define CRUOR_KEY(vk, mods) ((unsigned)(((unsigned)(vk) & 0xFF) | (((unsigned)(mods) & 7) << 8)))
-enum { CRUOR_MOD_CTRL = 1, CRUOR_MOD_SHIFT = 2, CRUOR_MOD_ALT = 4 };
-
 typedef struct {
-    int      testStream;   /* "Testing mode" switch: Cruor sees F10 held (its blood stream) while on */
-    int      menuOpen;     /* Hearth's menu open or capturing a key: Cruor sees nothing */
-    unsigned clearKey;     /* binding Cruor sees as F8 (clear blood); 0 = none */
-    unsigned onOffKey;     /* binding Cruor sees as F5 (blood on/off); 0 = none */
+    int testStream;   /* debug spray on: Cruor sees F10 held (its blood stream) */
+    int menuOpen;     /* Hearth's menu open or capturing a key: Cruor sees no real keys */
+    int clearDown;    /* the F10 "Clear" button's press: Cruor sees F8 (clear blood) */
+    int onOffDown;    /* the F10 "Blood on / off" button's press: Cruor sees F5 */
 } KeyState;
 
 typedef short (*RealKeyFn)(int vk);
 short cruor_map_key(int vk, const KeyState *s, RealKeyFn real);
+
+/* A button click as a key press Cruor notices: down for a few of its checks, then up for a few. */
+typedef struct { int pending, n; } KeyPulse;
+void cruor_pulse_add(KeyPulse *p, int clicks);
+int cruor_pulse_query(KeyPulse *p);   /* call once each time Cruor asks for that key: 1 = down */

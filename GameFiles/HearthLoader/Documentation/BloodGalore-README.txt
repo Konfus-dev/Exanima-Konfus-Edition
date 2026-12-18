@@ -11,22 +11,20 @@ testing mode and blood on characters added. It replaces Cruor; your settings car
 
 ON / OFF
 F10 -> Mods -> Blood Galore - liquid blood (applies next start).
-In game: F5 switches Blood Galore's blood off (the game's own blood) and on again.
 
 SETTINGS (F10 -> Blood Galore)
 amount, force, spread, drop size, splat size, gravity, stickiness, drip time, darkness,
 drip amount, hit impact, cast-off and cast-off string. Change them and press Apply;
 they take effect at once. The numpad still works too (8/2 pick a setting, 4/6 change
 it, 5 reset it) and the F10 page follows along.
-"Testing mode": switch it on (and Apply) and your character sprays blood continuously,
-turning all the way round (a full circle every 1.5 s), with every other burst shot up
-over your head so it rains back down on you - no health is lost. Switch it off
-(and Apply) to stop. It stays as you set it.
-
-KEYS (change them in F10 -> Keybinds)
-  F5   blood on / off
-  F6   clear all blood
-F10 is Hearth's menu.
+DEBUG (F10 -> Blood Galore, at the bottom)
+Switch "Debug mode" on and Apply; the three buttons under it then work at once:
+  Spray      On / off: your character sprays blood continuously, turning all the way
+             round (a full circle every 1.5 s), with every other burst shot up over your
+             head so it rains back down on you - no health is lost.
+  Blood      On / off: Blood Galore's blood off (the game's own blood) and on again.
+  Clear      removes all blood from the level.
+Debug mode stays as you set it; the spray starts off each time.
 
 FILES
 Settings and logs: HearthLoader\Config\BloodGalore (Cruor-settings.txt, Cruor-log.txt).

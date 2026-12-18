@@ -119,3 +119,4 @@ finally {
 }
 Write-Host "install.ps1: $($script:pass) passed, $($script:fail) failed"
 if ($script:fail -ne 0) { exit 1 }
+exit 0   # not the last installer run's code (some runs are meant to fail)
