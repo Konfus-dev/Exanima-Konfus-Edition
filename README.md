@@ -38,27 +38,39 @@ Simple, standard controls for an Xbox-style controller and for mouse & keyboard.
 - **Everything is rebindable**, per mode, for the controller and the keyboard, in
   **F10 → Better Controls**. A controls bar shows your current buttons.
 
-| Controller | Explore | Combat |
-|---|---|---|
-| Left stick | walk (push fully to run) | move |
-| Right stick | pointer | pointer (you face it) |
-| A | interact | interact |
-| RT | interact | slash |
-| LB | hold + right stick: orbit camera | jab |
-| RB | sprint (hold) | overhead |
-| X | switch equipped | sprint (hold) |
-| Y | inventory | inventory |
-| LT | hold to fight | hold to fight |
-| L3 | sprint on/off | crouch on/off |
-| R3 | camera behind you | lock on |
-| Start / Back | pause / journal | pause / journal |
-| D-pad down | F10 mod menu | F10 mod menu |
+| Controller | Explore | Combat | Inventory | Menu |
+|---|---|---|---|---|
+| Left stick | walk (push fully to run) | move | walk | pointer |
+| Right stick | pointer | pointer (you face it) | pointer | pointer |
+| A | interact | interact | click | click |
+| RT | interact | slash | click | click |
+| B | - | - | close window | back |
+| X | switch equipped | sprint (hold) | equip item | right click |
+| Y | inventory | inventory | your inventory (beside a chest or body) | - |
+| LB | hold + right stick: orbit camera | jab | scroll up | scroll up |
+| RB | sprint (hold) | overhead | scroll down | scroll down |
+| LT | hold to fight | hold to fight | right click | right click |
+| L3 | sprint on/off | crouch on/off | sprint on/off | - |
+| R3 | camera behind you | lock on | item to the other side | - |
+| Start | pause | pause | pause | back |
+| Back | journal | journal | journal | back |
+| D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
 
-In menus, either stick moves the pointer, A clicks, X right-clicks and B goes back.
+Inventory is any window that leaves the world running: your bag, a chest or body, the
+journal, skills or trading. Menu is everything else on screen: the pause and main menus,
+dialogs and conversation choices. Back + Start together pauses the controller.
 
-**Mouse & keyboard (combat):** left click slashes, **E** jabs, **Z** overheads and the
-middle mouse button locks on. In inventory windows, **Shift + click** moves an item to
-the other side and **Ctrl + click** equips it.
+| Mouse & keyboard | Explore | Combat | Inventory | Menu |
+|---|---|---|---|---|
+| Left click | interact (hold: drag, throw) | slash | click | click |
+| E | - | jab | - | - |
+| Z | - | overhead | - | - |
+| Middle mouse | orbit camera | lock on | - | - |
+| Shift + click | - | - | item to the other side | - |
+| Ctrl + click | - | - | equip item | - |
+
+Everything else uses Exanima's own keys (WASD, Tab for combat, I for inventory, X to
+crouch in combat...).
 
 Exanima has no block button: you defend by not attacking and facing the blow, and
 you can let go of an attack to abandon it. Crouching only works in combat stance.
