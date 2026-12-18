@@ -880,11 +880,14 @@ static void tick(void)
     still = m > 0.35f ? 0 : still + dt;
     /* Explore, standing (or orbiting): the right stick moves a free pointer like a mouse, and you keep facing
        where you were. Walking (and in combat): it says where you face, like holding the right mouse button. */
-    int freePtr = mode == GC_EXPLORE && (still > 0.3f || orbit);
+    /* Combat (not locked on): the same free pointer and no controller aim at all - you face the pointer like
+       with the mouse, and the game doesn't swing the camera (it does that for controller aim in combat). */
+    int freePtr = (mode == GC_EXPLORE && (still > 0.3f || orbit)) || (mode == GC_COMBAT && !g_lock.on);
     if (!orbit && !freePtr) gc_cam_relative(R, U, rx, ry, g_world.aim);
     {   /* the right stick untouched: aim ahead of you, the way you walk (and keep it when you stop) */
         static float last[3];
-        if (orbit || freePtr) { if (!orbit) memcpy(g_world.aim, last, 12); }
+        if (mode == GC_COMBAT && freePtr) g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
+        else if (orbit || freePtr) { if (!orbit) memcpy(g_world.aim, last, 12); }
         else if (rx * rx + ry * ry > 0.0001f) memcpy(last, g_world.aim, 12);
         else if (m > 0.15f && mode == GC_EXPLORE) {     /* combat: you keep looking where you were */
             g_world.aim[0] = g_world.move[0] / m * 0.6f; g_world.aim[1] = 0; g_world.aim[2] = g_world.move[2] / m * 0.6f;
@@ -934,10 +937,20 @@ static void tick(void)
             if (fy < 0) fy = 0;
             if (fx > cw - 1) fx = (float)(cw - 1);
             if (fy > ch - 1) fy = (float)(ch - 1);
-            if (!orbit && idle > 0.5f && g_gcCfg.snapRadius > 0 && !a.active[GC_ACT_USE]) g_view.snapped = snap_screen(hwnd, dt, &fx, &fy);
+            if (mode == GC_EXPLORE && !orbit && idle > 0.5f && g_gcCfg.snapRadius > 0 && !a.active[GC_ACT_USE]) g_view.snapped = snap_screen(hwnd, dt, &fx, &fy);
             x = (int)fx; y = (int)fy;
         } else g_snapHave = 0;
         g_view.rx = x; g_view.ry = y;
+        if (mode == GC_COMBAT && freePtr && g_log && g_combatLogs < 300) {   /* does facing follow the pointer? */
+            static DWORD at; DWORD now = GetTickCount();
+            float f[3] = { 0 }, R[3], U[3];
+            if (now - at > 300 && (rx * rx + ry * ry > 0.01f || now - at < 1200)) {
+                at = now; g_combatLogs++;
+                int hf = gc_game_facing(f), hc = gc_game_cam_axes(R, U);
+                g_log(L"[BetterControls] combat pointer %d,%d: facing %d, camera right %d", x, y,
+                      hf ? (int)(atan2f(f[0], f[2]) * 57.3f) : 999, hc ? (int)(atan2f(R[0], R[2]) * 57.3f) : 999);
+            }
+        }
         g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
         g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
         {   /* the click lands on the reticle through the game's own pointer slot (no OS cursor warp, which
@@ -951,9 +964,9 @@ static void tick(void)
                 until = now + GetDoubleClickTime() + 150;
             }
             if (until && now > until) until = 0;
-            g_clickHold = until != 0 || mode == GC_EXPLORE; g_clickX = until ? cx : x; g_clickY = until ? cy : y;   /* the game's pointer sits on the reticle all along, so it knows what's under it before you press */
+            g_clickHold = until != 0 || mode == GC_EXPLORE || freePtr; g_clickX = until ? cx : x; g_clickY = until ? cy : y;   /* the game's pointer sits on the reticle all along, so it knows what's under it before you press */
         }
-        g_view.reticleShown = freePtr && (idle < 3.0f || g_view.canUse || orbit);   /* walking: out of the way */
+        g_view.reticleShown = freePtr && (mode == GC_COMBAT || idle < 3.0f || g_view.canUse || orbit);   /* walking: out of the way */
     } else g_view.canUse = 0;
 
     /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse).

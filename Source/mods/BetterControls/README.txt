@@ -29,8 +29,8 @@ CONTROLLER
   LB      hold + right stick: orbit camera (Combat: block)
   RB      sprint (hold)   L3 sprint on/off   LT  combat on/off   R3 camera behind you
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
-  Combat: twin-stick - the left stick moves, the right stick turns you to face where you
-          push; let go and you keep facing that way. The camera is yours: R3 centres it
+  Combat: the left stick moves, the right stick moves the pointer like a mouse and you
+          face it (the camera stays where it is). R3 centres the camera
           behind you and locks on to an enemy roughly in front of you (ones fighting you
           first); R3 again lets go. Locked on, the camera keeps pointing at the target;
           flick the right stick left/right to switch. It moves on when the target falls.
