@@ -13,7 +13,7 @@
 
 int gc_save_bindings(const GcBindings *b);   /* host.c */
 
-enum { S_BAR, S_RETICLE, S_LDEAD, S_RDEAD, S_PTR, S_SNAP, S_RESET, S_N };
+enum { S_BAR, S_RETICLE, S_LDEAD, S_RDEAD, S_PTR, S_SNAP, S_CROUCH, S_COMBAT, S_RESET, S_N };
 static const HearthSettingV1 k_set[S_N] = {
     { sizeof(HearthSettingV1), HEARTH_BOOL, L"ControlsBar", L"Controls bar", NULL,
       L"A strip at the top showing the controller's buttons and what they do now.", L"section:Screen", 1, 0, 1, 1 },
@@ -27,6 +27,10 @@ static const HearthSettingV1 k_set[S_N] = {
       L"How fast the left stick moves the pointer in menus (pixels a second at full push).", NULL, 1400, 200, 4000, 50 },
     { sizeof(HearthSettingV1), HEARTH_FLOAT, L"SnapDistance", L"Reticle snap distance", NULL,
       L"How close to your aim a usable thing must be for the reticle to snap onto it (0 = never).", NULL, 150, 0, 400, 10 },
+    { sizeof(HearthSettingV1), HEARTH_BOOL, L"CrouchToggle", L"Crouch button", NULL,
+      L"Toggle: press to crouch, press again to stand. Hold: crouch while held.", L"section:Button behaviour", 1, 0, 1, 1 },
+    { sizeof(HearthSettingV1), HEARTH_BOOL, L"CombatHold", L"Combat button", NULL,
+      L"Hold: fight while held, let go to put your guard down. Toggle: press to fight, press again to stop.", NULL, 1, 0, 1, 1 },
     { sizeof(HearthSettingV1), HEARTH_BUTTON, L"ResetBindings", L"Reset all buttons and keys", L"Reset",
       L"Puts every controller button and keyboard key of every mode back to the defaults.", L"section:Buttons", 0, 0, 0, 0 },
 };
@@ -45,6 +49,8 @@ static void apply_values(const double *v)
     g_gcCfg.rightDead = (float)v[S_RDEAD];
     g_gcCfg.pointerSpeed = (float)v[S_PTR];
     g_gcCfg.snapRadius = (float)v[S_SNAP];
+    g_gcCfg.crouchToggle = v[S_CROUCH] >= 0.5;
+    g_gcCfg.combatHold = v[S_COMBAT] >= 0.5;
 }
 
 /* the settings live in Config\BetterControls\BetterControls.ini, [Settings] (where Hearth's page kept them) */
@@ -195,7 +201,9 @@ static void draw_settings(const HearthUiV1 *ui, HearthUiCtx *c)
         if (s->type == HEARTH_BOOL) {
             int sel = g_v[i] >= 0.5;
             ui->Text(c, s->label, HEARTH_TEXT_NORMAL); ui->SameLine(c);
-            if (ui->Choice(c, onoff, 2, &sel)) { g_v[i] = sel; changed = 1; }
+            static const wchar_t *holdToggle[] = { L"Hold", L"Toggle" }, *toggleHold[] = { L"Toggle", L"Hold" };
+            const wchar_t **names = i == S_CROUCH ? holdToggle : i == S_COMBAT ? toggleHold : onoff;
+            if (ui->Choice(c, names, 2, &sel)) { g_v[i] = sel; changed = 1; }
         } else if (ui->size >= offsetof(HearthUiV1, Slider) + sizeof ui->Slider && ui->Slider) {
             if (ui->Slider(c, s->label, &g_v[i], s->minValue, s->maxValue, s->step, s->step < 1 ? L"%.2f" : L"%.0f")) changed = 1;
         }
@@ -214,7 +222,8 @@ static void draw_settings(const HearthUiV1 *ui, HearthUiCtx *c)
     }
     ui->Help(c, L"Controls bar: the controller's buttons along the top. Reticle: the ring where you aim. "
                 L"Dead zones: how far a stick moves before it counts. Snap distance: how close to your aim "
-                L"something usable must be for the reticle to jump onto it (0 = never).");
+                L"something usable must be for the reticle to jump onto it (0 = never). Crouch / combat button: "
+                L"press on and off, or hold.");
     if (changed) { apply_values(g_v); g_dirtyAt = GetTickCount() | 1; }
 }
 

@@ -435,6 +435,32 @@ static void one_frame(void)
 }
 static int one_busy(void) { return g_one.stage != 0 || (int)(g_one.blockUntil - GetTickCount()) > 0; }
 
+/* buttons bound to an action in a mode, as pressed right now (ignoring tap/hold/toggle and mode-switch blocking) */
+static int held_for(GcMode mode, GcAction act, uint32_t btn)
+{
+    for (int k = 0; k < GC_NBTN; k++)
+        if (g_bind.b[mode][k].action == act && (btn & (1u << k))) return 1;
+    return 0;
+}
+/* crouch: press on/off (the setting's default) or hold */
+static int crouch_on(GcMode mode, uint32_t btn, const GcActions *a)
+{
+    static int latched;
+    if (a->pressed[GC_ACT_CROUCH]) latched = !latched;
+    return g_gcCfg.crouchToggle ? latched : held_for(mode, GC_ACT_CROUCH, btn);
+}
+/* combat on a hold (the setting's default): press -> fight, let go -> guard down, through the game's own toggle key.
+   The raw button is read in both modes, since the mode switch would otherwise swallow the held button. */
+static int g_combatPulse;
+static void combat_hold(GcMode mode, uint32_t btn)
+{
+    static int was;
+    if (mode != GC_EXPLORE && mode != GC_COMBAT) { was = 0; return; }
+    int held = held_for(GC_EXPLORE, GC_ACT_TOGGLE_COMBAT, btn) || held_for(GC_COMBAT, GC_ACT_TOGGLE_COMBAT, btn);
+    if (held != was && !g_combatPulse && held != gc_game_combat()) g_combatPulse = 3;
+    was = held;
+}
+
 static void interact_frame(float dt)
 {
     if (g_ia.check && (g_ia.wait -= dt) <= 0) {
@@ -845,7 +871,7 @@ static void tick(void)
             g_world.run = lx * lx + ly * ly > 0.8f;
             g_world.sprint = a.active[GC_ACT_SPRINT];
             g_world.mouse = 0;
-            g_world.keys = a.active[GC_ACT_CROUCH] ? 0x10u : 0;
+            g_world.keys = crouch_on(mode, btn, &a) ? 0x10u : 0;
             g_world.valid = 1;
         } else {
             g_world.valid = 0;
@@ -903,7 +929,7 @@ static void tick(void)
     g_world.run = lx * lx + ly * ly > 0.8f;
     g_world.sprint = a.active[GC_ACT_SPRINT];
     g_world.mouse = (a.active[GC_ACT_ATTACK] ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
-    g_world.keys = (a.active[GC_ACT_ALT_ATTACK] ? 0x80u : 0) | (a.active[GC_ACT_CROUCH] ? 0x10u : 0) |
+    g_world.keys = (a.active[GC_ACT_ALT_ATTACK] ? 0x80u : 0) | (crouch_on(mode, btn, &a) ? 0x10u : 0) |
                    (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
     g_world.valid = 1;
 
@@ -977,7 +1003,11 @@ static void tick(void)
     if (g_out[OUT_USE].down && (g_out[OUT_USE].sc == (0x8000 | VK_LBUTTON)) != (mode != GC_COMBAT)) set_out(OUT_USE, 0, 0);
     set_out(OUT_USE, a.active[GC_ACT_USE] && (mode != GC_COMBAT || g_view.reticle) && (mode == GC_COMBAT || !one_busy() || g_out[OUT_USE].down),
             mode == GC_COMBAT ? key_scan(GC_BIND_INTERACT) : 0x8000 | VK_LBUTTON);
-    set_out(OUT_COMBAT, a.active[GC_ACT_TOGGLE_COMBAT], key_scan(GC_BIND_TOGGLE_COMBAT));
+    if (g_gcCfg.combatHold) {
+        combat_hold(mode, btn);
+        set_out(OUT_COMBAT, g_combatPulse > 0, key_scan(GC_BIND_TOGGLE_COMBAT));
+        if (g_combatPulse > 0) g_combatPulse--;
+    } else set_out(OUT_COMBAT, a.active[GC_ACT_TOGGLE_COMBAT], key_scan(GC_BIND_TOGGLE_COMBAT));
     set_out(OUT_SWITCH, a.active[GC_ACT_SWITCH_EQUIPPED], key_scan(GC_BIND_SWITCH_EQUIP));
     set_out(OUT_INVENTORY, a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
     set_out(OUT_JOURNAL, a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
