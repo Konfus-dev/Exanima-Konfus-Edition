@@ -952,6 +952,7 @@ static void tick(void)
             g_restX = fx; g_restY = fy; g_snapR = g_gcCfg.snapRadius * 1.2f * ch / 1080.0f;
         }
         wasFree = freePtr;
+        static int wasCombat;
         if (freePtr) {
             float sx = orbit ? 0 : rx, sy = orbit ? 0 : ry;
             if (sx * sx + sy * sy > 0.0004f) {          /* yours to move: no snap while you steer */
@@ -964,10 +965,34 @@ static void tick(void)
             if (fy < 0) fy = 0;
             if (fx > cw - 1) fx = (float)(cw - 1);
             if (fy > ch - 1) fy = (float)(ch - 1);
+            if (mode == GC_COMBAT) {                    /* pinned to the ground near you, not to the screen: the game faces
+                                                           you toward the pointer and its combat camera follows you round, so
+                                                           a pointer fixed on screen would chase itself in circles */
+                static float off[2]; static int have;
+                float me[3], f[3];
+                if (!wasCombat || !have) {
+                    have = gc_game_facing(f);
+                    float fl = sqrtf(f[0] * f[0] + f[2] * f[2]);
+                    if (have && fl > 1e-4f) { off[0] = f[0] / fl * 220.0f; off[1] = f[2] / fl * 220.0f; } else have = 0;
+                }
+                if (have && sx * sx + sy * sy > 0.0004f) {
+                    float d[3]; gc_cam_relative(R, U, sx, sy, d);
+                    off[0] += d[0] * 700.0f * dt; off[1] += d[2] * 700.0f * dt;
+                    float L = sqrtf(off[0] * off[0] + off[1] * off[1]);
+                    if (L > 700.0f) { off[0] *= 700.0f / L; off[1] *= 700.0f / L; }
+                    if (L < 60.0f && L > 1e-3f) { off[0] *= 60.0f / L; off[1] *= 60.0f / L; }
+                }
+                int px, py;
+                if (have && gc_game_player_pos(me)) {
+                    float w[3] = { me[0] + off[0], me[1], me[2] + off[1] };
+                    if (gc_game_world_to_client(w, &px, &py)) { fx = (float)px; fy = (float)py; }
+                }
+            }
             if (mode == GC_EXPLORE && still > 0.3f && !orbit && idle > 0.5f && g_gcCfg.snapRadius > 0 && !a.active[GC_ACT_USE]) g_view.snapped = snap_screen(hwnd, dt, &fx, &fy);
             x = (int)fx; y = (int)fy;
         } else g_snapHave = 0;
         g_view.rx = x; g_view.ry = y;
+        wasCombat = freePtr && mode == GC_COMBAT;
         if (mode == GC_COMBAT && freePtr && g_log && g_combatLogs < 300) {   /* does facing follow the pointer? */
             static DWORD at; DWORD now = GetTickCount();
             float f[3] = { 0 }, R[3], U[3];
