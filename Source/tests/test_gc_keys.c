@@ -16,6 +16,8 @@ static void test_action_ids(void)
     CHECK(gc_keyact_id(21) == NULL);              /* unused slot in the game's table */
     CHECK(!strcmp(gc_keyact_id(GC_KEY_TRANSFER), "Transfer") && !strcmp(gc_keyact_id(GC_KEY_EQUIP), "Equip"));
     CHECK(gc_keyact_game(GC_KEY_TRANSFER) == 0 && gc_keyact_game(GC_KEY_EQUIP) == 0);
+    CHECK(!strcmp(gc_keyact_id(GC_KEY_JAB), "Jab") && !strcmp(gc_keyact_id(GC_KEY_OVERHEAD), "Overhead"));
+    CHECK(gc_keyact_game(GC_KEY_JAB) == 0 && gc_keyact_game(GC_KEY_OVERHEAD) == 0);
     CHECK(gc_keyact_id(GC_NKEYACT) == NULL);
     for (int i = 0; i < GC_NKEYACT; i++)
         if (gc_keyact_id(i)) { CHECK(gc_keyact_from_id(gc_keyact_id(i)) == i); CHECK(gc_keyact_label(i) != NULL); }

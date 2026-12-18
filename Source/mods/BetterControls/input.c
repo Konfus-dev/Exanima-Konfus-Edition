@@ -169,6 +169,7 @@ void tick(void)
     if (!have || g_paused || g_view.source != GC_SRC_PAD) {   /* the mouse & keyboard drive: the controller steps right back */
         if (g_view.active || was == GC_SRC_PAD) stop_driving(raw);
         g_view.active = 0;
+        g_kbJab = g_kbOver = 0;                         /* set again by mouse_frame while the keys are held */
         if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode, dt); else g_hand = 0;
         prevBtn = btn; prevHearth = hearth;
         return;

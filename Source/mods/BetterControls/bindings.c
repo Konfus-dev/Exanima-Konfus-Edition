@@ -3,11 +3,11 @@
 
 static const char *const k_actId[GC_NACT] = {
     "None", "Attack", "AltAttack", "Block", "Use", "ToggleCombat", "SwitchEquipped", "Sprint",
-    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "HearthMenu",
+    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "Overhead", "HearthMenu",
     "Click", "RightClick", "Back", "ScrollUp", "ScrollDown", "Transfer", "Equip" };
 static const char *const k_actLabel[GC_NACT] = {
-    "-", "Attack", "Alt attack", "Block", "Interact", "Combat", "Switch", "Sprint",
-    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Mods menu",
+    "-", "Slash", "Jab", "Block", "Interact", "Combat", "Switch", "Sprint",
+    "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Overhead", "Mods menu",
     "Click", "Right click", "Back", "Scroll up", "Scroll down", "Transfer", "Equip" };
 static const char *const k_btnId[GC_NBTN] = {
     "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "Start", "Back",
@@ -64,9 +64,10 @@ void gc_bindings_default(GcBindings *o)
 
     B(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);
     B(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
-    B(GC_COMBAT, GC_BTN_B, GC_ACT_ALT_ATTACK, GC_HOLD);
-    B(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);
-    B(GC_COMBAT, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);
+    B(GC_COMBAT, GC_BTN_LB, GC_ACT_ALT_ATTACK, GC_HOLD);  /* jab */
+    B(GC_COMBAT, GC_BTN_RB, GC_ACT_OVERHEAD, GC_HOLD);    /* overhead (RT slashes) */
+    B(GC_COMBAT, GC_BTN_B, GC_ACT_BLOCK, GC_HOLD);
+    B(GC_COMBAT, GC_BTN_X, GC_ACT_SPRINT, GC_HOLD);
     B(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
     B(GC_COMBAT, GC_BTN_L3, GC_ACT_CROUCH, GC_TOGGLE);   /* the game crouches only in combat stance (0xC25A0), while its key is held */
     B(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP);
@@ -94,6 +95,8 @@ void gc_bindings_default(GcBindings *o)
     B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     B(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
     o->key[GC_COMBAT][GC_KEY_LOCK_ON] = 4;                /* middle mouse button */
+    o->key[GC_COMBAT][GC_KEY_JAB] = 'E';                  /* (Alt + click and a double click still work the game's way) */
+    o->key[GC_COMBAT][GC_KEY_OVERHEAD] = 'Z';
     o->key[GC_INVENTORY][GC_KEY_TRANSFER] = 0x10;         /* Shift + left click */
     o->key[GC_INVENTORY][GC_KEY_EQUIP] = 0x11;            /* Ctrl + left click */
 #undef B

@@ -155,7 +155,7 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     widen(gc_keyact_label(i), l, 48);
     _snwprintf(head, 159, L"Press a key or mouse button for \"%ls\" in %ls.", l, k_modes[g_mode]); head[159] = 0;
     ui->Text(c, head, HEARTH_TEXT_HEADING);
-    ui->Text(c, i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON ? L"Esc cancels. Mouse buttons work too." : L"Esc cancels.", HEARTH_TEXT_DIM);
+    ui->Text(c, i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON || i == GC_KEY_JAB || i == GC_KEY_OVERHEAD ? L"Esc cancels. Mouse buttons work too." : L"Esc cancels.", HEARTH_TEXT_DIM);
     if (ui->Button(c, gc_keyact_game(i) ? L"Use Exanima's own key" : L"No key", 0, 1)) { g_b.key[g_mode][i] = 0; store(); g_picking = 0; return; }
     ui->SameLine(c);
     if (ui->Button(c, L"Cancel", 0, 1)) { g_picking = 0; return; }
@@ -165,7 +165,7 @@ static void pick_key(const HearthUiV1 *ui, HearthUiCtx *c)
     lastDraw = now;
     /* a mouse button counts on release, so clicking the buttons above never binds it; only for actions the
        game reads as held (movement, run, crouch, orbit, look, grab, alternate attack) */
-    int mouseOk = i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON;
+    int mouseOk = i <= GC_BIND_INTERACT || i == GC_BIND_ALT_ATTACK || i == GC_KEY_LOCK_ON || i == GC_KEY_JAB || i == GC_KEY_OVERHEAD;
     if (pendingMouse && !(GetAsyncKeyState(pendingMouse) & 0x8000)) {
         g_b.key[g_mode][i] = (uint16_t)pendingMouse; pendingMouse = 0;
         store(); g_picking = 0; return;

@@ -7,12 +7,12 @@
 static const char *const k_id[GC_NKEYACT] = {
     "Forward", "Back", "Left", "Right", "Run", "Crouch", "OrbitCamera", "CursorLook", "Interact",
     "ToggleCombat", "Inventory", "Skills", "Journal", "AltAttack", "SwitchEquipped", "Talk",
-    "PowerBar", "PowerTree", "PrevPower", "NextPower", "UsePower", NULL, "FlipWeapon", "LockOn", "Transfer", "Equip" };
+    "PowerBar", "PowerTree", "PrevPower", "NextPower", "UsePower", NULL, "FlipWeapon", "LockOn", "Transfer", "Equip", "Jab", "Overhead" };
 static const char *const k_label[GC_NKEYACT] = {
     "Forward", "Back", "Left", "Right", "Run / sprint", "Crouch", "Orbit camera", "Cursor look",
     "Grab (interact key)", "Combat on/off", "Inventory", "Skills", "Journal", "Alternate attack",
     "Switch equipped", "Talk", "Power bar", "Power tree", "Previous power", "Next power", "Use power",
-    NULL, "Flip weapon", "Lock on (combat)", "Transfer (hold + click)", "Equip (hold + click)" };
+    NULL, "Flip weapon", "Lock on (combat)", "Transfer (hold + click)", "Equip (hold + click)", "Jab (combat)", "Overhead (combat)" };
 
 int gc_keyact_game(int i) { return i >= 0 && i < GC_KEY_LOCK_ON && i != 21; }
 

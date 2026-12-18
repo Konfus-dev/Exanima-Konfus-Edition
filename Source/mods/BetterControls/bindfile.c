@@ -118,6 +118,14 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *x = &out->b[GC_INVENTORY][GC_BTN_X];
         if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
     }
+    if (version < 8) {                                   /* combat: LB jab, RB overhead, B block, X sprint (each still on its old default) */
+        GcBinding *c = out->b[GC_COMBAT];
+        static const struct { int btn; GcAction was; GcAction now; } mv[] = {
+            { GC_BTN_LB, GC_ACT_BLOCK, GC_ACT_ALT_ATTACK }, { GC_BTN_RB, GC_ACT_SPRINT, GC_ACT_OVERHEAD },
+            { GC_BTN_B, GC_ACT_ALT_ATTACK, GC_ACT_BLOCK }, { GC_BTN_X, GC_ACT_NONE, GC_ACT_SPRINT } };
+        for (unsigned i = 0; i < sizeof mv / sizeof mv[0]; i++)
+            if (c[mv[i].btn].action == mv[i].was) { c[mv[i].btn].action = mv[i].now; c[mv[i].btn].style = GC_HOLD; if (upgraded) *upgraded = 1; }
+    }
     if (version < 7) {                                   /* crouch works only in combat stance: off Explore B, onto Combat L3 */
         if (out->b[GC_EXPLORE][GC_BTN_B].action == GC_ACT_CROUCH) {
             out->b[GC_EXPLORE][GC_BTN_B].action = GC_ACT_NONE; out->b[GC_EXPLORE][GC_BTN_B].style = GC_HOLD;

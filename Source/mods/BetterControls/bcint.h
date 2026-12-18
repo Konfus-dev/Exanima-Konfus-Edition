@@ -13,6 +13,7 @@
 #include "sticks.h"
 #include "keys.h"
 #include "snap.h"
+#include "strike.h"
 
 typedef struct { int was, kind; DWORD at; } GcOneTrack;
 enum { OUT_USE, OUT_COMBAT, OUT_SWITCH, OUT_INVENTORY, OUT_JOURNAL, OUT_PAUSE, OUT_HEARTH,
@@ -21,7 +22,7 @@ enum { QD_IDLE, QD_PLACE, QD_PRESS, QD_NUDGE, QD_MOVE, QD_DROP, QD_CLICK2, QD_EN
 #define SC_ESC 0x01u
 #define LOCK_RANGE 1500.0f                              /* ~15 m (world units are cm) */
 
-typedef struct { int valid; float move[3], aim[3]; int run, sprint; uint32_t keys, mouse; } GcWorldT;
+typedef struct { int valid; float move[3], aim[3]; int run, sprint; uint32_t keys, mouse; int slash, jab, over; } GcWorldT;
 typedef struct { int down; uint32_t sc; } GcOutT;
 typedef struct { void *who; uintptr_t cls; int isChar; float p[3]; } GcAncT;
 typedef struct { DWORD last; int lastKind; float wait; int check, kind, talkFrames; } GcIaT;
@@ -49,6 +50,7 @@ extern GcFrameView g_view;
 extern int g_steam, g_paused, g_slot;
 extern LARGE_INTEGER g_freq, g_last;
 extern GcWorldT g_world;
+extern volatile int g_kbJab, g_kbOver;   /* keyboard (combat): the jab / overhead keys held */
 extern const float g_zero[3];
 extern GcOutT g_out[OUT_N];
 extern uint8_t g_ownHeld[256];

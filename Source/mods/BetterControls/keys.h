@@ -5,10 +5,12 @@
 /* The game's own key table, in its order (slot 21 is unused): Forward, Back, Left, Right, Run,
    Crouch, OrbitCamera, CursorLook, Interact (grab), ToggleCombat, Inventory, Skills, Journal,
    AltAttack, SwitchEquipped, Talk, PowerBar, PowerTree, PrevPower, NextPower, UsePower, -, FlipWeapon. */
-#define GC_NKEYACT 26
+#define GC_NKEYACT 28
 #define GC_KEY_LOCK_ON 23              /* Better Controls' own: lock on to an enemy in combat (not one of the game's keys) */
 #define GC_KEY_TRANSFER 24             /* own: hold + left click in inventory windows = move to the other side */
 #define GC_KEY_EQUIP 25                /* own: hold + left click = equip */
+#define GC_KEY_JAB 26                  /* own (combat): a jab - the game's alternate attack with the attack */
+#define GC_KEY_OVERHEAD 27             /* own (combat): an overhead - the game's quick double attack press */
 int gc_keyact_game(int i);             /* 1 if i is one of the game's own key actions (0..22 except 21) */
 const char *gc_keyact_id(int i);       /* "Forward".."FlipWeapon"; NULL for slot 21 or out of range */
 const char *gc_keyact_label(int i);    /* "Forward", "Grab (interact key)"... */

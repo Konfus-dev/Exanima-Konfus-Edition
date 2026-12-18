@@ -1,8 +1,11 @@
 /* Better Controls - world.c */
 #include "bcint.h"
 
+volatile int g_kbJab, g_kbOver;
+
 void my_poll(void)
 {
+    static GcStrike strike;
     check_steam();
     if (!g_steam) gc_game_native_pad_off();
     g_nextPoll();                                       /* Steam's path when it's on; nothing otherwise */
@@ -26,9 +29,16 @@ void my_poll(void)
            more than ~120 degrees off (0xC0111), so a big ask would just stall */
         if (gc_game_aim_smooth(cur)) gc_aim_limit(cur, aim, 1.0f);
         memcpy(sent, aim, 12);
+        uint32_t sm, sk;
+        gc_strike_step(&strike, g_world.slash, g_world.jab, g_world.over, &sm, &sk);
         gc_game_write_pad(g_world.move, aim, g_world.run, g_world.sprint);
-        gc_game_or_bits(g_world.keys, g_world.mouse);
-    } else gc_game_write_pad(g_zero, g_zero, 0, 0);
+        gc_game_or_bits(g_world.keys | sk, g_world.mouse | sm);
+    } else {
+        gc_game_write_pad(g_zero, g_zero, 0, 0);
+        uint32_t sm, sk;                                /* the keyboard's jab / overhead keys (combat) */
+        gc_strike_step(&strike, 0, g_kbJab, g_kbOver, &sm, &sk);
+        if (sm || sk) gc_game_or_bits(sk, sm);
+    }
 }
 
 /* crouch / alternate attack: what the game makes of them, on pressing and half a second later (the log) */
@@ -97,14 +107,14 @@ int world_sticks(const GcTick *t, GcWorldFrame *wf)
     wf->freePtr = !g_lock.on;
     g_world.run = lx * lx + ly * ly > 0.8f;
     g_world.sprint = a.active[GC_ACT_SPRINT];
-    /* the game's alternate attack is a modifier held during an attack (Alt + left click; it only counts while
-       an attack is under way, 0xC283E), so the button does both: B jabs */
-    int alt = a.active[GC_ACT_ALT_ATTACK];
+    /* slash / jab / overhead: turned into the game's attack inputs once a poll (strike.c, in my_poll) */
+    g_world.slash = a.active[GC_ACT_ATTACK];
+    g_world.jab = a.active[GC_ACT_ALT_ATTACK];
+    g_world.over = a.active[GC_ACT_OVERHEAD];
     int crouch = crouch_on(mode, btn, &a);
-    g_world.mouse = (a.active[GC_ACT_ATTACK] || alt ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
-    g_world.keys = (alt ? 0x80u : 0) | (crouch ? 0x10u : 0) |
-                   (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
-    move_log(crouch, alt, L"controller");
+    g_world.mouse = a.active[GC_ACT_BLOCK] ? 2u : 0;
+    g_world.keys = (crouch ? 0x10u : 0) | (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
+    move_log(crouch, g_world.jab, L"controller");
     g_world.valid = 1;
     wf->still = still;
     return 1;

@@ -23,5 +23,6 @@ t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
 [ -f test_gc_sticks.c ] && t test_gc_sticks test_gc_sticks.c ../mods/BetterControls/sticks.c -lm
 [ -f test_gc_pad.c ] && t test_gc_pad test_gc_pad.c ../mods/BetterControls/pad.c ../mods/BetterControls/bindings.c
 [ -f test_gc_snap.c ] && t test_gc_snap test_gc_snap.c ../mods/BetterControls/snap.c -lm
+[ -f test_gc_strike.c ] && t test_gc_strike test_gc_strike.c ../mods/BetterControls/strike.c
 [ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
 exit $rc

@@ -29,8 +29,8 @@ static void test_defaults_match_spec_table(void)
     W(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
     /* Combat: only A interacts, RT attacks */
     W(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);        W(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_B, GC_ACT_ALT_ATTACK, GC_HOLD); W(GC_COMBAT, GC_BTN_LB, GC_ACT_BLOCK, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);    W(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
+    W(GC_COMBAT, GC_BTN_LB, GC_ACT_ALT_ATTACK, GC_HOLD); W(GC_COMBAT, GC_BTN_RB, GC_ACT_OVERHEAD, GC_HOLD);   /* jab, overhead; RT slashes */
+    W(GC_COMBAT, GC_BTN_B, GC_ACT_BLOCK, GC_HOLD);      W(GC_COMBAT, GC_BTN_X, GC_ACT_SPRINT, GC_HOLD);    W(GC_COMBAT, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
     W(GC_COMBAT, GC_BTN_L3, GC_ACT_CROUCH, GC_TOGGLE);   /* the game crouches only in combat stance */
     W(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP); W(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     W(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);   W(GC_COMBAT, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
@@ -128,6 +128,9 @@ static void test_lock_on(void)
     GcBindings d; gc_bindings_default(&d);
     CHECK(d.key[GC_COMBAT][GC_KEY_LOCK_ON] == 4);          /* middle mouse button */
     CHECK(d.key[GC_EXPLORE][GC_KEY_LOCK_ON] == 0);
+    CHECK(d.key[GC_COMBAT][GC_KEY_JAB] == 'E' && d.key[GC_COMBAT][GC_KEY_OVERHEAD] == 'Z');
+    CHECK(gc_action_allowed(GC_COMBAT, GC_ACT_OVERHEAD) && !gc_action_allowed(GC_MENU, GC_ACT_OVERHEAD));
+    CHECK(!strcmp(gc_action_id(GC_ACT_OVERHEAD), "Overhead") && !strcmp(gc_action_label(GC_ACT_ALT_ATTACK), "Jab"));
 }
 
 int main(void)
