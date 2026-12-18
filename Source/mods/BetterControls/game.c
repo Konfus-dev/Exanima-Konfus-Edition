@@ -443,15 +443,21 @@ void gc_game_inv_layout(GcInvLayout *l)
             else if (tag == GC_TAG_INVENTORY && v == GC_RVA_VMT_CHARVIEW) { child_rect(w, c, &l->charView); if (c == hov) l->hover = 2; }
             else if (tag == GC_TAG_LOOT && v == GC_RVA_VMT_ITEMCONTAINER) {
                 GcRect r = { 0, 0, 0, 0, 0 };
-                child_rect(w, c, &r);                        /* a loot window has two lists: the lower one is the bag */
-                if (r.have && (!l->lootList.have || r.y > l->lootList.y)) l->lootList = r;
+                child_rect(w, c, &r);                        /* a loot window has two lists: items show in the top one */
+                if (r.have && (!l->lootList.have || r.y < l->lootList.y)) l->lootList = r;
                 if (c == hov) l->hover = 3;
             }
         }
     }
 }
 
-int gc_game_dragging(void) { return ok(ptr_at(*AT(uint8_t *, GC_RVA_GUI_CURSOR), 0x48)); }
+int gc_game_dragging(void)                       /* the pointer's drag (set by 0x105260): 0xFB01/0xFB02 at +0x70 */
+{
+    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR);
+    if (!ok(cur)) return 0;
+    uint32_t op = *(uint32_t *)(cur + 0x70);
+    return op == 0xFB01 || op == 0xFB02;
+}
 
 int gc_game_probe_windows(char *out, int n)
 {

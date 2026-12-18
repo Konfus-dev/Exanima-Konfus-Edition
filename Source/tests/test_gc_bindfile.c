@@ -10,7 +10,7 @@ static void test_roundtrip_defaults(void)
     GcBindings d, b; gc_bindings_default(&d);
     char buf[8192]; int n = gc_bindfile_write(&d, buf, sizeof buf);
     CHECK(n > 0 && (int)strlen(buf) == n);
-    CHECK(strstr(buf, "[BetterControls]\r\nVersion=4\r\n") == buf);
+    CHECK(strstr(buf, "[BetterControls]\r\nVersion=5\r\n") == buf);
     CHECK(strstr(buf, "[Explore]\r\n") && strstr(buf, "A=Use,hold\r\n") && strstr(buf, "RB=Sprint,hold\r\n"));
     int newer = 9; memset(&b, 0x55, sizeof b);
     CHECK(gc_bindfile_parse(buf, &b, &newer, NULL) == 0);
@@ -82,7 +82,10 @@ static void test_version3_gets_transfer_equip(void)
 {
     GcBindings b; int up = 9;
     CHECK(gc_bindfile_parse("[BetterControls]\nVersion=3\n[Inventory]\nY=Inventory,tap\nX=RightClick,hold\n", &b, NULL, &up) == 0);
-    CHECK(up == 1 && b.b[GC_INVENTORY][GC_BTN_Y].action == GC_ACT_TRANSFER && b.b[GC_INVENTORY][GC_BTN_X].action == GC_ACT_EQUIP);
+    CHECK(up == 1 && b.b[GC_INVENTORY][GC_BTN_Y].action == GC_ACT_INVENTORY && b.b[GC_INVENTORY][GC_BTN_X].action == GC_ACT_EQUIP);
+    CHECK(b.b[GC_INVENTORY][GC_BTN_R3].action == GC_ACT_TRANSFER);
+    up = 9; CHECK(gc_bindfile_parse("[BetterControls]\nVersion=4\n[Inventory]\nY=Transfer,tap\nR3=None\n", &b, NULL, &up) == 0);
+    CHECK(up == 1 && b.b[GC_INVENTORY][GC_BTN_Y].action == GC_ACT_INVENTORY && b.b[GC_INVENTORY][GC_BTN_R3].action == GC_ACT_TRANSFER);
     up = 9; CHECK(gc_bindfile_parse("[BetterControls]\nVersion=3\n[Inventory]\nY=Journal,tap\nX=RightClick,hold\n", &b, NULL, &up) == 0);
     CHECK(b.b[GC_INVENTORY][GC_BTN_Y].action == GC_ACT_JOURNAL && b.b[GC_INVENTORY][GC_BTN_X].action == GC_ACT_EQUIP);   /* own choice kept */
 }
@@ -96,7 +99,7 @@ static void test_utf8_bom_ignored(void)
 static void test_newer_version_flag(void)
 {
     GcBindings b; int newer = 0;
-    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=5\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=6\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
     CHECK(newer == 1);
     CHECK(b.b[GC_MENU][GC_BTN_Y].action == GC_ACT_BACK);
 }

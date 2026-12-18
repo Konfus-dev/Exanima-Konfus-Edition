@@ -15,10 +15,10 @@ FOUR MODES, BOTH DEVICES (they switch by themselves)
 
 ONE INTERACT BUTTON
   Mouse: left click.   Controller: A or RT (in combat only A - RT attacks).
-  Tap: use, pick up, open a door.  Double: open a body or chest, talk.
+  One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
   Hold: move, drag, throw.
   The pointer turns into a hand over anything you can use; on the controller the
-  reticle turns gold (and snaps onto usable things near your aim).
+  reticle turns gold (and snaps onto usable things near your aim once you slow down; not while walking).
 
 CONTROLLER
   Left stick walk (push fully to run)        Right stick aim / turn
@@ -34,7 +34,7 @@ CONTROLLER
               B back, LB/RB scroll.
   Inventory:  left stick walks, right stick moves the pointer, A/RT click,
               LT right click, B closes the window, LB/RB scroll.
-              Y: the item under the pointer to the other side (chest/body <-> you).
+              Y: your inventory (beside a chest or body).  R3: the item under the pointer to the other side.
               X: equip the item under the pointer (weapons to your main hand).
               Keyboard & mouse: Shift + click = to the other side, Ctrl + click = equip.
   Back + Start together: pause the controller (again to resume).

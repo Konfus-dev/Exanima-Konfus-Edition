@@ -280,6 +280,7 @@ static void hide_cursor(int hide)
    the part under the aim (a limb), which then holds in turn. */
 static struct { void *who; uintptr_t cls; int isChar; float p[3]; } g_anc;
 static int g_snapHave;                                  /* an anchor is set */
+static int g_snapSmooth; static float g_snapAim[3], g_snapLost, g_snapLimbT;   /* steadying */
 
 static int anchor_world(float w[3])
 {
@@ -301,7 +302,7 @@ static void anchor_set(void *who, int kind, const float w[3])
 
 static float dist_xz(const float a[3], const float b[3]) { float x = a[0] - b[0], z = a[2] - b[2]; return sqrtf(x * x + z * z); }
 
-static void snap(HWND hwnd)
+static void snap(HWND hwnd, float dt)
 {
     float pos[3]; RECT rc;
     if (!gc_game_player_pos(pos) || !GetClientRect(hwnd, &rc) || rc.bottom < 64) return;
@@ -332,24 +333,32 @@ static void snap(HWND hwnd)
     if (haveA) {                                        /* hold on while it's still there and you aim near it */
         int seen = 0;
         for (int i = 0; i < n && !seen; i++) seen = h[i].who == g_anc.who;
-        if (!seen || dist_xz(aimPt, A) > 2 * g_gcCfg.snapRadius) { g_snapHave = 0; haveA = 0; }
-        else if (g_anc.isChar && dist_xz(aimPt, A) > 40) {   /* off the middle of a character: the part you aim at */
+        g_snapLost = seen ? 0 : g_snapLost + dt;          /* a missed sample or two isn't losing it */
+        g_snapLimbT += dt;
+        if (g_snapLost > 0.3f || dist_xz(aimPt, A) > 2 * g_gcCfg.snapRadius) { g_snapHave = 0; haveA = 0; }
+        else if (g_anc.isChar && dist_xz(aimPt, A) > 60 && g_snapLimbT > 0.3f) {   /* off the middle of a character: the part you aim at */
             int bi = -1; float bd = dist_xz(aimPt, A) - 20;
             for (int i = 0; i < n; i++)
                 if (h[i].who == g_anc.who && dist_xz(h[i].pos, aimPt) < bd && dist_xz(h[i].pos, A) > 35) { bi = i; bd = dist_xz(h[i].pos, aimPt); }
-            if (bi >= 0) { anchor_set(g_anc.who, 0x10, h[bi].pos); anchor_world(A); }
+            if (bi >= 0) { anchor_set(g_anc.who, 0x10, h[bi].pos); anchor_world(A); g_snapLimbT = 0; }
         }
     }
     if (!haveA) {                                       /* something new: the middle of the nearest thing */
         GcObject o[32]; void *who[32];
         int m = gc_snap_group(h, n, o, who, 32);
         int best = gc_snap_pick(o, m, aimPt, pos, g_gcCfg.snapRadius);
-        if (best < 0) return;
+        if (best < 0) { g_snapSmooth = 0; return; }
         anchor_set(who[best], o[best].kind, o[best].pos);
+        g_snapLost = 0; g_snapLimbT = 0;
         if (!anchor_world(A)) { g_snapHave = 0; return; }
     }
     float aim[3];
-    if (gc_game_aim_for(A, aim)) { memcpy(g_world.aim, aim, 12); g_view.snapped = 1; }
+    if (gc_game_aim_for(A, aim)) {                      /* glide to it, no twitching */
+        if (!g_snapSmooth) { memcpy(g_snapAim, g_world.aim, 12); g_snapSmooth = 1; }
+        float f = 1.0f - expf(-dt * 12.0f);
+        for (int i = 0; i < 3; i++) g_snapAim[i] += (aim[i] - g_snapAim[i]) * f;
+        memcpy(g_world.aim, g_snapAim, 12); g_view.snapped = 1;
+    } else g_snapSmooth = 0;
 }
 
 /* ---- keyboard & mouse: this mode's keys go into the game's own key table ---- */
@@ -397,6 +406,33 @@ static void interact_press(int kind, const wchar_t *dev)
     if (dbl) { g_ia.check = 1; g_ia.wait = 0.35f; g_ia.kind = kind; }
     g_ia.last = dbl ? 0 : now; g_ia.lastKind = kind;
 }
+
+/* one click opens: a short click on a chest, body, person or item gets the game's double click from us
+   (the second click right after yours, on the same spot); a longer press is left alone (drag / move / throw) */
+typedef struct { int was, kind; DWORD at; } GcOneTrack;
+static struct { int stage, frames, kind; DWORD blockUntil; } g_one;
+static GcOneTrack g_oneMouse, g_onePad;
+static int one_kind(int k) { return k == 1 || k == 4 || k == 8 || k == 0x10; }
+static void one_click(GcOneTrack *s, int down, int kind)
+{
+    DWORD now = GetTickCount();
+    if (down && !s->was) { s->at = now; s->kind = kind; }
+    if (!down && s->was && !g_one.stage && now - s->at < 300 && one_kind(s->kind)) { g_one.stage = 1; g_one.frames = 0; g_one.kind = s->kind; }
+    s->was = down;
+}
+static void one_frame(void)
+{
+    if (!g_one.stage) return;
+    g_one.frames++;
+    if (g_one.stage == 1 && g_one.frames >= 2) {
+        send_scan(0x8000 | VK_LBUTTON, 1); g_one.stage = 2; g_one.frames = 0;
+        interact_press(g_one.kind, L"single click");
+    } else if (g_one.stage == 2 && g_one.frames >= 2) {
+        send_scan(0x8000 | VK_LBUTTON, 0); g_one.stage = 0;
+        g_one.blockUntil = GetTickCount() + 400;          /* a habitual second press on the pad doesn't click a third time */
+    }
+}
+static int one_busy(void) { return g_one.stage != 0 || (int)(g_one.blockUntil - GetTickCount()) > 0; }
 
 static void interact_frame(float dt)
 {
@@ -542,11 +578,12 @@ static void mouse_frame(GcMode mode, float dt)
         float p[3] = { g_lock.pos[0], gc_game_ground_y() + 80.0f, g_lock.pos[2] };
         g_lockAim = gc_game_world_to_client(p, &g_lockAimX, &g_lockAimY);
     }
-    int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0, x, y, kind = 0;
+    int down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) && !owned(VK_LBUTTON), x, y, kind = 0;
     if ((mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world() && pointer_client(&x, &y))
         kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
     g_hand = kind != 0;
     if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");
+    one_click(&g_oneMouse, down && (mode == GC_EXPLORE || mode == GC_INVENTORY), kind);
     /* Shift / Ctrl + click (by default) on an item in an inventory window: quick transfer / equip */
     static int quickKind = -1;
     if (mode == GC_INVENTORY && down && !wasDown && !owned(VK_LBUTTON) && !gc_game_pointer_on_world()) {
@@ -564,8 +601,8 @@ static void mouse_frame(GcMode mode, float dt)
 /* ---- quick transfer / equip: a drag the game does itself (its own weight / slot checks) ----
    Press on the item, check the game picked it up, move the game's pointer to the target, let go; if
    the game still holds it (click-to-place), click once more there. */
-enum { QD_IDLE, QD_PLACE, QD_PRESS, QD_WAIT, QD_MOVE, QD_DROP, QD_CLICK2, QD_END };
-static struct { int stage, frames, kind, sx, sy, tx, ty; float t; } g_qd;   /* kind 0 transfer, 1 equip */
+enum { QD_IDLE, QD_PLACE, QD_PRESS, QD_NUDGE, QD_MOVE, QD_DROP, QD_CLICK2, QD_END };
+static struct { int stage, frames, kind, sx, sy, tx, ty, nx, ny; } g_qd;   /* kind 0 transfer, 1 equip */
 
 static int qd_target(int kind, int *x, int *y)
 {
@@ -588,31 +625,44 @@ static void qd_start(int kind, int x, int y, int held)
     if (g_qd.stage != QD_IDLE) return;
     int tx, ty;
     if (!qd_target(kind, &tx, &ty)) return;
-    g_qd.kind = kind; g_qd.sx = x; g_qd.sy = y; g_qd.tx = tx; g_qd.ty = ty; g_qd.frames = 0; g_qd.t = 0;
-    g_qd.stage = held ? QD_MOVE : QD_PLACE;               /* held: the game already holds it (a mouse click picked it up) */
+    g_qd.kind = kind; g_qd.sx = g_qd.nx = x; g_qd.sy = g_qd.ny = y; g_qd.tx = tx; g_qd.ty = ty; g_qd.frames = 0;
+    g_qd.stage = held ? QD_MOVE : QD_PLACE;               /* held: the game already holds it (a mouse drag) */
     if (g_log) g_log(L"[BetterControls] quick %ls: from %d,%d to %d,%d", kind ? L"equip" : L"transfer", x, y, tx, ty);
 }
 
+/* The game picks an item up only once the pointer moves with the button down: press, nudge it toward the
+   target until the game holds the item, glide there, let go (and click once more if it's still held). */
 static void qd_frame(float dt)
 {
+    (void)dt;
     if (g_qd.stage == QD_IDLE) { g_qdHold = 0; return; }
-    g_qd.frames++; g_qd.t += dt;
-    int onSource = g_qd.stage <= QD_WAIT;
-    g_qdHold = 1; g_qdX = onSource ? g_qd.sx : g_qd.tx; g_qdY = onSource ? g_qd.sy : g_qd.ty;
+    g_qd.frames++;
+    float dx = (float)(g_qd.tx - g_qd.sx), dy = (float)(g_qd.ty - g_qd.sy), d = sqrtf(dx * dx + dy * dy);
+    if (d < 1) d = 1;
     uint32_t lb = 0x8000 | VK_LBUTTON;
     switch (g_qd.stage) {
-    case QD_PLACE: if (g_qd.frames >= 2) { g_qd.stage = QD_PRESS; g_qd.frames = 0; } break;   /* the pointer is there first */
-    case QD_PRESS: send_scan(lb, 1); g_qd.stage = QD_WAIT; g_qd.frames = 0; g_qd.t = 0; break;
-    case QD_WAIT:
-        if (gc_game_dragging() && g_qd.frames >= 2) { g_qd.stage = QD_MOVE; g_qd.frames = 0; }
-        else if (g_qd.t > 0.4f) {                         /* still not picked up: maybe it takes a click */
+    case QD_PLACE: g_qdX = g_qd.sx; g_qdY = g_qd.sy; if (g_qd.frames >= 2) { g_qd.stage = QD_PRESS; g_qd.frames = 0; } break;
+    case QD_PRESS: send_scan(lb, 1); g_qd.stage = QD_NUDGE; g_qd.frames = 0; break;
+    case QD_NUDGE: {
+        float step = 6.0f * g_qd.frames;                  /* client pixels; a few at 1080p, more each frame */
+        g_qd.nx = g_qd.sx + (int)(dx / d * step); g_qd.ny = g_qd.sy + (int)(dy / d * step);
+        g_qdX = g_qd.nx; g_qdY = g_qd.ny;
+        if (gc_game_dragging()) { g_qd.stage = QD_MOVE; g_qd.frames = 0; }
+        else if (g_qd.frames > 20) {
             send_scan(lb, 0);
-            if (gc_game_dragging()) { g_qd.stage = QD_MOVE; g_qd.frames = 0; }
-            else if (g_qd.t > 0.6f) { if (g_log) g_log(L"[BetterControls] quick move: nothing picked up there"); g_qd.stage = QD_END; g_qd.frames = 0; }
+            if (g_log) g_log(L"[BetterControls] quick move: the game didn't pick anything up there");
+            g_qd.stage = QD_END; g_qd.frames = 0;
         }
         break;
-    case QD_MOVE: if (g_qd.frames >= 3) { send_scan(lb, 0); g_qd.stage = QD_DROP; g_qd.frames = 0; } break;
+    }
+    case QD_MOVE: {                                       /* glide over 8 frames so the game follows the pointer */
+        float f = g_qd.frames / 8.0f; if (f > 1) f = 1;
+        g_qdX = g_qd.nx + (int)((g_qd.tx - g_qd.nx) * f); g_qdY = g_qd.ny + (int)((g_qd.ty - g_qd.ny) * f);
+        if (g_qd.frames >= 11) { send_scan(lb, 0); g_qd.stage = QD_DROP; g_qd.frames = 0; }
+        break;
+    }
     case QD_DROP:
+        g_qdX = g_qd.tx; g_qdY = g_qd.ty;
         if (g_qd.frames >= 3) {
             if (gc_game_dragging()) { send_scan(lb, 1); g_qd.stage = QD_CLICK2; }   /* click-to-place: click there */
             else g_qd.stage = QD_END;
@@ -620,18 +670,16 @@ static void qd_frame(float dt)
         }
         break;
     case QD_CLICK2:
-        if (g_qd.frames >= 2) {
-            send_scan(lb, 0);
-            g_qd.stage = QD_END; g_qd.frames = -2;
-        }
+        if (g_qd.frames >= 2) { send_scan(lb, 0); g_qd.stage = QD_END; g_qd.frames = -2; }
         break;
     case QD_END:
         if (g_qd.frames >= 2) {
-            if (g_log) g_log(L"[BetterControls] quick move: %ls", gc_game_dragging() ? L"the game didn't take it there (still held)" : L"done");
+            if (g_log) g_log(L"[BetterControls] quick move: %ls", gc_game_dragging() ? L"the game didn't take it there (still held)" : L"finished");
             g_qd.stage = QD_IDLE; g_qdHold = 0;
         }
-        break;
+        return;
     }
+    g_qdHold = 1;
 }
 
 /* probe for quick transfer / equip: the windows' layout when an inventory opens, the window under
@@ -670,8 +718,9 @@ static void tick(void)
     GcMode mode = gc_mode_choose(mi);
     g_view.mode = mode; g_view.hearthMenu = hearth;
     probe(mode);
-    if (mode != GC_INVENTORY && g_qd.stage != QD_IDLE && g_qd.stage < QD_MOVE) g_qd.stage = QD_IDLE;   /* window gone */
+    if (mode != GC_INVENTORY && g_qd.stage != QD_IDLE && g_qd.stage < QD_NUDGE) g_qd.stage = QD_IDLE;   /* window gone */
     qd_frame(dt);
+    one_frame();
     g_view.pointer = 0;                                 /* set again below while the controller steers a menu pointer */
     g_view.lock = 0; g_lockAim = 0; g_clickHold = 0;
 
@@ -756,7 +805,7 @@ static void tick(void)
             PostMessageW(hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(n * WHEEL_DELTA)), MAKELPARAM(c.x, c.y));
         }
         if (g_qd.stage == QD_IDLE) {                   /* a quick move owns the left button while it runs */
-            set_out(OUT_CLICK, a.active[GC_ACT_CLICK], 0x8000 | VK_LBUTTON);
+            if (!g_one.stage) set_out(OUT_CLICK, a.active[GC_ACT_CLICK], 0x8000 | VK_LBUTTON);
             set_out(OUT_RCLICK, a.active[GC_ACT_RIGHT_CLICK], 0x8000 | VK_RBUTTON);
         }
         if (inv && (a.pressed[GC_ACT_TRANSFER] || a.pressed[GC_ACT_EQUIP]) && !g_out[OUT_CLICK].down)
@@ -770,9 +819,12 @@ static void tick(void)
         set_out(OUT_INVENTORY, inv && a.active[GC_ACT_INVENTORY], key_scan(GC_BIND_INVENTORY));
         set_out(OUT_JOURNAL, inv && a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
         set_out(OUT_PAUSE, inv && a.active[GC_ACT_PAUSE], SC_ESC);
+        static int worldKind;
         if (inv && a.pressed[GC_ACT_CLICK] && gc_game_pointer_on_world()) {   /* clicking the world past the window */
-            int x, y; interact_press(pointer_client(&x, &y) ? gc_game_pick((float)x, (float)y, (float[3]){ 0 }) : 0, L"controller");
-        }
+            int x, y; worldKind = pointer_client(&x, &y) ? gc_game_pick((float)x, (float)y, (float[3]){ 0 }) : 0;
+            interact_press(worldKind, L"controller");
+        } else if (a.pressed[GC_ACT_CLICK]) worldKind = 0;
+        one_click(&g_onePad, inv && a.active[GC_ACT_CLICK], worldKind);
         float R[3], U[3];
         if (inv && gc_game_cam_axes(R, U)) {           /* the world keeps going: walk with the left stick */
             gc_cam_relative(R, U, lx, ly, g_world.move);
@@ -802,9 +854,11 @@ static void tick(void)
         int ix = (int)ox; ox -= ix;
         if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; g_orbitSent = GetTickCount(); SendInput(1, &in, sizeof in); }
     } else gc_cam_relative(R, U, rx, ry, g_world.aim);
+    static float still;                                 /* seconds since you last walked briskly */
     {   /* the right stick untouched: aim ahead of you, the way you walk (and keep it when you stop) */
         static float last[3];
         float m = sqrtf(g_world.move[0] * g_world.move[0] + g_world.move[2] * g_world.move[2]);
+        still = m > 0.35f ? 0 : still + dt;
         if (orbit) {}
         else if (rx * rx + ry * ry > 0.0001f) memcpy(last, g_world.aim, 12);
         else if (m > 0.15f) {
@@ -838,7 +892,8 @@ static void tick(void)
     g_view.snapped = 0;
     if (g_view.reticle) {
         g_view.rx = x; g_view.ry = y;
-        if (mode == GC_EXPLORE && !orbit && g_gcCfg.snapRadius > 0) snap(hwnd); else g_snapHave = 0;
+        int settle = still > 0.5f;                       /* walking: no snap and no reticle; slow down and look: both */
+        if (mode == GC_EXPLORE && !orbit && settle && g_gcCfg.snapRadius > 0) snap(hwnd, dt); else { g_snapHave = 0; g_snapSmooth = 0; }
         g_view.useKind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
         g_view.canUse = mode == GC_EXPLORE && (g_view.useKind != 0 || g_view.snapped);
         {   /* the click lands on the reticle through the game's own pointer slot (no OS cursor warp, which
@@ -854,14 +909,15 @@ static void tick(void)
             if (until && now > until) until = 0;
             g_clickHold = until != 0; g_clickX = cx; g_clickY = cy;
         }
-        g_view.reticleShown = GetTickCount() - rightAt < 3000 || g_view.canUse || orbit;   /* else out of the way */
+        g_view.reticleShown = orbit || (still > 0.5f && (GetTickCount() - rightAt < 3000 || g_view.canUse));   /* else out of the way */
     } else g_view.canUse = 0;
 
     /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse).
        In combat the left button attacks, so there it is Exanima's interact key instead. */
-    if (a.pressed[GC_ACT_USE]) interact_press(g_view.reticle ? g_view.useKind : 0, L"controller");
+    if (a.pressed[GC_ACT_USE] && !one_busy()) interact_press(g_view.reticle ? g_view.useKind : 0, L"controller");
+    one_click(&g_onePad, a.active[GC_ACT_USE] && mode == GC_EXPLORE && !one_busy(), g_view.reticle ? g_view.useKind : 0);
     if (g_out[OUT_USE].down && (g_out[OUT_USE].sc == (0x8000 | VK_LBUTTON)) != (mode != GC_COMBAT)) set_out(OUT_USE, 0, 0);
-    set_out(OUT_USE, a.active[GC_ACT_USE] && (mode != GC_COMBAT || g_view.reticle),
+    set_out(OUT_USE, a.active[GC_ACT_USE] && (mode != GC_COMBAT || g_view.reticle) && (mode == GC_COMBAT || !one_busy() || g_out[OUT_USE].down),
             mode == GC_COMBAT ? key_scan(GC_BIND_INTERACT) : 0x8000 | VK_LBUTTON);
     set_out(OUT_COMBAT, a.active[GC_ACT_TOGGLE_COMBAT], key_scan(GC_BIND_TOGGLE_COMBAT));
     set_out(OUT_SWITCH, a.active[GC_ACT_SWITCH_EQUIPPED], key_scan(GC_BIND_SWITCH_EQUIP));

@@ -345,4 +345,5 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     bool ok = enable();
     logw(L"[BloodGalore] enable() returned %ls; %d game hooks in place through Hearth.", ok ? L"true" : L"false", g_nInst);
     if (!ok) notify(L"Blood Galore didn't start - see the Hearth log.", HEARTH_NOTE_BAD);
+    else notify(L"Blood Galore: on", HEARTH_NOTE_INFO);
 }

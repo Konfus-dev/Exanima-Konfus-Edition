@@ -112,5 +112,8 @@ __declspec(dllexport) void HearthModInitialize(const HearthInitV1 *ctx)
     gc_overlay_init();
     gc_bar_init();
     if (gc_input_start((uint8_t *)GetModuleHandleW(NULL), hc, calls, notify, logw, settings_vk(ctx ? ctx->loaderDir : NULL)) == 0)
+    {
         logw(L"[BetterControls] Ready: left stick moves, right stick aims.");
+        notify(L"Better Controls: on", HEARTH_NOTE_INFO);
+    }
 }

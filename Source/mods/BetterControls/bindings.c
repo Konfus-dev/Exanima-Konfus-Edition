@@ -87,7 +87,8 @@ void gc_bindings_default(GcBindings *o)
     }
     B(GC_MENU, GC_BTN_START, GC_ACT_BACK, GC_TAP);
     B(GC_MENU, GC_BTN_BACK, GC_ACT_BACK, GC_TAP);
-    B(GC_INVENTORY, GC_BTN_Y, GC_ACT_TRANSFER, GC_TAP);   /* the item under the pointer to the other side */
+    B(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);  /* your inventory beside a chest or body */
+    B(GC_INVENTORY, GC_BTN_R3, GC_ACT_TRANSFER, GC_TAP);  /* the item under the pointer to the other side */
     B(GC_INVENTORY, GC_BTN_X, GC_ACT_EQUIP, GC_TAP);      /* ... or onto you */
     B(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
     B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
