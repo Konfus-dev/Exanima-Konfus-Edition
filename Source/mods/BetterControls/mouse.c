@@ -18,6 +18,10 @@ void mouse_frame(GcMode mode, float dt)
         kind = gc_game_pick((float)x, (float)y, (float[3]){ 0 });
     g_hand = kind != 0;
     if (down && !wasDown && (mode == GC_EXPLORE || mode == GC_INVENTORY) && gc_game_pointer_on_world()) interact_press(kind, L"mouse");
+    {   /* the game's own crouch / alternate attack keys: what the game makes of them (the log) */
+        int ck = gc_game_key(GC_BIND_CROUCH), ak = gc_game_key(GC_BIND_ALT_ATTACK);
+        move_log(ck && (GetAsyncKeyState(ck) & 0x8000), ak && (GetAsyncKeyState(ak) & 0x8000), L"keyboard");
+    }
     /* Shift / Ctrl + click (by default) on an item in an inventory window or in the world: quick transfer / equip */
     static int quickKind = -1, qx, qy, qWorld;
     if (mode == GC_INVENTORY && down && !wasDown) {

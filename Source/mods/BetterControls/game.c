@@ -267,6 +267,18 @@ int gc_game_characters(void **out, int *aggro, int cap)
 
 void gc_game_char_pos(void *who, float pos[3]) { memcpy(pos, (const uint8_t *)who + GC_OFF_CHAR_POS, 12); }
 
+int gc_game_move_info(char *out, int n)
+{
+    uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
+    if (!ok(ch)) return 0;
+    /* crouch counts only if 0x12EA is clear or 0xDF4 has 0x200 (0xC258A); it sets 0x100C. The alternate attack
+       counts while an attack is under way and the weapon has one (0x1068 & 0x30, 0xC284B). */
+    snprintf(out, n, "key bits %03x, gate 0x12EA %d, 0xDF4&0x200 %d, crouch amount %.2f, weapon alt 0x1068&0x30 %x",
+             *AT(uint32_t, GC_RVA_KEY_BITS) & 0x3F0, ch[0x12EA], (*(uint32_t *)(ch + 0xDF4) & 0x200) != 0,
+             *(float *)(ch + 0x100C), *(uint32_t *)(ch + 0x1068) & 0x30);
+    return 1;
+}
+
 int gc_game_facing(float f[3])
 {
     uint8_t *ch = *AT(uint8_t *, GC_RVA_PLAYER);
@@ -361,7 +373,9 @@ void gc_game_cursor_look(int look)
     if (look == cur) { if (look == 2) SetCursor(NULL); return; }
     if (!cur) for (int i = 0; i < 7; i++) saved[i] = tab[i];
     HCURSOR c = look == 1 ? LoadCursorW(NULL, (LPCWSTR)IDC_HAND) : NULL;
-    for (int i = 0; i < 7; i++) tab[i] = look ? c : saved[i];
+    /* never hand back an empty entry: one saved before the game loaded its cursors would leave the pointer
+       invisible in its menus (which use the Windows cursor; gameplay draws its own) */
+    for (int i = 0; i < 7; i++) tab[i] = look ? c : saved[i] ? saved[i] : LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
     cur = look;
     int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
     SetCursor(look ? c : (i >= 0 && i < 7 ? tab[i] : NULL));

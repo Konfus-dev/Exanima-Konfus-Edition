@@ -222,7 +222,7 @@ void my_frame(void)
         int showing = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) && ci.hCursor;
         int st = g_hideCursor | showing << 1 | g_view.reticle << 2 | gc_game_controller_mode() << 3 |
                  g_gcCfg.reticle << 4 | (gc_game_cursor_shape() + 1) << 5 | (int)g_view.mode << 10 | g_view.pointer << 13;
-        if (st != last && g_view.active && g_log && g_cursorLogs < 200) {
+        if (st != last && (g_view.active || g_view.mode == GC_MENU) && g_log && g_cursorLogs < 200) {
             last = st; g_cursorLogs++;
             g_log(L"[BetterControls] cursor: want %ls, Windows shows %ls; reticle %d, controller mode %d, reticle setting %d, game shape %d",
                   g_hideCursor ? L"hidden" : L"shown", showing ? L"it" : L"none", g_view.reticle, gc_game_controller_mode(),

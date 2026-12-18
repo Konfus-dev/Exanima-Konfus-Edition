@@ -31,6 +31,25 @@ void my_poll(void)
     } else gc_game_write_pad(g_zero, g_zero, 0, 0);
 }
 
+/* crouch / alternate attack: what the game makes of them, on pressing and half a second later (the log) */
+void move_log(int crouch, int alt, const wchar_t *dev)
+{
+    static int was, lines, pending; static DWORD at; static const wchar_t *what;
+    int now = crouch | alt << 1, pressed = now & ~was;
+    DWORD t = GetTickCount();
+    was = now;
+    if (!g_log || lines >= 60) return;
+    char info[200];
+    if (pressed) {
+        what = (pressed & 2) ? L"alternate attack" : L"crouch";
+        if (gc_game_move_info(info, sizeof info)) { g_log(L"[BetterControls] %ls (%ls): %hs", what, dev, info); lines++; }
+        at = t; pending = 1;
+    } else if (pending && t - at >= 500) {
+        pending = 0;
+        if (gc_game_move_info(info, sizeof info)) { g_log(L"[BetterControls] %ls (%ls) +0.5 s, %ls: %hs", what, dev, now ? L"still held" : L"let go", info); lines++; }
+    }
+}
+
 /* Explore / Combat: the sticks become the game's move (and lock-on aim) values */
 int world_sticks(const GcTick *t, GcWorldFrame *wf)
 {
@@ -78,9 +97,14 @@ int world_sticks(const GcTick *t, GcWorldFrame *wf)
     wf->freePtr = !g_lock.on;
     g_world.run = lx * lx + ly * ly > 0.8f;
     g_world.sprint = a.active[GC_ACT_SPRINT];
-    g_world.mouse = (a.active[GC_ACT_ATTACK] ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
-    g_world.keys = (a.active[GC_ACT_ALT_ATTACK] ? 0x80u : 0) | (crouch_on(mode, btn, &a) ? 0x10u : 0) |
+    /* the game's alternate attack is a modifier held during an attack (Alt + left click; it only counts while
+       an attack is under way, 0xC283E), so the button does both: B jabs */
+    int alt = a.active[GC_ACT_ALT_ATTACK];
+    int crouch = crouch_on(mode, btn, &a);
+    g_world.mouse = (a.active[GC_ACT_ATTACK] || alt ? 1u : 0) | (a.active[GC_ACT_BLOCK] ? 2u : 0);
+    g_world.keys = (alt ? 0x80u : 0) | (crouch ? 0x10u : 0) |
                    (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
+    move_log(crouch, alt, L"controller");
     g_world.valid = 1;
     wf->still = still;
     return 1;

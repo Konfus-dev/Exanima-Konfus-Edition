@@ -135,6 +135,7 @@ void probe(GcMode mode);
 void my_poll(void);
 
 void menu_frame(const GcTick *t);
+void move_log(int crouch, int alt, const wchar_t *dev);
 int world_sticks(const GcTick *t, GcWorldFrame *wf);
 void reticle_frame(const GcTick *t, const GcWorldFrame *wf);
 void world_buttons(const GcTick *t);
