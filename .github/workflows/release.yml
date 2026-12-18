@@ -1,16 +1,15 @@
 # Test -> Build -> Release.
-#   Every push and pull request runs Test and Build (the packages are kept as run artifacts).
-#   Pushing a version tag (v1.2.0) also publishes a GitHub release with both packages.
+#   A push to main runs all three and publishes a release: v<VERSION file>.<commits on main>, e.g. v1.0.83.
+#   A pull request into main runs Test and Build only (main's branch protection requires them to pass).
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
 name: Test, Build, Release
 
 on:
   push:
-    branches: [main, build-mods]
-    tags: ['v*']
+    branches: [main]
   pull_request:
-  workflow_dispatch:
+    branches: [main]
 
 permissions:
   contents: read
@@ -59,12 +58,14 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }       # the commit count is the version's last number
       - name: Install tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 zip unzip
       - name: Version
         id: ver
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}; else v=0.0.0-dev.${GITHUB_SHA::7}; fi
+          v=$(tr -d ' \r\n' < VERSION).$(git rev-list --count HEAD)
+          [ "$GITHUB_EVENT_NAME" = push ] || v=$v-pr.${GITHUB_SHA::7}
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Build the mods
         run: bash Source/build.sh
@@ -97,7 +98,7 @@ jobs:
   # ---------------------------------------------------------------- 3. Release
   release:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build, build-check-windows]
     runs-on: ubuntu-24.04
     permissions:
@@ -118,7 +119,7 @@ jobs:
              - **Linux (Steam / Proton, Steam Deck):** \`Exanima-Konfus-Edition-$VERSION-Linux.tar.gz\`, then run \`./install.sh\`.
           3. Start the game and press **F10**.
 
-          Full guide: [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md). Your saves are backed up before anything changes.
+          Full guide: [README](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/README.md). Your saves are backed up before anything changes.
           NOTES
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Exanima: Konfus Edition $VERSION" --notes-file notes.md --generate-notes
