@@ -15,21 +15,22 @@ FOUR MODES, BOTH DEVICES (they switch by themselves)
 ONE INTERACT BUTTON
   Mouse: left click.   Controller: A or RT (in combat only A - RT attacks).
   One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
-  The pointer turns into a hand over anything you can use; on the controller the
-  reticle turns gold. The right stick moves the pointer like a mouse (as close to you as you
-  like); standing still with it left alone for half a second, it settles on the nearest
-  usable thing. R3 swings the camera round behind where you face.
+  Orange means usable: the mouse pointer turns into an orange hand over anything you
+  can use; on the controller the target circle turns orange. The right stick moves the
+  pointer like a mouse (as close to you as you like); standing still with it left alone
+  for half a second, it settles on the nearest usable thing. R3 turns the camera to
+  look toward your pointer.
 
 CONTROLLER
   Left stick walk (push fully to run)        Right stick pointer
   A / RT  interact (Combat: A interact, RT slash)
   B       -                 X  switch equipped (Combat: sprint)   Y  inventory
   LB      hold + right stick: orbit camera (Combat: jab)
-  RB      sprint (hold; Combat: overhead)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera behind you
+  RB      sprint (hold; Combat: overhead)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera toward pointer
   Start   pause menu      Back  journal      D-pad down  F10 mod menu
   Combat: the left stick moves, the right stick moves the pointer like a mouse and you
-          face it (the camera stays where it is). R3 centres the camera
-          behind you and locks on to an enemy roughly in front of you (ones fighting you
+          face it (the camera stays where it is). R3 turns the camera
+          toward your pointer and locks on to an enemy roughly in front of you (ones fighting you
           first); R3 again lets go. Locked on, the camera keeps pointing at the target;
           flick the right stick left/right to switch. It moves on when the target falls.
   Attacks: RT slash (from the side the pointer is on), LB jab, RB overhead. On the

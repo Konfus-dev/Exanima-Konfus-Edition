@@ -1,6 +1,6 @@
 # Changes -> Test -> Build -> Install -> Release.
 #   Changes that are only .md files (READMEs, credits) skip the rest: no build, no release.
-#   A push to main runs all three and publishes a release: v<VERSION file>.<commits on main>, e.g. v1.0.83.
+#   A push to main runs all three and publishes a release: v<VERSION> first (v1.0), then v1.0.1, v1.0.2...
 #   A pull request into main or dev runs Test, Build and Install (branch protection requires all three).
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
@@ -74,7 +74,10 @@ jobs:
       - name: Version
         id: ver
         run: |
-          v=$(tr -d ' \r\n' < VERSION).$(git rev-list --count HEAD)
+          # v<VERSION> for the first release of that version, then v<VERSION>.<commits on main since it>
+          base=$(tr -d ' \r\n' < VERSION)
+          last=$(git describe --tags --abbrev=0 --first-parent --match "v$base" HEAD 2>/dev/null || true)
+          if [ -z "$last" ]; then v=$base; else v=$base.$(git rev-list --count --first-parent "$last..HEAD"); fi
           [ "$GITHUB_EVENT_NAME" = push ] || v=$v-pr.${GITHUB_SHA::7}
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Build the mods

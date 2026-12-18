@@ -4,6 +4,7 @@
 /* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
 WNDPROC g_prevProc; HWND g_subWnd;
 volatile int g_hideCursor, g_hand;
+volatile float g_handX, g_handY;   /* where the mouse is (client px) while g_hand */
 
 LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
 {
