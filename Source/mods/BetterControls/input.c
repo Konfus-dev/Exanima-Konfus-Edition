@@ -997,6 +997,10 @@ static void my_frame(void)
                   g_gcCfg.reticle, gc_game_cursor_shape());
         }
     }
+    /* combat with the controller: the camera comes round behind you through the game's own camera turn,
+       which goes the short way (left alone, the combat camera sometimes catches up the long way round) */
+    if (g_view.active && !g_view.hearthMenu && g_view.mode == GC_COMBAT && g_view.source == GC_SRC_PAD && !g_lock.on)
+        gc_game_camera_snap();
     /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
     gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu);   /* our reticle or pointer stands in */
     gc_game_drawn_pointer_use(g_hand && g_view.source != GC_SRC_PAD);   /* the mouse over something usable */
@@ -1034,6 +1038,9 @@ static void my_poll(void)
         float dt = at ? (now - at) / 1000.0f : 0; at = now;
         if (dt > 0.1f) dt = 0.1f;
         if (sent[0] * sent[0] + sent[2] * sent[2] > 1e-4f) gc_aim_limit(sent, aim, 9.0f * dt + 0.02f);
+        /* and never more than ~60 degrees from where the game has you facing: it won't turn toward an aim
+           more than ~120 degrees off (0xC0111), so a big ask would just stall */
+        if (gc_game_aim_smooth(cur)) gc_aim_limit(cur, aim, 1.0f);
         memcpy(sent, aim, 12);
         if (g_view.mode == GC_COMBAT && g_log && g_combatLogs < 300 && aim[0] * aim[0] + aim[2] * aim[2] > 0.01f) {
             static DWORD logAt;
