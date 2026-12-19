@@ -84,9 +84,13 @@ move_aside() {   # $1 = path relative to the game folder
 # so both mods start. Safe to run any number of times.
 # A Hearth loader (ours of any version, or Hearth's own) names HearthLoader\HearthCore.dll in UTF-16.
 is_hearth() { [ -f "$1" ] && tr -d '\000' < "$1" | grep -qaF 'HearthCore.dll'; }
+# The co-op mod is installed when its folder (in the game's Proton Documents) has the loader that its
+# launcher copies into the game folder.
+COOP_DIR=${KONFUS_COOP_DIR:-$LIB/steamapps/compatdata/$APPID/pfx/drive_c/users/steamuser/Documents/Exanima Co-op}
+coop_present() { [ -f "$COOP_DIR/gui/game-files/winmm.dll" ]; }
 repair_coop() {
     local w=$GAME_DIR/winmm.dll wc=$GAME_DIR/winmm-coop.dll
-    if [ -f "$GAME_DIR/exanima_coop.dll" ]; then
+    if coop_present; then
         if [ -e "$w" ] && ! is_hearth "$w"; then   # an older Hearth loader is only replaced, below
             move_aside winmm-coop.dll
             mv "$w" "$wc"
@@ -109,11 +113,11 @@ fi
 
 # ---- uninstall --------------------------------------------------------------------
 if [ $UNINSTALL -eq 1 ]; then
-    if [ -f "$GAME_DIR/exanima_coop.dll" ] && [ -e "$GAME_DIR/winmm.dll" ] && ! is_hearth "$GAME_DIR/winmm.dll"; then
+    if coop_present && [ -e "$GAME_DIR/winmm.dll" ] && ! is_hearth "$GAME_DIR/winmm.dll"; then
         move_aside winmm-coop.dll   # the co-op mod's own (newer) loader is already in place
     else
         move_aside winmm.dll
-        if [ -e "$GAME_DIR/winmm-coop.dll" ] && [ -f "$GAME_DIR/exanima_coop.dll" ]; then   # give the co-op mod its loader back
+        if [ -e "$GAME_DIR/winmm-coop.dll" ] && coop_present; then   # give the co-op mod its loader back
             mv "$GAME_DIR/winmm-coop.dll" "$GAME_DIR/winmm.dll"
             say "  co-op mod: winmm-coop.dll is its winmm.dll again"
         else

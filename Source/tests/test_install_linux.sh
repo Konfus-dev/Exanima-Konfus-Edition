@@ -122,8 +122,12 @@ run && ok || bad "blocked by a non-game process: $(tail -2 "$T/out")"; rm -f "$T
 txt() { [ -f "$1" ] && cat "$1" || echo "<none>"; }
 aside_texts() { find "$1/_konfus-replaced" -type f -name "$2" -exec cat {} + 2>/dev/null | paste -sd, -; }
 OURS=$REPO/GameFiles/winmm.dll
+coopdir() {   # $1 steam library, $2 text: a stand-in co-op folder in the game's Proton Documents (only the file we compare)
+    local d="$1/steamapps/compatdata/362490/pfx/drive_c/users/steamuser/Documents/Exanima Co-op/gui/game-files"
+    mkdir -p "$d"; echo "$2" > "$d/winmm.dll"
+}
 CASE="c1 co-op installed"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo coop-winmm > "$G/winmm.dll"; echo coop-dll > "$G/exanima_coop.dll"
+run; echo coop-winmm > "$G/winmm.dll"; coopdir "$S" coop-winmm
 run || bad "exit $?"
 cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
 [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
@@ -145,7 +149,7 @@ run || bad "exit $?"
 [ ! -e "$G/winmm-coop.dll" ] && [ "$(aside_texts "$G" winmm-coop.dll)" = left-over ] && ok || bad "winmm-coop.dll not moved aside"
 cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
 CASE="c6 update with co-op"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo coop-winmm > "$G/winmm.dll"; echo coop-dll > "$G/exanima_coop.dll"; run
+run; echo coop-winmm > "$G/winmm.dll"; coopdir "$S" coop-winmm; run
 printf 'old build HearthLoader\\HearthCore.dll' | iconv -t UTF-16LE > "$G/winmm.dll"
 run || bad "exit $?"
 cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll" | tr -d '\0')"

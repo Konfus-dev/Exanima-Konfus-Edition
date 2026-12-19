@@ -157,3 +157,19 @@ its author, that co-op saves live in `%APPDATA%\ExanimaCoop`.
   support chain loading, or to tell players to start co-op without our mods.
 - Both mods change the game in memory; they could change the same functions and crash.
 - The co-op mod updates often (5 releases in 4 weeks); each needs a new pin.
+
+## Findings from the first real run (2026-12-18, user's PC, Proton Experimental)
+
+Black-box observations only (file names, hashes, messages):
+- The co-op launcher runs under Proton (`proton run "<full path>\Exanima Co-op.exe"`) and hosted a game.
+- Its Install refuses while another mod's `winmm.dll` is in the game folder ("Another mod's winmm.dll is
+  in the game folder"). So the installer moves our loader aside after the download, and the player runs
+  our installer again after the co-op Install.
+- Install copies only `gui\game-files\winmm.dll` into the game folder; `exanima_coop.dll` stays in the
+  co-op folder. So "co-op installed" now means: the co-op folder has `gui\game-files\winmm.dll`
+  (Windows: Documents\Exanima Co-op; Linux: the game's Proton Documents), and the proxy chains to any
+  `winmm-coop.dll` that is not a Hearth loader.
+
+Release gate changed by the user: "this is a mod by someone else, we don't need to test. Lets go under
+the assumption it works." Not checked: whether the co-op launcher starts the game while our loader is
+in place (it refused to install next to it).

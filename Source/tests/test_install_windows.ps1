@@ -34,12 +34,17 @@ function Check-Installed($g) {
 }
 function Run([string[]]$extra) {
     $script:backups = Join-Path $T ("backups" + [Guid]::NewGuid())
-    $a = @('-NoProfile', '-File', $Inst, '-Yes', '-SteamRoot', $script:root, '-SaveDir', $script:saves, '-BackupRoot', $script:backups) + $extra
+    $a = @('-NoProfile', '-File', $Inst, '-Yes', '-SteamRoot', $script:root, '-SaveDir', $script:saves, '-BackupRoot', $script:backups, '-CoopDir', $script:coopDir) + $extra
     $exe = (Get-Process -Id $PID).Path
     & $exe @a *> (Join-Path $T 'out.txt')
     return $LASTEXITCODE
 }
 
+$script:coopDir = Join-Path $T 'no co-op here'   # never the real Documents
+function New-CoopDir($name, $text) {   # a stand-in co-op folder: only the file our installer compares
+    $d = Join-Path $T $name; New-Item -ItemType Directory -Force (Join-Path $d 'gui\game-files') | Out-Null
+    Set-Content (Join-Path $d 'gui\game-files\winmm.dll') $text; return $d
+}
 try {
     # (a) default library, (e) saves backed up
     $script:case = 'a'; $script:root = Join-Path $T 'Steam A'; $g = New-Game $script:root; $script:saves = New-Saves
@@ -115,7 +120,7 @@ try {
     $ours = Join-Path $Files 'winmm.dll'
     $script:case = 'c1 co-op installed'; $script:root = Join-Path $T 'Steam C'; $g = New-Game $script:root
     Run @() | Out-Null
-    Set-Content (Join-Path $g 'winmm.dll') 'coop-winmm'; Set-Content (Join-Path $g 'exanima_coop.dll') 'coop-dll'
+    $script:coopDir = New-CoopDir 'Co-op C' 'coop-winmm'; Set-Content (Join-Path $g 'winmm.dll') 'coop-winmm'
     if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
     if (Same $ours (Join-Path $g 'winmm.dll')) { Ok } else { Bad 'winmm.dll is not ours' }
     if ((Txt (Join-Path $g 'winmm-coop.dll')) -eq 'coop-winmm') { Ok } else { Bad "winmm-coop.dll: $(Txt (Join-Path $g 'winmm-coop.dll'))" }
@@ -131,7 +136,7 @@ try {
     $script:case = 'c4 uninstall keeps co-op working'
     if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
     if ((Txt (Join-Path $g 'winmm.dll')) -eq 'coop-winmm-2' -and -not (Test-Path (Join-Path $g 'winmm-coop.dll'))) { Ok } else { Bad "winmm.dll: $(Txt (Join-Path $g 'winmm.dll'))" }
-    $script:case = 'c5 co-op uninstalled'; $script:root = Join-Path $T 'Steam C5'; $g = New-Game $script:root
+    $script:case = 'c5 co-op uninstalled'; $script:coopDir = Join-Path $T 'no co-op here'; $script:root = Join-Path $T 'Steam C5'; $g = New-Game $script:root
     Run @() | Out-Null; Set-Content (Join-Path $g 'winmm-coop.dll') 'left-over'
     if ((Run @()) -ne 0) { Bad 'run failed' }
     if (-not (Test-Path (Join-Path $g 'winmm-coop.dll')) -and (Aside-Texts $g 'winmm-coop.dll') -eq 'left-over') { Ok } else { Bad 'winmm-coop.dll not moved aside' }
@@ -141,7 +146,7 @@ try {
     function Old-Hearth($f) { [IO.File]::WriteAllBytes($f, [Text.Encoding]::Unicode.GetBytes('old build HearthLoader\HearthCore.dll')) }
     $script:case = 'c6 update with co-op'; $script:root = Join-Path $T 'Steam C6'; $g = New-Game $script:root
     Run @() | Out-Null
-    Set-Content (Join-Path $g 'winmm.dll') 'coop-winmm'; Set-Content (Join-Path $g 'exanima_coop.dll') 'coop-dll'; Run @() | Out-Null
+    $script:coopDir = New-CoopDir 'Co-op C6' 'coop-winmm'; Set-Content (Join-Path $g 'winmm.dll') 'coop-winmm'; Run @() | Out-Null
     Old-Hearth (Join-Path $g 'winmm.dll')
     if ((Run @()) -ne 0) { Bad 'run failed' }
     if ((Same $ours (Join-Path $g 'winmm.dll')) -and (Txt (Join-Path $g 'winmm-coop.dll')) -eq 'coop-winmm') { Ok } else { Bad "winmm-coop.dll: $(Txt (Join-Path $g 'winmm-coop.dll'))" }
@@ -150,7 +155,7 @@ try {
     if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
     if ((Txt (Join-Path $g 'winmm.dll')) -eq 'coop-winmm-new' -and -not (Test-Path (Join-Path $g 'winmm-coop.dll'))) { Ok } else { Bad "winmm.dll: $(Txt (Join-Path $g 'winmm.dll')), winmm-coop.dll: $(Txt (Join-Path $g 'winmm-coop.dll'))" }
     # (c8) uninstall with a left-over winmm-coop.dll and no co-op mod: not put back
-    $script:case = 'c8 uninstall left-over'; $script:root = Join-Path $T 'Steam C8'; $g = New-Game $script:root
+    $script:case = 'c8 uninstall left-over'; $script:coopDir = Join-Path $T 'no co-op here'; $script:root = Join-Path $T 'Steam C8'; $g = New-Game $script:root
     Run @() | Out-Null; Set-Content (Join-Path $g 'winmm-coop.dll') 'left-over'
     if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
     if (-not (Test-Path (Join-Path $g 'winmm.dll')) -and -not (Test-Path (Join-Path $g 'winmm-coop.dll'))) { Ok } else { Bad "winmm.dll: $(Txt (Join-Path $g 'winmm.dll'))" }
@@ -163,32 +168,38 @@ try {
     $zsha = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
     $script:root = Join-Path $T 'Steam DL'; $g = New-Game $script:root
     $cdir = Join-Path $T 'My Docs\Exanima Co-op'
-    $script:case = 'd1 coop default no'
-    if ((Run @('-CoopDir', $cdir)) -ne 0) { Bad 'run failed' }
+    $script:case = 'd1 coop default no'; $script:coopDir = $cdir
+    if ((Run @()) -ne 0) { Bad 'run failed' }
     $out = Get-Content (Join-Path $T 'out.txt') -Raw
     if (-not (Test-Path $cdir) -and $out -notmatch 'Downloading') { Ok } else { Bad 'co-op step ran without -Coop' }
     $script:case = 'd2 coop yes'
-    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha, '-CoopDir', $cdir)) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha)) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
     $out = Get-Content (Join-Path $T 'out.txt') -Raw
     if (Test-Path (Join-Path $cdir 'Exanima Co-op.exe')) { Ok } else { Bad "not unzipped: $out" }
     if ($out -match 'Exanima Co-op\.exe' -and $out -match 'Install' -and $out -match 'install\.bat') { Ok } else { Bad "no next steps: $out" }
+    # the co-op launcher will not install next to our loader: ours is moved aside until the next run
+    if (-not (Test-Path (Join-Path $g 'winmm.dll'))) { Ok } else { Bad 'our winmm.dll is still in the game folder' }
+    $script:case = 'd2b after the co-op Install'; Copy-Item (Join-Path $cdir 'gui\game-files\winmm.dll') (Join-Path $g 'winmm.dll')
+    if ((Run @()) -ne 0) { Bad 'run failed' }
+    if ((Same $ours (Join-Path $g 'winmm.dll')) -and (Txt (Join-Path $g 'winmm-coop.dll')) -eq 'coop-winmm') { Ok } else { Bad "winmm-coop.dll: $(Txt (Join-Path $g 'winmm-coop.dll'))" }
     $script:case = 'd3 same version present'; $stamp = (Get-Item (Join-Path $cdir 'Exanima Co-op.exe')).LastWriteTimeUtc
     Start-Sleep 1
-    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha, '-CoopDir', $cdir)) -ne 0) { Bad 'run failed' }
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha)) -ne 0) { Bad 'run failed' }
     $out = Get-Content (Join-Path $T 'out.txt') -Raw
     if ($out -match 'already' -and (Get-Item (Join-Path $cdir 'Exanima Co-op.exe')).LastWriteTimeUtc -eq $stamp) { Ok } else { Bad "unzipped again: $out" }
-    $script:case = 'd4 bad checksum'; $cdir2 = Join-Path $T 'My Docs\Co-op 2'
+    if ((Same $ours (Join-Path $g 'winmm.dll')) -and (Test-Path (Join-Path $g 'winmm-coop.dll'))) { Ok } else { Bad 'set-up co-op was undone' }
+    $script:case = 'd4 bad checksum'; $cdir2 = Join-Path $T 'My Docs\Co-op 2'; $script:coopDir = $cdir2
     $tmpBefore = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'konfus-coop-*' -ErrorAction SilentlyContinue).Count
-    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', ('0' * 64), '-CoopDir', $cdir2)) -ne 0) { Bad 'bad checksum gave an error exit' }
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', ('0' * 64))) -ne 0) { Bad 'bad checksum gave an error exit' }
     $out = Get-Content (Join-Path $T 'out.txt') -Raw
     if (-not (Test-Path $cdir2) -and $out -match 'did not match' -and $out -match 'Done') { Ok } else { Bad "bad checksum not handled: $out" }
     if (@(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'konfus-coop-*' -ErrorAction SilentlyContinue).Count -eq $tmpBefore) { Ok } else { Bad 'temp files left' }
     Check-Installed $g
 
     # (d5) a co-op folder that the installer did not make: moved aside, not deleted
-    $script:case = 'd5 own co-op folder'; $cdir3 = Join-Path $T 'My Docs\Own Co-op'; New-Item -ItemType Directory -Force $cdir3 | Out-Null
+    $script:case = 'd5 own co-op folder'; $cdir3 = Join-Path $T 'My Docs\Own Co-op'; $script:coopDir = $cdir3; New-Item -ItemType Directory -Force $cdir3 | Out-Null
     Set-Content (Join-Path $cdir3 'mine.txt') 'keep'
-    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha, '-CoopDir', $cdir3)) -ne 0) { Bad 'run failed' }
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha)) -ne 0) { Bad 'run failed' }
     $old = Get-ChildItem (Join-Path $T 'My Docs') -Directory -Filter 'Own Co-op.old-*'
     if ($old -and (Test-Path (Join-Path $old[0].FullName 'mine.txt')) -and (Test-Path (Join-Path $cdir3 'Exanima Co-op.exe'))) { Ok } else { Bad "old folder not kept: $(Get-Content (Join-Path $T 'out.txt') -Raw)" }
 

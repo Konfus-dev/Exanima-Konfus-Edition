@@ -128,9 +128,12 @@ about problems in co-op itself.
 To get co-op:
 
 1. Start `install.bat`. When it asks about the co-op mod, type `y`. The installer
-   downloads the co-op mod and puts it in `Documents\Exanima Co-op`.
+   downloads the co-op mod and puts it in `Documents\Exanima Co-op`. The co-op mod
+   does not install next to another mod loader, so the installer also removes the
+   Konfus Edition loader for now.
 2. In that folder, start `Exanima Co-op.exe` and click **Install**.
-3. Start `install.bat` again. Now the co-op mod and Konfus Edition start together.
+3. Start `install.bat` again. It puts the Konfus Edition loader back. Now the co-op
+   mod and Konfus Edition start together.
 
 - **Play co-op:** start the game from `Exanima Co-op.exe`.
 - **Play alone:** start Exanima from Steam.

@@ -1,9 +1,8 @@
 /*
  * Hearth Loader - winmm.dll stand-in.
  * Copyright (c) 2026 ColtonDev. MIT License (see LICENSE).
- * Changed by Exanima: Konfus Edition (MIT): in Exanima.exe, if exanima_coop.dll and winmm-coop.dll are next
- * to the game, the winmm functions are taken from winmm-coop.dll (another mod's loader, renamed), so both
- * loaders start. The choice is written to HearthLoader\Logs\winmm-chain.log.
+ * Changed by Exanima: Konfus Edition (MIT): in Exanima.exe, if winmm-coop.dll is next to the game (the
+ * co-op mod's loader, renamed by our installer), the winmm functions are taken from it, so both loaders start. The choice is written to HearthLoader\Logs\winmm-chain.log.
  *
  * Exanima loads winmm.dll from its own folder before the system copy, so this
  * DLL is loaded into the game at start-up. It:
@@ -89,12 +88,12 @@ static void chain_log(const char *line)
     CloseHandle(h);
 }
 
-/* The co-op mod's loader, renamed, when both of its files are next to the game; else NULL. */
+/* The co-op mod's loader (renamed winmm-coop.dll by our installer) when it is next to the game; else NULL. */
 static HMODULE load_coop_winmm(void)
 {
-    wchar_t coop[MAX_PATH], dll[MAX_PATH];
-    if (!game_file(L"winmm-coop.dll", coop) || !game_file(L"exanima_coop.dll", dll)) return NULL;
-    if (!exists(coop) || !exists(dll)) { chain_log("system winmm.dll (no co-op files)"); return NULL; }
+    wchar_t coop[MAX_PATH];
+    if (!game_file(L"winmm-coop.dll", coop)) return NULL;
+    if (!exists(coop)) { chain_log("system winmm.dll (no winmm-coop.dll)"); return NULL; }
     if (is_hearth_file(coop)) { chain_log("system winmm.dll (winmm-coop.dll is a Hearth loader, not the co-op one)"); return NULL; }
     HMODULE h = LoadLibraryW(coop);
     if (!h) {

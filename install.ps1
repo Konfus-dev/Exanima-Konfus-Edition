@@ -107,9 +107,12 @@ function Is-Hearth($f) {
     $s = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($f))
     return $s.Replace([string][char]0, '').Contains('HearthCore.dll')
 }
+if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
+# The co-op mod is installed when its folder has the loader that its launcher copies into the game folder.
+function Coop-Present { return (Test-Path -LiteralPath (Join-Path $CoopDir 'gui\game-files\winmm.dll')) }
 function Repair-Coop {
     $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
-    if (Test-Path (Join-Path $GameDir 'exanima_coop.dll')) {
+    if (Coop-Present) {
         if ((Test-Path $w) -and -not (Is-Hearth $w)) {   # an older Hearth loader is only replaced, below
             Move-Aside 'winmm-coop.dll'
             Move-Item -LiteralPath $w -Destination $wc
@@ -135,7 +138,7 @@ if (Test-Path $SaveDir) {
 # ---- uninstall ----
 if ($Uninstall) {
     $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
-    $hasCoop = Test-Path (Join-Path $GameDir 'exanima_coop.dll')
+    $hasCoop = Coop-Present
     if ($hasCoop -and (Test-Path $w) -and -not (Is-Hearth $w)) {
         Move-Aside 'winmm-coop.dll'   # the co-op mod's own (newer) loader is already in place
     } else {
@@ -182,7 +185,6 @@ Write-Host 'Installed Hearth Loader and the mods.'
 
 # ---- co-op (optional, third-party) ----
 function Install-Coop {
-    if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
     $verFile = Join-Path $CoopDir 'konfus-coop-version.txt'
     if (Test-Path -LiteralPath $CoopDir) {
         $have = 'an unknown version'
@@ -239,7 +241,11 @@ if (-not $Coop -and -not $NoCoop -and -not $Yes) {
 Write-Host ''
 if ($wantCoop -and (Install-Coop)) {
     Write-Host 'Done. To play co-op:'
-    Write-Host "  1. Start `"Exanima Co-op.exe`" in $(if ($CoopDir) { $CoopDir } else { Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }) and click Install."
+    if (-not (Test-Path (Join-Path $GameDir 'winmm-coop.dll')) -and (Is-Hearth (Join-Path $GameDir 'winmm.dll'))) {
+        Move-Aside 'winmm.dll'   # the co-op launcher does not install next to another loader
+        Write-Host 'Our loader is out of the game folder until step 2, so the co-op launcher can install.'
+    }
+    Write-Host "  1. Start `"Exanima Co-op.exe`" in $CoopDir and click Install."
     Write-Host '  2. Run install.bat again. It makes the co-op mod and Konfus Edition start together.'
     Write-Host '  3. Start co-op games from Exanima Co-op.exe. Start Exanima from Steam to play alone.'
 } else {

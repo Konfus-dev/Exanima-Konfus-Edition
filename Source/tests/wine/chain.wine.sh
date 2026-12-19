@@ -14,8 +14,8 @@ chain_case() {   # name exe coop-winmm(none|good|bad) coop-dll(0|1) expect-time(
     [ $ok = 1 ] && echo "chain $1: ok" || { echo "chain $1: FAILED"; echo "$o" | sed 's/^/    /'; chain_ok=0; }
 }
 chain_case chained      Exanima.exe good 1 coffee 'chained to winmm-coop.dll'
-chain_case no-coop      Exanima.exe none 0 other  'system winmm.dll (no co-op files)'
-chain_case no-coop-dll  Exanima.exe good 0 other  'system winmm.dll (no co-op files)'
+chain_case no-coop      Exanima.exe none 0 other  'system winmm.dll (no winmm-coop.dll)'
+chain_case coop-only    Exanima.exe good 0 coffee 'chained to winmm-coop.dll'
 chain_case bad-coop     Exanima.exe bad  1 other  'system winmm.dll (winmm-coop.dll did not load'
 chain_case self-chain    Exanima.exe self 1 other  'system winmm.dll (winmm-coop.dll is a Hearth loader'
 chain_case other-exe    Other.exe   good 1 other  'none'
