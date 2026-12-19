@@ -87,7 +87,8 @@ Exanima's own interact key (Ctrl) still works. It grabs objects with your hand.
 
 ## Camera
 
-The camera does not turn by itself. You turn it.
+The camera does not turn by itself. You turn it. (With the mouse in Explore, Exanima's own
+**Camera follow** option decides.)
 
 - **R3** (push the right stick in): the camera turns to look toward your pointer.
 - **LB + right stick:** orbit the camera around you.

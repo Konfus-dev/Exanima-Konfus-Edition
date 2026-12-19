@@ -21,6 +21,7 @@
  *   cursor.c     hiding the Windows cursor                     hearthnav.c the controller in Hearth's F10 menu
  */
 #include "bcint.h"
+#include "camera.h"
 
 GcConfig g_gcCfg = GC_CONFIG_DEFAULTS;
 void (*gc_input_draw)(void);
@@ -238,9 +239,8 @@ void my_frame(void)
     g_view.hand = g_hand && !winCursor && g_view.source != GC_SRC_PAD && !g_view.hearthMenu;
     g_view.hx = g_handX; g_view.hy = g_handY;
     gc_game_hide_drawn_pointer((g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu) || g_view.hand);   /* our reticle, pointer or hand stands in */
-    /* the controller's camera is yours (R3 centres it; lock-on turns it): no game camera follow */
-    gc_game_camera_follow_off(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu &&
-                              (g_view.mode == GC_EXPLORE || g_view.mode == GC_COMBAT));   /* the mouse over something usable */
+    /* no game camera follow where it would chase the pointer (camera.h) */
+    gc_game_camera_follow_off(gc_camera_follow_off(g_view.source == GC_SRC_PAD, g_view.active, g_view.hearthMenu, g_view.mode));
     if (gc_input_draw) gc_input_draw();
     g_nextFrame();
 }
