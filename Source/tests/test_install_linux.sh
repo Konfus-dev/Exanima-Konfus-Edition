@@ -144,7 +144,19 @@ run; echo left-over > "$G/winmm-coop.dll"
 run || bad "exit $?"
 [ ! -e "$G/winmm-coop.dll" ] && [ "$(aside_texts "$G" winmm-coop.dll)" = left-over ] && ok || bad "winmm-coop.dll not moved aside"
 cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
-CASE="coop note"; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
+CASE="c6 update with co-op"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; echo coop-winmm > "$G/winmm.dll"; echo coop-dll > "$G/exanima_coop.dll"; run
+printf 'old build HearthLoader\\HearthCore.dll' | iconv -t UTF-16LE > "$G/winmm.dll"
+run || bad "exit $?"
+cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll" | tr -d '\0')"
+CASE="c7 uninstall after co-op reinstall"; echo coop-winmm-new > "$G/winmm.dll"
+run --uninstall || bad "exit $?"
+[ "$(txt "$G/winmm.dll")" = coop-winmm-new ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll"), winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
+CASE="c8 uninstall left-over"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; echo left-over > "$G/winmm-coop.dll"
+run --uninstall || bad "exit $?"
+[ ! -e "$G/winmm.dll" ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll")"
+CASE="coop note"; run; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
 
 # (h) uninstall keeps Config
 CASE=h; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima

@@ -101,10 +101,16 @@ function Same-File($a, $b) {
 
 # Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
 # so both mods start. Safe to run any number of times.
+# A Hearth loader (ours of any version, or Hearth's own) names HearthLoader\HearthCore.dll in UTF-16.
+function Is-Hearth($f) {
+    if (-not (Test-Path -LiteralPath $f)) { return $false }
+    $s = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($f))
+    return $s.Replace([string][char]0, '').Contains('HearthCore.dll')
+}
 function Repair-Coop {
     $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
     if (Test-Path (Join-Path $GameDir 'exanima_coop.dll')) {
-        if ((Test-Path $w) -and -not (Same-File (Join-Path $Files 'winmm.dll') $w)) {
+        if ((Test-Path $w) -and -not (Is-Hearth $w)) {   # an older Hearth loader is only replaced, below
             Move-Aside 'winmm-coop.dll'
             Move-Item -LiteralPath $w -Destination $wc
             Write-Host '  co-op mod found: its winmm.dll is now winmm-coop.dll (our loader starts it)'
@@ -128,11 +134,16 @@ if (Test-Path $SaveDir) {
 
 # ---- uninstall ----
 if ($Uninstall) {
-    Move-Aside 'winmm.dll'
-    $wc = Join-Path $GameDir 'winmm-coop.dll'
-    if (Test-Path $wc) {   # give the co-op mod its loader back, so co-op still works alone
-        Move-Item -LiteralPath $wc -Destination (Join-Path $GameDir 'winmm.dll')
-        Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again'
+    $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
+    $hasCoop = Test-Path (Join-Path $GameDir 'exanima_coop.dll')
+    if ($hasCoop -and (Test-Path $w) -and -not (Is-Hearth $w)) {
+        Move-Aside 'winmm-coop.dll'   # the co-op mod's own (newer) loader is already in place
+    } else {
+        Move-Aside 'winmm.dll'
+        if ((Test-Path $wc) -and $hasCoop) {   # give the co-op mod its loader back, so co-op still works alone
+            Move-Item -LiteralPath $wc -Destination $w
+            Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again'
+        } else { Move-Aside 'winmm-coop.dll' }
     }
     $hl = Join-Path $GameDir 'HearthLoader'
     if (Test-Path $hl) {
@@ -173,11 +184,12 @@ Write-Host 'Installed Hearth Loader and the mods.'
 function Install-Coop {
     if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
     $verFile = Join-Path $CoopDir 'konfus-coop-version.txt'
-    if (Test-Path $verFile) {
-        $have = (Get-Content $verFile -Raw).Trim()
+    if (Test-Path -LiteralPath $CoopDir) {
+        $have = 'an unknown version'
+        if (Test-Path -LiteralPath $verFile) { $have = (Get-Content -LiteralPath $verFile -Raw).Trim() }
         if ($have -eq $CoopVersion) { Write-Host "The co-op mod $CoopVersion is already in $CoopDir."; return $true }
         if (-not $Coop) {
-            $a = Read-Host "Replace the co-op mod $have in $CoopDir with $($CoopVersion)? [y/N]"
+            $a = Read-Host "$CoopDir has the co-op mod ($have). Move it aside and put $CoopVersion there? [y/N]"
             if ($a -notmatch '^(y|yes)$') { Write-Host 'The co-op mod did not change.'; return $true }
         }
     }
@@ -200,10 +212,14 @@ function Install-Coop {
             Write-Host 'The downloaded co-op file did not match the expected checksum. It was deleted and not installed.' -ForegroundColor Yellow
             return $false
         }
-        if (Test-Path $CoopDir) { Remove-Item -Recurse -Force $CoopDir }
+        if (Test-Path -LiteralPath $CoopDir) {   # nothing is deleted: the old folder is kept beside it
+            $old = "$CoopDir.old-$Stamp"
+            Move-Item -LiteralPath $CoopDir -Destination $old
+            Write-Host "Moved the old co-op folder to $old"
+        }
         New-Item -ItemType Directory -Force $CoopDir | Out-Null
         Expand-Archive -LiteralPath $zip -DestinationPath $CoopDir -Force
-        Set-Content $verFile $CoopVersion
+        Set-Content -LiteralPath $verFile $CoopVersion
         Write-Host "Put the co-op mod $CoopVersion in $CoopDir."
         return $true
     } catch {

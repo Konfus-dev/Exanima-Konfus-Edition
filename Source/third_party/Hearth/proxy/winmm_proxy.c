@@ -54,6 +54,26 @@ static int game_file(const wchar_t *name, wchar_t *out)
 
 static int exists(const wchar_t *p) { DWORD a = GetFileAttributesW(p); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
 
+/* A Hearth loader (this one, an older one, Hearth's own) names HearthCore.dll in UTF-16. Chaining to one
+   would start Hearth twice or loop through our own stubs, so such a file is never chained. */
+static int is_hearth_file(const wchar_t *p)
+{
+    static const wchar_t key[] = L"HearthCore.dll";
+    const size_t klen = sizeof key - sizeof key[0];
+    HANDLE h = CreateFileW(p, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    DWORD size = GetFileSize(h, NULL), got = 0;
+    int found = 0;
+    if (size != INVALID_FILE_SIZE && size >= klen && size <= (64u << 20)) {
+        uint8_t *b = (uint8_t *)HeapAlloc(GetProcessHeap(), 0, size);
+        if (b && ReadFile(h, b, size, &got, NULL) && got == size)
+            for (DWORD i = 0; i + klen <= size && !found; i++) found = !memcmp(b + i, key, klen);
+        if (b) HeapFree(GetProcessHeap(), 0, b);
+    }
+    CloseHandle(h);
+    return found;
+}
+
 /* HearthLoader\Logs\winmm-chain.log, new each start (HearthCore's own log doesn't exist yet). */
 static void chain_log(const char *line)
 {
@@ -75,6 +95,7 @@ static HMODULE load_coop_winmm(void)
     wchar_t coop[MAX_PATH], dll[MAX_PATH];
     if (!game_file(L"winmm-coop.dll", coop) || !game_file(L"exanima_coop.dll", dll)) return NULL;
     if (!exists(coop) || !exists(dll)) { chain_log("system winmm.dll (no co-op files)"); return NULL; }
+    if (is_hearth_file(coop)) { chain_log("system winmm.dll (winmm-coop.dll is a Hearth loader, not the co-op one)"); return NULL; }
     HMODULE h = LoadLibraryW(coop);
     if (!h) {
         char line[96];
@@ -83,7 +104,14 @@ static HMODULE load_coop_winmm(void)
         chain_log(line);
         return NULL;
     }
-    chain_log("chained to winmm-coop.dll");
+    wchar_t sys[MAX_PATH];
+    UINT n = GetSystemDirectoryW(sys, MAX_PATH - 12);
+    int sysOk = n && n < MAX_PATH - 12;
+    if (sysOk) wcscat(sys, L"\\winmm.dll");
+    if (sysOk && !GetModuleHandleW(sys))   /* a hint only: it may load the system copy later */
+        chain_log("chained to winmm-coop.dll\r\nnote: winmm-coop.dll has not loaded the system winmm.dll (if the game hangs, it may call back into this one)");
+    else
+        chain_log("chained to winmm-coop.dll");
     return h;
 }
 
