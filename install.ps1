@@ -87,6 +87,21 @@ function Same-File($a, $b) {
     return ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
 }
 
+# Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
+# so both mods start. Safe to run any number of times.
+function Repair-Coop {
+    $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
+    if (Test-Path (Join-Path $GameDir 'exanima_coop.dll')) {
+        if ((Test-Path $w) -and -not (Same-File (Join-Path $Files 'winmm.dll') $w)) {
+            Move-Aside 'winmm-coop.dll'
+            Move-Item -LiteralPath $w -Destination $wc
+            Write-Host '  co-op mod found: its winmm.dll is now winmm-coop.dll (our loader starts it)'
+        }
+    } elseif (Test-Path $wc) {
+        Move-Aside 'winmm-coop.dll'   # the co-op mod was removed
+    }
+}
+
 # ---- saves ----
 if (-not $SaveDir) { $SaveDir = Join-Path $env:APPDATA 'Exanima' }
 if (-not $BackupRoot) { $BackupRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima-save-backups' }
@@ -102,6 +117,11 @@ if (Test-Path $SaveDir) {
 # ---- uninstall ----
 if ($Uninstall) {
     Move-Aside 'winmm.dll'
+    $wc = Join-Path $GameDir 'winmm-coop.dll'
+    if (Test-Path $wc) {   # give the co-op mod its loader back, so co-op still works alone
+        Move-Item -LiteralPath $wc -Destination (Join-Path $GameDir 'winmm.dll')
+        Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again'
+    }
     $hl = Join-Path $GameDir 'HearthLoader'
     if (Test-Path $hl) {
         foreach ($e in Get-ChildItem $hl) {
@@ -129,6 +149,7 @@ if (Test-Path $hini) {   # forget the replaced mods in the switched-off list (a 
     })
     if ($new -ne $txt) { [IO.File]::WriteAllText($hini, $new) }
 }
+Repair-Coop
 foreach ($c in 'winmm.dll', 'HearthLoader\HearthCore.dll') {
     $mine = Join-Path $Files $c; $theirs = Join-Path $GameDir $c
     if ((Test-Path $theirs) -and -not (Same-File $mine $theirs)) { Move-Aside $c }
