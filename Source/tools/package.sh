@@ -8,7 +8,7 @@ set -euo pipefail
 VER=${1:?version}; OUT=${2:?out dir}
 cd "$(dirname "$0")/../.."
 ROOT=$PWD; NAME=Exanima-Konfus-Edition
-[ -f GameFiles/winmm.dll ] || { echo "GameFiles/ isn't built - run Source/build.sh" >&2; exit 1; }
+[ -f GameFiles/OpenAL64.dll ] || { echo "GameFiles/ isn't built - run Source/build.sh" >&2; exit 1; }
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 STAGE=$(mktemp -d); trap 'rm -rf "$STAGE"' EXIT
 
