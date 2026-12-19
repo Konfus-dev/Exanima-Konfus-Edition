@@ -2,6 +2,8 @@
    and prints what reached the real library and how often Hearth started. */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 int main(void)
 {
@@ -12,12 +14,29 @@ int main(void)
     if (!m) { printf("openal_host: OpenAL64.dll didn't load (%lu)\n", GetLastError()); return 1; }
     void (*src3f)(unsigned, int, float, float, float) = (void (*)(unsigned, int, float, float, float))(void *)GetProcAddress(m, "alSource3f");
     int (*geterr)(void) = (int (*)(void))(void *)GetProcAddress(m, "alGetError");
-    if (!src3f || !geterr) { printf("openal_host: missing exports\n"); return 1; }
-    src3f(7, 4100, 0.5f, 2.0f, 3.0f);   /* the first call: goes through the Hearth start */
+    void (*src3i)(unsigned, int, int, int, int) = (void (*)(unsigned, int, int, int, int))(void *)GetProcAddress(m, "alSource3i");
+    void (*lis3f)(int, float, float, float) = (void (*)(int, float, float, float))(void *)GetProcAddress(m, "alListener3f");
+    void (*sos)(float) = (void (*)(float))(void *)GetProcAddress(m, "alSpeedOfSound");
+    if (!src3f || !geterr || !src3i || !lis3f || !sos) { printf("openal_host: missing exports\n"); return 1; }
+    /* OAL_FIRST picks the call that goes through the Hearth start (the first-call path); the rest take the
+       fast path. Each must arrive whole. */
+    const char *first = getenv("OAL_FIRST"); if (!first) first = "src3f";
+    for (int pass = 0; pass < 2; pass++) {
+        int isFirst = pass == 0;
+        #define CALL(name, expr) if ((!strcmp(first, name)) == isFirst) expr
+        CALL("src3f", src3f(7, 4100, 0.5f, 2.0f, 3.0f));
+        CALL("src3i", src3i(11, 22, 33, 44, 55));
+        CALL("lis3f", lis3f(66, 1.5f, 2.5f, 3.5f));
+        CALL("sos", sos(343.5f));
+        #undef CALL
+    }
     printf("err=%x\n", geterr());
     HMODULE real = GetModuleHandleW(L"OpenAL64-real.dll");
     float (*res)(void) = real ? (float (*)(void))(void *)GetProcAddress(real, "fake_result") : NULL;
     printf("result=%.1f\n", res ? res() : -1.0f);
+    void (*others)(char *, int) = real ? (void (*)(char *, int))(void *)GetProcAddress(real, "fake_others") : NULL;
+    char ob[160] = "none"; if (others) others(ob, sizeof ob);
+    printf("others=%s\n", ob);
     HMODULE core = GetModuleHandleW(L"HearthCore.dll");
     int (*starts)(void) = core ? (int (*)(void))(void *)GetProcAddress(core, "fake_starts") : NULL;
     printf("starts=%d\n", starts ? starts() : 0);

@@ -99,14 +99,6 @@ function Same-File($a, $b) {
     return ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
 }
 
-# Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
-# so both mods start. Safe to run any number of times.
-# A Hearth loader (ours of any version, or Hearth's own) names HearthLoader\HearthCore.dll in UTF-16.
-function Is-Hearth($f) {
-    if (-not (Test-Path -LiteralPath $f)) { return $false }
-    $s = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($f))
-    return $s.Replace([string][char]0, '').Contains('HearthCore.dll')
-}
 if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
 
 # File checks by a name written (UTF-16) inside the file: Hearth's winmm.dll loaders (ours of older builds,
@@ -120,10 +112,11 @@ function Is-Hearth($f) { return (Has-Text $f 'HearthCore.dll') }
 function Is-OurOpenAL($f) { return (Has-Text $f 'OpenAL64-real.dll') }
 
 # Konfus Edition starts Hearth from its own OpenAL64.dll, so winmm.dll is left to the co-op mod (or Windows).
-# A Hearth winmm.dll goes; a co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
+# A Hearth or Anvil winmm.dll goes (Anvil's names AnvilWinmmBase.dll, the file it loads); any other (the co-op
+# mod's) stays. A co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
 function Fix-Winmm {
     $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
-    if ((Is-Hearth $w) -or (Test-Path (Join-Path $GameDir 'AnvilWinmmBase.dll'))) { Move-Aside 'winmm.dll' }
+    if ((Is-Hearth $w) -or (Has-Text $w 'AnvilWinmmBase')) { Move-Aside 'winmm.dll' }
     if (Test-Path $wc) {
         if (Test-Path $w) { Move-Aside 'winmm-coop.dll' }
         else { Move-Item -LiteralPath $wc -Destination $w; Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again' }
@@ -147,7 +140,11 @@ if ($Uninstall) {
     Fix-Winmm
     $o = Join-Path $GameDir 'OpenAL64.dll'; $r = Join-Path $GameDir 'OpenAL64-real.dll'
     if (Is-OurOpenAL $o) { Move-Aside 'OpenAL64.dll' }
-    if ((Test-Path $r) -and -not (Test-Path $o)) { Move-Item -LiteralPath $r -Destination $o; Write-Host '  OpenAL64-real.dll is OpenAL64.dll again' }
+    if (Test-Path $r) {
+        if (Test-Path $o) { Move-Aside 'OpenAL64-real.dll' }   # Steam already put the original back
+        else { Move-Item -LiteralPath $r -Destination $o; Write-Host '  OpenAL64-real.dll is OpenAL64.dll again' }
+    }
+    if (-not (Test-Path $o)) { Write-Host 'Warning: the game''s OpenAL64.dll is missing, so the game has no sound. In Steam, use "Verify integrity of game files".' }
     $hl = Join-Path $GameDir 'HearthLoader'
     if (Test-Path $hl) {
         foreach ($e in Get-ChildItem $hl) {

@@ -59,13 +59,20 @@ try {
     # (d) conflicts moved aside
     $script:case = 'd'; $script:root = Join-Path $T 'Steam D'; $g = New-Game $script:root
     New-Item -ItemType Directory -Force (Join-Path $g 'AnvilLoader'), (Join-Path $g 'emtk'), (Join-Path $g 'mods\Cruor') | Out-Null
-    Set-Content (Join-Path $g 'winmm.dll') 'foreign'; Set-Content (Join-Path $g 'AnvilWinmmBase.dll') 'x'
+    Set-Content (Join-Path $g 'winmm.dll') 'anvil proxy AnvilWinmmBase.dll'; Set-Content (Join-Path $g 'AnvilWinmmBase.dll') 'x'
     if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
     foreach ($f in 'AnvilLoader', 'emtk', 'winmm.dll', 'AnvilWinmmBase.dll', 'mods\Cruor') {
         if (Get-ChildItem (Join-Path $g '_konfus-replaced') | Where-Object { Test-Path (Join-Path $_.FullName $f) }) { Ok } else { Bad "$f not moved aside" }
     }
     if (Test-Path (Join-Path $g 'AnvilLoader')) { Bad 'AnvilLoader still there' } else { Ok }
     Check-Installed $g
+
+    # (d2) a leftover Anvil file does not push aside a winmm.dll that is not Anvil's (the co-op mod's)
+    $script:case = 'd2'; $script:root = Join-Path $T 'Steam D2'; $g = New-Game $script:root
+    Set-Content (Join-Path $g 'winmm.dll') 'coop-winmm'; Set-Content (Join-Path $g 'AnvilWinmmBase.dll') 'x'
+    if ((Run @()) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    if ((Test-Path (Join-Path $g 'winmm.dll')) -and ((Get-Content (Join-Path $g 'winmm.dll') -Raw).Trim() -eq 'coop-winmm')) { Ok } else { Bad 'co-op winmm.dll moved aside' }
+    if (-not (Test-Path (Join-Path $g 'AnvilWinmmBase.dll'))) { Ok } else { Bad 'AnvilWinmmBase.dll not moved aside' }
 
     # (m) Better Controls replaces Hearth Controller and Good Controller
     $script:case = 'm'; $script:root = Join-Path $T 'Steam M'; $g = New-Game $script:root
@@ -141,6 +148,15 @@ try {
     if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
     if ((Txt (Join-Path $g 'OpenAL64.dll')) -eq 'real-oal-2' -and -not (Test-Path (Join-Path $g 'OpenAL64-real.dll'))) { Ok } else { Bad "OpenAL64.dll: $(Txt (Join-Path $g 'OpenAL64.dll'))" }
     if ((Txt (Join-Path $g 'winmm.dll')) -eq 'coop-winmm') { Ok } else { Bad 'co-op winmm.dll touched' }
+
+    $script:case = 'o9 uninstall after Steam restored the original'; $script:root = Join-Path $T 'Steam O9'; $g = New-Game $script:root
+    Set-Content (Join-Path $g 'OpenAL64.dll') 'real-oal'; Run @() | Out-Null; Set-Content (Join-Path $g 'OpenAL64.dll') 'steam-oal'
+    if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
+    if ((Txt (Join-Path $g 'OpenAL64.dll')) -eq 'steam-oal' -and -not (Test-Path (Join-Path $g 'OpenAL64-real.dll'))) { Ok } else { Bad "OpenAL64.dll: $(Txt (Join-Path $g 'OpenAL64.dll')), real left: $(Txt (Join-Path $g 'OpenAL64-real.dll'))" }
+    $script:case = 'o10 uninstall without the original warns'; $script:root = Join-Path $T 'Steam O10'; $g = New-Game $script:root
+    Run @() | Out-Null; Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $g 'OpenAL64-real.dll')
+    if ((Run @('-Uninstall')) -ne 0) { Bad 'uninstall failed' }
+    if ((Get-Content (Join-Path $T 'out.txt') -Raw) -match 'Verify integrity') { Ok } else { Bad 'no warning' }
 
     # (d1-d4) co-op download step, with a local stand-in zip (never the network)
     $zsrc = Join-Path $T 'coopzip'; New-Item -ItemType Directory -Force (Join-Path $zsrc 'gui\game-files') | Out-Null

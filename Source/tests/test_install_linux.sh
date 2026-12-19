@@ -53,13 +53,20 @@ run && check_installed "$S/steamapps/common/Exanima" || bad "exit $? $(tail -3 "
 
 # (d) conflicts moved aside
 CASE=d; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-mkdir -p "$G/AnvilLoader" "$G/emtk" "$G/mods/Cruor"; echo x > "$G/AnvilLoader/a.ini"; echo foreign > "$G/winmm.dll"; : > "$G/AnvilWinmmBase.dll"
+mkdir -p "$G/AnvilLoader" "$G/emtk" "$G/mods/Cruor"; echo x > "$G/AnvilLoader/a.ini"; echo "anvil proxy AnvilWinmmBase.dll" > "$G/winmm.dll"; : > "$G/AnvilWinmmBase.dll"
 run || bad "exit $? $(tail -3 "$T/out")"
 for f in AnvilLoader/a.ini winmm.dll AnvilWinmmBase.dll emtk mods/Cruor; do
     ls -d "$G"/_konfus-replaced/*/"$f" >/dev/null 2>&1 && ok || bad "$f not moved aside"
 done
 [ -e "$G/AnvilLoader" ] && bad "AnvilLoader still there" || ok
 check_installed "$G"
+
+# (d2) a leftover Anvil file does not push aside a winmm.dll that is not Anvil's (the co-op mod's)
+CASE=d2; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+echo coop-winmm > "$G/winmm.dll"; : > "$G/AnvilWinmmBase.dll"
+run || bad "exit $? $(tail -3 "$T/out")"
+[ "$(cat "$G/winmm.dll")" = coop-winmm ] && ok || bad "co-op winmm.dll moved aside"
+[ ! -e "$G/AnvilWinmmBase.dll" ] && ok || bad "AnvilWinmmBase.dll not moved aside"
 
 # (m) Better Controls replaces Hearth Controller and Good Controller: old controller and the trial moved aside,
 #     the player's Bindings.ini kept, the old controller no longer switched off by name
@@ -146,6 +153,14 @@ echo real-oal > "$G/OpenAL64-real.dll"; big "$G/OpenAL64.dll" 'OpenAL64-real.dll
 run || bad "exit $? $(tail -3 "$T/out")"
 [ "$(txt "$G/OpenAL64-real.dll")" = real-oal ] && ok || bad "our big OpenAL64.dll taken for the game's: $(txt "$G/OpenAL64-real.dll" | head -c 40 | tr -d '\0')"
 [ ! -e "$G/winmm.dll" ] && ok || bad "big Hearth winmm.dll not moved aside"
+CASE="o9 uninstall after Steam restored the original"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+echo real-oal > "$G/OpenAL64.dll"; run; echo steam-oal > "$G/OpenAL64.dll"
+run --uninstall || bad "exit $?"
+[ "$(txt "$G/OpenAL64.dll")" = steam-oal ] && [ ! -e "$G/OpenAL64-real.dll" ] && ok || bad "OpenAL64.dll: $(txt "$G/OpenAL64.dll"), real left: $(txt "$G/OpenAL64-real.dll")"
+CASE="o10 uninstall without the original warns"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; rm -f "$G/OpenAL64-real.dll"
+run --uninstall || bad "exit $?"
+grep -q 'Verify integrity' "$T/out" && ok || bad "no warning: $(tail -3 "$T/out")"
 CASE="coop note"; run; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
 
 # (h) uninstall keeps Config

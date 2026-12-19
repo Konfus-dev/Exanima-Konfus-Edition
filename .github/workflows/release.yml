@@ -2,13 +2,14 @@
 #   Changes that are only .md files (READMEs, credits) skip the rest: no build, no release.
 #   A push to main runs all three and publishes a release: v<VERSION> first (v1.0), then v1.0.1, v1.0.2...
 #   A pull request into main or dev runs Test, Build and Install (branch protection requires all three).
+#   A push to dev runs Test, Build and Install too (Windows PowerShell 5.1 included), never Release.
 # One package per platform: the mod files are the same (Exanima is a Windows game; Linux plays it
 # through Proton), the installer differs, and the Linux one is a .tar.gz so install.sh stays executable.
 name: Pipeline
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
 

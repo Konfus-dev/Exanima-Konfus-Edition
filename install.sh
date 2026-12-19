@@ -87,10 +87,11 @@ is_hearth() { has_text "$1" 'HearthCore.dll'; }
 is_our_openal() { has_text "$1" 'OpenAL64-real.dll'; }
 
 # Konfus Edition starts Hearth from its own OpenAL64.dll, so winmm.dll is left to the co-op mod (or Windows).
-# A Hearth winmm.dll goes; a co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
+# A Hearth or Anvil winmm.dll goes (Anvil's names AnvilWinmmBase.dll, the file it loads); any other (the co-op
+# mod's) stays. A co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
 fix_winmm() {
     local w=$GAME_DIR/winmm.dll wc=$GAME_DIR/winmm-coop.dll
-    if is_hearth "$w" || [ -e "$GAME_DIR/AnvilWinmmBase.dll" ]; then move_aside winmm.dll; fi
+    if is_hearth "$w" || has_text "$w" 'AnvilWinmmBase'; then move_aside winmm.dll; fi
     if [ -e "$wc" ]; then
         if [ -e "$w" ]; then move_aside winmm-coop.dll
         else mv "$wc" "$w"; say "  co-op mod: winmm-coop.dll is its winmm.dll again"; fi
@@ -111,9 +112,11 @@ fi
 if [ $UNINSTALL -eq 1 ]; then
     fix_winmm
     is_our_openal "$GAME_DIR/OpenAL64.dll" && move_aside OpenAL64.dll
-    if [ -e "$GAME_DIR/OpenAL64-real.dll" ] && [ ! -e "$GAME_DIR/OpenAL64.dll" ]; then
-        mv "$GAME_DIR/OpenAL64-real.dll" "$GAME_DIR/OpenAL64.dll"; say "  OpenAL64-real.dll is OpenAL64.dll again"
+    if [ -e "$GAME_DIR/OpenAL64-real.dll" ]; then
+        if [ -e "$GAME_DIR/OpenAL64.dll" ]; then move_aside OpenAL64-real.dll   # Steam already put the original back
+        else mv "$GAME_DIR/OpenAL64-real.dll" "$GAME_DIR/OpenAL64.dll"; say "  OpenAL64-real.dll is OpenAL64.dll again"; fi
     fi
+    [ -e "$GAME_DIR/OpenAL64.dll" ] || say "Warning: the game's OpenAL64.dll is missing, so the game has no sound. In Steam, use \"Verify integrity of game files\"."
     if [ -d "$GAME_DIR/HearthLoader" ]; then
         for e in "$GAME_DIR/HearthLoader"/* ; do
             [ -e "$e" ] || continue

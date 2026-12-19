@@ -18,6 +18,11 @@ oal_case() {   # name exe real(0|1) core(0|1), then grep patterns that must all 
 # result = 7*1000 + 4100 + 0.5 + 2*10 + 3*100 = 11420.5: all five arguments arrived through the first-call path
 OAL_REAL=1 OAL_CORE=1 oal_case game Exanima.exe 1 1 '^err=a001$' '^result=11420\.5$' '^starts=1$' '^log=Hearth started$'
 OAL_REAL=0 OAL_CORE=1 oal_case no-real Exanima.exe 0 1 '^err=0$' '^starts=1$' 'log=OpenAL64-real.dll did not load'
+# each argument register and the stack through the first-call path: ints (rcx rdx r8 r9 + stack), floats (xmm0-3)
+OTHERS='^others=i=11,22,33,44,55 l=66,1\.5,2\.5,3\.5 sos=343\.5$'
+for f in src3i lis3f sos; do
+    OAL_FIRST=$f OAL_REAL=1 OAL_CORE=1 oal_case "first-$f" Exanima.exe 1 1 '^result=11420\.5$' "$OTHERS" '^starts=1$'
+done
 OAL_REAL=1 OAL_CORE=0 oal_case no-hearth Exanima.exe 1 0 '^err=a001$' '^result=11420\.5$' 'log=.*HearthCore.dll not found'
 # a copy of ours as OpenAL64-real.dll: no endless self-loading, Hearth started once (silence, not a crash)
 OAL_REAL=self OAL_CORE=1 oal_case self-copy Exanima.exe 1 1 '^err=0$' '^starts=1$' '^log=Hearth started$'
