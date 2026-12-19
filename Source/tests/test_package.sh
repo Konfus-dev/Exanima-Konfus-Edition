@@ -13,9 +13,9 @@ mkdir "$T/w" "$T/l"
 (cd "$T/w" && unzip -q "$W") || fail "Windows zip doesn't unpack"
 tar -xzf "$L" -C "$T/l" || fail "Linux archive doesn't unpack"
 WD=$T/w/Exanima-Konfus-Edition; LD=$T/l/Exanima-Konfus-Edition
-for f in install.bat install.ps1 README.md CREDITS.md LICENSE GameFiles/winmm.dll GameFiles/HearthLoader/HearthCore.dll; do
+for f in install.bat install.ps1 README.md CREDITS.md LICENSE GameFiles/OpenAL64.dll GameFiles/HearthLoader/HearthCore.dll; do
     [ -f "$WD/$f" ] || fail "Windows package lacks $f"; done
-for f in install.sh README.md CREDITS.md LICENSE GameFiles/winmm.dll GameFiles/HearthLoader/HearthCore.dll; do
+for f in install.sh README.md CREDITS.md LICENSE GameFiles/OpenAL64.dll GameFiles/HearthLoader/HearthCore.dll; do
     [ -f "$LD/$f" ] || fail "Linux package lacks $f"; done
 [ -e "$WD/install.sh" ] && fail "Windows package has install.sh"
 [ -e "$LD/install.bat" ] && fail "Linux package has install.bat"
