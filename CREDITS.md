@@ -13,4 +13,7 @@ Exanima: Konfus Edition bundles and builds on:
   Cruor was built for it; `mods/BloodGalore/emf` re-implements the part of its interface Cruor uses.
 - **Female Derrin for Hellmode** by surg23 (https://www.nexusmods.com/exanima/mods/16) - the idea and
   the female body code; none of its files are included.
+- **Unofficial Exanima Multiplayer Mod** by Veliathon (https://github.com/Veliathon/UnofficialExanimaMPMod) -
+  not included. On request, the installer downloads the author's own release and checks its checksum.
+  Konfus Edition does not use its code; it only renames its `winmm.dll` to `winmm-coop.dll` on the player's PC.
 - **Exanima** by Bare Mettle Entertainment. This is a fan project, not affiliated with them.

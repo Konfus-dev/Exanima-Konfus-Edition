@@ -9,7 +9,8 @@ The pack contains three mods:
 - **Blood Galore:** liquid blood.
 - **Darrinette:** Derrin is a woman.
 
-The mods do not change your save files.
+The mods do not change your save files. Co-op is optional and comes from a different
+mod. See [Co-op](#co-op).
 
 To turn a mod on or off, push **F10** in the game and open **Mods**. The change
 starts when you start the game again.
@@ -108,6 +109,35 @@ Derrin, your companion, is a woman. It works with your current save in the norma
 game. The save file always keeps the original Derrin. When you turn the mod off,
 Derrin is a man again. Only the body changes. The face, skills, equipment and story
 do not change. [Full guide](Source/mods/FemaleDerrin/README.txt).
+
+## Co-op
+
+Co-op comes from the **Unofficial Exanima Multiplayer Mod** by Veliathon
+([GitHub](https://github.com/Veliathon/UnofficialExanimaMPMod)). It is not part of
+Konfus Edition. It has its own license. Konfus Edition does not include its files.
+The installer can download it from its author's release page for you.
+
+With co-op, up to 4 players play the campaign together over Steam. Konfus Edition
+makes the two mods start together, so Better Controls, Blood Galore and Darrinette
+also operate in co-op games.
+
+**Windows only for now.** Co-op support is new. Tell us about problems in Konfus
+Edition. Tell [the co-op mod's author](https://github.com/Veliathon/UnofficialExanimaMPMod)
+about problems in co-op itself.
+
+To get co-op:
+
+1. Start `install.bat`. When it asks about the co-op mod, type `y`. The installer
+   downloads the co-op mod and puts it in `Documents\Exanima Co-op`.
+2. In that folder, start `Exanima Co-op.exe` and click **Install**.
+3. Start `install.bat` again. Now the co-op mod and Konfus Edition start together.
+
+- **Play co-op:** start the game from `Exanima Co-op.exe`.
+- **Play alone:** start Exanima from Steam.
+- Co-op saves are in `%APPDATA%\ExanimaCoop`. They are not your normal saves.
+- After you update or reinstall the co-op mod, start `install.bat` again.
+- `install.bat -Uninstall` removes Konfus Edition and keeps the co-op mod. To remove
+  the co-op mod, follow its own instructions.
 
 ## Install
 
@@ -217,7 +247,7 @@ Build, Install and Release.
 ## Future work
 
 - **Better Tooltip:** compares an item with the item that you have equipped.
-- **Multiplayer** on Hearth Loader.
+- **Co-op on Linux**, when the co-op mod operates under Proton.
 
 ## License
 
