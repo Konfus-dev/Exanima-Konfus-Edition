@@ -20,6 +20,8 @@ mkdir -p "$OUT" "$DOC"
 
 # third-party files, in install layout
 cp -r third_party/Hearth/Loader/. "$G/"
+echo "Building winmm.dll (Hearth's loader, with chain loading)"
+(cd third_party/Hearth/proxy && $CC $CF -o "$G/winmm.dll" winmm_proxy.c winmm_stubs.S winmm.def)
 mkdir -p "$OUT/BloodGalore"
 cp third_party/Cruor/cruor.dll "$OUT/BloodGalore/"                 # Blood Galore's blood engine (penni's Cruor 1.0.1)
 cp third_party/Cruor/CREDITS.txt "$DOC/BloodGalore-CREDITS.txt"
