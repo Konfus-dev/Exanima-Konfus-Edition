@@ -117,9 +117,9 @@ Co-op comes from the **Unofficial Exanima Multiplayer Mod** by Veliathon
 Konfus Edition. It has its own license. Konfus Edition does not include its files.
 The installer can download it from its author's release page for you.
 
-With co-op, up to 4 players play the campaign together over Steam. Konfus Edition
-makes the two mods start together, so Better Controls, Blood Galore and Darrinette
-also operate in co-op games.
+With co-op, up to 4 players play the campaign together over Steam. Better Controls,
+Blood Galore and Darrinette also operate in co-op games. They change only your own
+game.
 
 **Windows only for now.** Co-op support is new. Tell us about problems in Konfus
 Edition. Tell [the co-op mod's author](https://github.com/Veliathon/UnofficialExanimaMPMod)
@@ -128,17 +128,12 @@ about problems in co-op itself.
 To get co-op:
 
 1. Start `install.bat`. When it asks about the co-op mod, type `y`. The installer
-   downloads the co-op mod and puts it in `Documents\Exanima Co-op`. The co-op mod
-   does not install next to another mod loader, so the installer also removes the
-   Konfus Edition loader for now.
+   downloads the co-op mod and puts it in `Documents\Exanima Co-op`.
 2. In that folder, start `Exanima Co-op.exe` and click **Install**.
-3. Start `install.bat` again. It puts the Konfus Edition loader back. Now the co-op
-   mod and Konfus Edition start together.
 
 - **Play co-op:** start the game from `Exanima Co-op.exe`.
 - **Play alone:** start Exanima from Steam.
 - Co-op saves are in `%APPDATA%\ExanimaCoop`. They are not your normal saves.
-- After you update or reinstall the co-op mod, start `install.bat` again.
 - `install.bat -Uninstall` removes Konfus Edition and keeps the co-op mod. To remove
   the co-op mod, follow its own instructions.
 
@@ -153,19 +148,13 @@ To get co-op:
 4. Start the installer:
    - **Windows:** double-click `install.bat`.
    - **Linux:** in a terminal, type `./install.sh`.
-5. **Linux only:** set the Steam launch options for Exanima. In Steam, right-click
-   Exanima, then click **Properties → Launch Options**. Type:
-
-   ```
-   WINEDLLOVERRIDES=winmm=n,b %command%
-   ```
-
-   Or close Steam and type `./install.sh --set-launch-option`. The installer sets it
-   for you.
-6. **Controller only:** turn off Steam Input for Exanima. In Steam, right-click
+5. **Controller only:** turn off Steam Input for Exanima. In Steam, right-click
    Exanima, then click **Properties → Controller**. When Steam Input is on, Better
    Controls does not read the controller. Mouse and keyboard controls still operate.
-7. Start the game. Push **F10** to see the mods.
+6. Start the game. Push **F10** to see the mods.
+
+Older versions needed the Steam launch option `WINEDLLOVERRIDES=winmm=n,b %command%`
+on Linux. It is not necessary now. You can remove it.
 
 ### Controllers
 
@@ -182,6 +171,10 @@ To get co-op:
 - It makes a copy of your saves before it changes files.
 - It moves old mod loaders (Anvil, EMTK) to `_konfus-replaced` in the game folder.
   It does not delete them.
+- It renames the game's `OpenAL64.dll` (sound) to `OpenAL64-real.dll` and puts the
+  Konfus Edition `OpenAL64.dll` in its place. It sends all sound to the game's file
+  and starts the mods. Steam's **Verify integrity of game files** puts the original
+  file back. Then start the installer again.
 
 If the installer does not find the game, give the game folder:
 
