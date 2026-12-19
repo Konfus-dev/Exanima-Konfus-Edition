@@ -80,6 +80,21 @@ move_aside() {   # $1 = path relative to the game folder
     say "  moved aside: $1"
 }
 
+# Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
+# so both mods start. Safe to run any number of times.
+repair_coop() {
+    local w=$GAME_DIR/winmm.dll wc=$GAME_DIR/winmm-coop.dll
+    if [ -f "$GAME_DIR/exanima_coop.dll" ]; then
+        if [ -e "$w" ] && ! cmp -s "$w" "$FILES/winmm.dll"; then
+            move_aside winmm-coop.dll
+            mv "$w" "$wc"
+            say "  co-op mod found: its winmm.dll is now winmm-coop.dll (our loader starts it)"
+        fi
+    elif [ -e "$wc" ]; then
+        move_aside winmm-coop.dll   # the co-op mod was removed
+    fi
+}
+
 # ---- saves ------------------------------------------------------------------------
 SAVES=$LIB/steamapps/compatdata/$APPID/pfx/drive_c/users/steamuser/AppData/Roaming/Exanima
 if [ -d "$SAVES" ]; then
@@ -93,6 +108,10 @@ fi
 # ---- uninstall --------------------------------------------------------------------
 if [ $UNINSTALL -eq 1 ]; then
     move_aside winmm.dll
+    if [ -e "$GAME_DIR/winmm-coop.dll" ]; then   # give the co-op mod its loader back, so co-op still works alone
+        mv "$GAME_DIR/winmm-coop.dll" "$GAME_DIR/winmm.dll"
+        say "  co-op mod: winmm-coop.dll is its winmm.dll again"
+    fi
     if [ -d "$GAME_DIR/HearthLoader" ]; then
         for e in "$GAME_DIR/HearthLoader"/* ; do
             [ -e "$e" ] || continue
@@ -117,6 +136,7 @@ if [ -f "$HINI" ] && grep -q '^DisabledMods=' "$HINI"; then   # forget the repla
          for (i = 1; i <= n; i++) if (a[i] != "" && a[i] != "HearthController" && a[i] != "TwinStickSpike" && a[i] != "GoodController") out = out (out == "" ? "" : ",") (a[i] == "Cruor" ? "BloodGalore" : a[i]);
          $0 = "DisabledMods=" out (cr ? "\r" : "") } { print }' "$HINI" > "$HINI.tmp" && mv "$HINI.tmp" "$HINI"
 fi
+repair_coop
 for c in winmm.dll HearthLoader/HearthCore.dll; do
     if [ -e "$GAME_DIR/$c" ] && ! cmp -s "$GAME_DIR/$c" "$FILES/$c"; then move_aside "$c"; fi
 done
@@ -174,5 +194,7 @@ else
     say "    $LAUNCH"
     say "(or close Steam and run: ./install.sh --set-launch-option)"
 fi
+say ""
+say "Co-op (third-party, Windows only for now): https://github.com/Veliathon/UnofficialExanimaMPMod"
 say ""
 say "Done. Start Exanima from Steam and press F10 for the mod menu."

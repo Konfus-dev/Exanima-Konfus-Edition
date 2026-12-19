@@ -118,6 +118,34 @@ echo steam > "$T/running"; run --set-launch-option; [ $? -ne 0 ] && ok || bad "s
 CASE=l; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo "bash -c pgrep -af Exanima.exe" > "$T/running"
 run && ok || bad "blocked by a non-game process: $(tail -2 "$T/out")"; rm -f "$T/running"
 
+# (c1-c5) co-op: the co-op launcher's winmm.dll becomes winmm-coop.dll; ours stays winmm.dll
+txt() { [ -f "$1" ] && cat "$1" || echo "<none>"; }
+aside_texts() { find "$1/_konfus-replaced" -type f -name "$2" -exec cat {} + 2>/dev/null | paste -sd, -; }
+OURS=$REPO/GameFiles/winmm.dll
+CASE="c1 co-op installed"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; echo coop-winmm > "$G/winmm.dll"; echo coop-dll > "$G/exanima_coop.dll"
+run || bad "exit $?"
+cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
+[ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
+[ -z "$(aside_texts "$G" 'winmm*.dll')" ] && ok || bad "winmm moved aside: $(aside_texts "$G" 'winmm*.dll')"
+CASE="c2 rerun is a no-op"; before=$(find "$G/_konfus-replaced" -type f 2>/dev/null | wc -l)
+run || bad "exit $?"
+cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "files changed"
+[ "$(find "$G/_konfus-replaced" -type f 2>/dev/null | wc -l)" = "$before" ] && ok || bad "files were moved aside"
+CASE="c3 co-op reinstalled"; echo coop-winmm-2 > "$G/winmm.dll"
+run || bad "exit $?"
+cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm-2 ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
+[ "$(aside_texts "$G" winmm-coop.dll)" = coop-winmm ] && ok || bad "old winmm-coop.dll not moved aside: $(aside_texts "$G" winmm-coop.dll)"
+CASE="c4 uninstall keeps co-op working"
+run --uninstall || bad "exit $?"
+[ "$(txt "$G/winmm.dll")" = coop-winmm-2 ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll")"
+CASE="c5 co-op uninstalled"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+run; echo left-over > "$G/winmm-coop.dll"
+run || bad "exit $?"
+[ ! -e "$G/winmm-coop.dll" ] && [ "$(aside_texts "$G" winmm-coop.dll)" = left-over ] && ok || bad "winmm-coop.dll not moved aside"
+cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
+CASE="coop note"; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
+
 # (h) uninstall keeps Config
 CASE=h; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
 run; mkdir -p "$G/HearthLoader/Config/X"; echo k > "$G/HearthLoader/Config/X/x.ini"
