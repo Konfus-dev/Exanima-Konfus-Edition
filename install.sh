@@ -79,11 +79,10 @@ move_aside() {   # $1 = path relative to the game folder
     say "  moved aside: $1"
 }
 
-# Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
-# so both mods start. Safe to run any number of times.
 # File checks by a name written (UTF-16) inside the file: Hearth's winmm.dll loaders (ours of older builds,
 # or Hearth's own) name HearthCore.dll; our OpenAL64.dll names OpenAL64-real.dll.
-has_text() { [ -f "$1" ] && tr -d '\000' < "$1" | grep -qaF "$2"; }
+# (Not a pipe into grep -q: with pipefail, grep stopping early kills tr and a match reads as "not found".)
+has_text() { [ -f "$1" ] && grep -qaF "$2" < <(tr -d '\000' < "$1"); }
 is_hearth() { has_text "$1" 'HearthCore.dll'; }
 is_our_openal() { has_text "$1" 'OpenAL64-real.dll'; }
 
@@ -123,7 +122,7 @@ if [ $UNINSTALL -eq 1 ]; then
         done
     fi
     say "Uninstalled. Your mod settings stay in HearthLoader/Config; removed files are in ${ASIDE#$GAME_DIR/}."
-    say "Remove the Steam launch option ($LAUNCH) if you set it."
+    say "If you do not use the co-op mod, you can remove the Steam launch option ($LAUNCH)."
     exit 0
 fi
 
@@ -152,15 +151,11 @@ cp -r "$FILES/." "$GAME_DIR/"
 say "Installed Hearth Loader and the mods."
 [ -e "$GAME_DIR/OpenAL64-real.dll" ] || say "Warning: OpenAL64-real.dll is missing, so the game has no sound. In Steam, use \"Verify integrity of game files\", then run this installer again."
 
-# ---- Steam launch option: no longer needed ----------------------------------------
-old_option=0
-while IFS= read -r r; do
-    for f in "$r"/userdata/*/config/localconfig.vdf; do [ -f "$f" ] && grep -q 'winmm=n,b' "$f" && old_option=1; done
-done < <(steam_roots)
-if [ $SET_LAUNCH -eq 1 ] || [ $old_option -eq 1 ]; then
+# ---- Steam launch option: Konfus Edition does not need it; the co-op mod's winmm.dll does under Proton ----
+if [ $SET_LAUNCH -eq 1 ]; then
     say ""
-    say "The Steam launch option WINEDLLOVERRIDES=winmm=n,b is not needed any more. You can remove it:"
-    say "in Steam, right-click Exanima -> Properties -> Launch Options."
+    say "Konfus Edition does not need the Steam launch option $LAUNCH any more."
+    say "Keep it if you use the co-op mod: it lets Proton load the co-op mod's winmm.dll."
 fi
 say ""
 say "Co-op (third-party, Windows only for now): https://github.com/Veliathon/UnofficialExanimaMPMod"

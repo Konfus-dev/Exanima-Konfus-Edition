@@ -195,7 +195,15 @@ Consequences:
   Uninstall: move ours aside, rename `OpenAL64-real.dll` back. Steam's file check ("Verify integrity")
   restores the original `OpenAL64.dll`; re-running our installer repairs it.
 - Co-op setup is one step: download, then the co-op launcher's Install. No second installer run.
-- Linux: Proton loads the game's `OpenAL64.dll` natively, so the Steam launch option
-  (`WINEDLLOVERRIDES=winmm=n,b`) is no longer needed. The installer says it can be removed.
+- Linux: Proton loads the game's `OpenAL64.dll` natively, so Konfus Edition no longer needs the Steam
+  launch option (`WINEDLLOVERRIDES=winmm=n,b`). The co-op mod's `winmm.dll` probably does (Wine prefers
+  its own winmm), so the installer and README say to keep it for co-op. (Changed after review.)
 - Hearth now starts when the game first uses sound, not at the game's entry point. Our mods work
   (spike). Other Hearth mods that must hook start-up code would miss it; none of ours do.
+- Hearth starts on whichever thread first uses sound, while other game threads may already run. Before,
+  it started on the main thread before any game code. Mods that patch game code while a game thread runs
+  it are a small start-up crash risk the old design did not have. The spike started cleanly. If a crash
+  at start-up shows up, look here first (openal-start.log names the moment Hearth started).
+- Review fixes: install.sh `has_text` no longer pipes into `grep -q` (under pipefail a large file read as
+  "not found", and our own OpenAL64.dll would then be renamed to OpenAL64-real.dll). Our DLL under any
+  name other than OpenAL64.dll passes through and starts nothing, so a misplaced copy cannot load itself.

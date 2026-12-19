@@ -92,15 +92,17 @@ CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/commo
 run; echo first > "$G/HearthLoader/HearthCore.dll"; run; echo second > "$G/HearthLoader/HearthCore.dll"; run || bad "second quick run failed"
 n=$(cat "$G"/_konfus-replaced/*/HearthLoader/HearthCore.dll 2>/dev/null | sort | tr '\n' ' '); [ "$n" = "first second " ] && ok || bad "moved-aside files lost: '$n'"
 
-# (g) the Steam launch option is no longer needed: never changed, and the player is told it can go
+# (g) the Steam launch option: never changed, never called unnecessary (the co-op mod's winmm.dll needs it
+#     under Proton); --set-launch-option only explains it. Another game's option is not ours.
 CASE=g; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
 mkdir -p "$S/userdata/1/config"
 printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LaunchOptions"\t\t"WINEDLLOVERRIDES=winmm=n,b %%command%%"\n\t\t\t\t\t}\n' > "$S/userdata/1/config/localconfig.vdf"
 cp "$S/userdata/1/config/localconfig.vdf" "$T/orig1"
 run --set-launch-option || bad "exit $? $(tail -3 "$T/out")"
 cmp -s "$T/orig1" "$S/userdata/1/config/localconfig.vdf" && ok || bad "localconfig.vdf changed"
-grep -q 'not needed' "$T/out" && ok || bad "not told the launch option is not needed: $(tail -4 "$T/out")"
-run || bad "exit $?"; grep -q 'not needed' "$T/out" && ok || bad "old launch option not mentioned"
+grep -q 'Keep it if you use the co-op mod' "$T/out" && ok || bad "flag: not told to keep it for co-op: $(tail -4 "$T/out")"
+! grep -q 'not needed' "$T/out" && ok || bad "still says the option is not needed"
+run || bad "exit $?"; ! grep -qi 'launch option' "$T/out" && ok || bad "launch option mentioned without the flag"
 
 # (l) a shell whose command line merely mentions Exanima.exe doesn't count as the game
 CASE=l; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo "bash -c pgrep -af Exanima.exe" > "$T/running"
@@ -137,6 +139,13 @@ CASE="o7 uninstall restores the original"
 run --uninstall || bad "exit $?"
 [ "$(txt "$G/OpenAL64.dll")" = real-oal-2 ] && [ ! -e "$G/OpenAL64-real.dll" ] && ok || bad "OpenAL64.dll: $(txt "$G/OpenAL64.dll")"
 [ "$(txt "$G/winmm.dll")" = coop-winmm ] && ok || bad "co-op winmm.dll touched"
+# o8: files bigger than a pipe buffer are still recognised (a big build of ours is not taken for the game's)
+big() { { printf "$2\n" | iconv -t UTF-16LE; yes x | head -c 3000000; } > "$1"; }
+CASE="o8 big files recognised"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+echo real-oal > "$G/OpenAL64-real.dll"; big "$G/OpenAL64.dll" 'OpenAL64-real.dll'; big "$G/winmm.dll" 'HearthLoader\\HearthCore.dll'
+run || bad "exit $? $(tail -3 "$T/out")"
+[ "$(txt "$G/OpenAL64-real.dll")" = real-oal ] && ok || bad "our big OpenAL64.dll taken for the game's: $(txt "$G/OpenAL64-real.dll" | head -c 40 | tr -d '\0')"
+[ ! -e "$G/winmm.dll" ] && ok || bad "big Hearth winmm.dll not moved aside"
 CASE="coop note"; run; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
 
 # (h) uninstall keeps Config

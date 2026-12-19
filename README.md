@@ -154,7 +154,8 @@ To get co-op:
 6. Start the game. Push **F10** to see the mods.
 
 Older versions needed the Steam launch option `WINEDLLOVERRIDES=winmm=n,b %command%`
-on Linux. It is not necessary now. You can remove it.
+on Linux. Konfus Edition does not need it now. Keep it if you use the co-op mod: it lets
+Proton load the co-op mod's `winmm.dll`.
 
 ### Controllers
 
@@ -175,6 +176,9 @@ on Linux. It is not necessary now. You can remove it.
   Konfus Edition `OpenAL64.dll` in its place. It sends all sound to the game's file
   and starts the mods. Steam's **Verify integrity of game files** puts the original
   file back. Then start the installer again.
+- The mods start when the game first plays sound, a moment after the game starts.
+  If the game crashes at start-up with the mods and not without them, tell us. Add
+  `HearthLoader/Logs/openal-start.log` and the newest `Hearth-*.log`.
 
 If the installer does not find the game, give the game folder:
 

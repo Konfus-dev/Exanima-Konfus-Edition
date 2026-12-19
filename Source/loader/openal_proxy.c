@@ -69,6 +69,13 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
     else g_oal_started = 1;                        /* other programs: pass-through only */
     n = GetModuleFileNameW(inst, real, MAX_PATH);
     slash = (n && n < MAX_PATH) ? wcsrchr(real, L'\\') : NULL;
+    if (!slash || _wcsicmp(slash + 1, L"OpenAL64.dll")) {
+        /* a copy of us under another name (OpenAL64-real.dll by mistake): loading "the real one" would load
+           ourselves again. Pass through to nothing and start nothing - the stand-in in front starts Hearth. */
+        g_isGame = 0; g_oal_started = 1;
+        for (int i = 0; i < OAL_COUNT; i++) g_oal_fn[i] = (void *)missing_fn;
+        return TRUE;
+    }
     HMODULE m = NULL;
     if (slash && (size_t)(slash - real) + 20 < MAX_PATH) { wcscpy(slash + 1, L"OpenAL64-real.dll"); m = LoadLibraryW(real); }
     for (int i = 0; i < OAL_COUNT; i++) {

@@ -8,6 +8,7 @@ oal_case() {   # name exe real(0|1) core(0|1), then grep patterns that must all 
     mkdir -p "$d/HearthLoader"
     cp "$OUT/openal_host.exe" "$d/$exe"; cp "$SRC/../GameFiles/OpenAL64.dll" "$d/"
     [ "$OAL_REAL" = 1 ] && cp "$OUT/fake_openal_real.dll" "$d/OpenAL64-real.dll"
+    [ "$OAL_REAL" = self ] && cp "$SRC/../GameFiles/OpenAL64.dll" "$d/OpenAL64-real.dll"   # a copy of ours by mistake
     [ "$OAL_CORE" = 1 ] && cp "$OUT/fake_hearthcore.dll" "$d/HearthLoader/HearthCore.dll"
     local o; o=$(cd "$d" && timeout 60 "$WINE" "$exe" 2>&1 | tr -d '\r')
     local ok=1 pat
@@ -18,5 +19,7 @@ oal_case() {   # name exe real(0|1) core(0|1), then grep patterns that must all 
 OAL_REAL=1 OAL_CORE=1 oal_case game Exanima.exe 1 1 '^err=a001$' '^result=11420\.5$' '^starts=1$' '^log=Hearth started$'
 OAL_REAL=0 OAL_CORE=1 oal_case no-real Exanima.exe 0 1 '^err=0$' '^starts=1$' 'log=OpenAL64-real.dll did not load'
 OAL_REAL=1 OAL_CORE=0 oal_case no-hearth Exanima.exe 1 0 '^err=a001$' '^result=11420\.5$' 'log=.*HearthCore.dll not found'
+# a copy of ours as OpenAL64-real.dll: no endless self-loading, Hearth started once (silence, not a crash)
+OAL_REAL=self OAL_CORE=1 oal_case self-copy Exanima.exe 1 1 '^err=0$' '^starts=1$' '^log=Hearth started$'
 OAL_REAL=1 OAL_CORE=1 oal_case other-exe Other.exe 1 1 '^err=a001$' '^result=11420\.5$' '^starts=0$' '^log=none$'
 [ $oal_ok = 1 ] && echo "openal: all passed" || { echo "openal: FAILED"; false; }
