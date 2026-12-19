@@ -1,6 +1,6 @@
 <#
   Exanima: Konfus Edition - Windows installer. Double-click install.bat, or run:
-    powershell -ExecutionPolicy Bypass -File install.ps1 [-GameDir DIR] [-Uninstall] [-Yes]
+    powershell -ExecutionPolicy Bypass -File install.ps1 [-GameDir DIR] [-Uninstall] [-Yes] [-Coop | -NoCoop]
 
   Finds Exanima through Steam, backs up your saves, moves older loaders (Anvil, EMTK)
   into <game>\_konfus-replaced\<date>\ and copies GameFiles\ into the game folder.
@@ -10,6 +10,11 @@ param(
     [string]$GameDir = '',
     [switch]$Uninstall,
     [switch]$Yes,
+    [switch]$Coop,             # also get the co-op mod, without asking
+    [switch]$NoCoop,           # do not ask about the co-op mod
+    [string]$CoopDir = '',     # where the co-op mod goes (default: Documents\Exanima Co-op)
+    [string]$CoopZip = '',     # for tests: use this file, not the download
+    [string]$CoopSha256 = '',  # for tests: the hash of -CoopZip
     [string]$SteamRoot = '',   # for tests / unusual setups
     [string]$SaveDir = '',     # for tests / unusual setups
     [string]$BackupRoot = ''   # for tests / unusual setups
@@ -18,6 +23,13 @@ $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
 $Files = Join-Path $Here 'GameFiles'
 $Stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
+
+# The co-op mod (Unofficial Exanima Multiplayer Mod by Veliathon). Not part of Konfus Edition: on request,
+# the installer downloads the author's own release. Change these three together, in one commit.
+$CoopVersion = '0.7.1'
+$CoopUrl = 'https://github.com/Veliathon/UnofficialExanimaMPMod/releases/download/v0.7.1/UEMM-0.7.1.zip'
+$CoopHash = '1a19293ba9ff00b9ef27387e5df055cf5fde6ca502619f9ec5d9041a4159eb49'
+$CoopPage = 'https://github.com/Veliathon/UnofficialExanimaMPMod'
 
 function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
 
@@ -156,6 +168,66 @@ foreach ($c in 'winmm.dll', 'HearthLoader\HearthCore.dll') {
 }
 Copy-Item -Recurse -Force (Join-Path $Files '*') $GameDir
 Write-Host 'Installed Hearth Loader and the mods.'
+
+# ---- co-op (optional, third-party) ----
+function Install-Coop {
+    if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
+    $verFile = Join-Path $CoopDir 'konfus-coop-version.txt'
+    if (Test-Path $verFile) {
+        $have = (Get-Content $verFile -Raw).Trim()
+        if ($have -eq $CoopVersion) { Write-Host "The co-op mod $CoopVersion is already in $CoopDir."; return $true }
+        if (-not $Coop) {
+            $a = Read-Host "Replace the co-op mod $have in $CoopDir with $($CoopVersion)? [y/N]"
+            if ($a -notmatch '^(y|yes)$') { Write-Host 'The co-op mod did not change.'; return $true }
+        }
+    }
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('konfus-coop-' + [Guid]::NewGuid())
+    New-Item -ItemType Directory $tmp | Out-Null
+    try {
+        $zip = Join-Path $tmp "UEMM-$CoopVersion.zip"
+        $want = $CoopHash
+        if ($CoopZip) { Copy-Item -LiteralPath $CoopZip $zip; if ($CoopSha256) { $want = $CoopSha256 } }
+        else {
+            Write-Host "Downloading the co-op mod $CoopVersion from $CoopUrl"
+            try {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+                $pp = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+                Invoke-WebRequest -UseBasicParsing -Uri $CoopUrl -OutFile $zip
+                $ProgressPreference = $pp
+            } catch { Write-Host "Could not download the co-op mod: $($_.Exception.Message)" -ForegroundColor Yellow; return $false }
+        }
+        if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower() -ne $want.ToLower()) {
+            Write-Host 'The downloaded co-op file did not match the expected checksum. It was deleted and not installed.' -ForegroundColor Yellow
+            return $false
+        }
+        if (Test-Path $CoopDir) { Remove-Item -Recurse -Force $CoopDir }
+        New-Item -ItemType Directory -Force $CoopDir | Out-Null
+        Expand-Archive -LiteralPath $zip -DestinationPath $CoopDir -Force
+        Set-Content $verFile $CoopVersion
+        Write-Host "Put the co-op mod $CoopVersion in $CoopDir."
+        return $true
+    } catch {
+        Write-Host "Could not install the co-op mod: $($_.Exception.Message)" -ForegroundColor Yellow; return $false
+    } finally {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp
+    }
+}
+$wantCoop = $Coop
+if (-not $Coop -and -not $NoCoop -and -not $Yes) {
+    Write-Host ''
+    Write-Host "Co-op: the Unofficial Exanima Multiplayer Mod by Veliathon ($CoopPage)."
+    Write-Host 'It is not part of Konfus Edition. It is unofficial, AI-written, under its own license, and Nexus flags it.'
+    $a = Read-Host 'Also download it (co-op, third-party)? [y/N]'
+    $wantCoop = $a -match '^(y|yes)$'
+}
 Write-Host ''
-Write-Host 'Done. Start Exanima from Steam and press F10 for the mod menu.'
+if ($wantCoop -and (Install-Coop)) {
+    Write-Host 'Done. To play co-op:'
+    Write-Host "  1. Start `"Exanima Co-op.exe`" in $(if ($CoopDir) { $CoopDir } else { Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }) and click Install."
+    Write-Host '  2. Run install.bat again. It makes the co-op mod and Konfus Edition start together.'
+    Write-Host '  3. Start co-op games from Exanima Co-op.exe. Start Exanima from Steam to play alone.'
+} else {
+    if ($wantCoop) { Write-Host 'Konfus Edition is installed. The co-op mod is not.' }
+    Write-Host 'Done. Start Exanima from Steam and press F10 for the mod menu.'
+}
 exit 0

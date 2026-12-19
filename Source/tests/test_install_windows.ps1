@@ -137,6 +137,36 @@ try {
     if (-not (Test-Path (Join-Path $g 'winmm-coop.dll')) -and (Aside-Texts $g 'winmm-coop.dll') -eq 'left-over') { Ok } else { Bad 'winmm-coop.dll not moved aside' }
     if (Same $ours (Join-Path $g 'winmm.dll')) { Ok } else { Bad 'winmm.dll is not ours' }
 
+    # (d1-d4) co-op download step, with a local stand-in zip (never the network)
+    $zsrc = Join-Path $T 'coopzip'; New-Item -ItemType Directory -Force (Join-Path $zsrc 'gui\game-files') | Out-Null
+    Set-Content (Join-Path $zsrc 'Exanima Co-op.exe') 'stand-in'
+    Set-Content (Join-Path $zsrc 'gui\game-files\winmm.dll') 'coop-winmm'; Set-Content (Join-Path $zsrc 'gui\game-files\exanima_coop.dll') 'coop-dll'
+    $zip = Join-Path $T 'coop-fake.zip'; Compress-Archive -Path (Join-Path $zsrc '*') -DestinationPath $zip
+    $zsha = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+    $script:root = Join-Path $T 'Steam DL'; $g = New-Game $script:root
+    $cdir = Join-Path $T 'My Docs\Exanima Co-op'
+    $script:case = 'd1 coop default no'
+    if ((Run @('-CoopDir', $cdir)) -ne 0) { Bad 'run failed' }
+    $out = Get-Content (Join-Path $T 'out.txt') -Raw
+    if (-not (Test-Path $cdir) -and $out -notmatch 'Downloading') { Ok } else { Bad 'co-op step ran without -Coop' }
+    $script:case = 'd2 coop yes'
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha, '-CoopDir', $cdir)) -ne 0) { Bad (Get-Content (Join-Path $T 'out.txt') -Raw) }
+    $out = Get-Content (Join-Path $T 'out.txt') -Raw
+    if (Test-Path (Join-Path $cdir 'Exanima Co-op.exe')) { Ok } else { Bad "not unzipped: $out" }
+    if ($out -match 'Exanima Co-op\.exe' -and $out -match 'Install' -and $out -match 'install\.bat') { Ok } else { Bad "no next steps: $out" }
+    $script:case = 'd3 same version present'; $stamp = (Get-Item (Join-Path $cdir 'Exanima Co-op.exe')).LastWriteTimeUtc
+    Start-Sleep 1
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', $zsha, '-CoopDir', $cdir)) -ne 0) { Bad 'run failed' }
+    $out = Get-Content (Join-Path $T 'out.txt') -Raw
+    if ($out -match 'already' -and (Get-Item (Join-Path $cdir 'Exanima Co-op.exe')).LastWriteTimeUtc -eq $stamp) { Ok } else { Bad "unzipped again: $out" }
+    $script:case = 'd4 bad checksum'; $cdir2 = Join-Path $T 'My Docs\Co-op 2'
+    $tmpBefore = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'konfus-coop-*' -ErrorAction SilentlyContinue).Count
+    if ((Run @('-Coop', '-CoopZip', $zip, '-CoopSha256', ('0' * 64), '-CoopDir', $cdir2)) -ne 0) { Bad 'bad checksum gave an error exit' }
+    $out = Get-Content (Join-Path $T 'out.txt') -Raw
+    if (-not (Test-Path $cdir2) -and $out -match 'did not match' -and $out -match 'Done') { Ok } else { Bad "bad checksum not handled: $out" }
+    if (@(Get-ChildItem ([IO.Path]::GetTempPath()) -Filter 'konfus-coop-*' -ErrorAction SilentlyContinue).Count -eq $tmpBefore) { Ok } else { Bad 'temp files left' }
+    Check-Installed $g
+
     # (j) -GameDir and a missing game
     $script:case = 'j'; $g = New-Game (Join-Path $T 'manual'); $script:root = Join-Path $T 'NoSteam'
     if ((Run @('-GameDir', $g)) -eq 0) { Check-Installed $g } else { Bad '-GameDir failed' }
