@@ -110,8 +110,8 @@ There is one button for each attack.
 | Attack | Controller | Mouse and keyboard |
 |---|---|---|
 | Slash | RT | Left click |
-| Jab | LB | E |
-| Overhead | RB | Z |
+| Jab | LB | Mouse 5 (side button) |
+| Overhead | RB | Mouse 4 (side button) |
 
 - A slash comes from the side that your pointer is on.
 - Exanima's own ways also work: Alt + click jabs, a double click does an overhead.
@@ -130,13 +130,13 @@ Exanima has no block button. To defend, do not attack and face the attack.
 
 ### Lock on
 
-1. Push **R3** (controller) or the **middle mouse button**. You lock on to the enemy
+1. Push **R3** (controller) or **click the mouse wheel**. You lock on to the enemy
    in front of you. Enemies that attack you come first. Dead enemies are not
    targets.
 2. The camera stays on the target.
 3. To change the target, move the right stick left or right.
 4. When the target falls, the lock goes to the next enemy.
-5. Push R3 or the middle mouse button again to stop.
+5. Push R3 or click the mouse wheel again to stop.
 
 ## Inventory
 
@@ -144,9 +144,9 @@ Exanima has no block button. To defend, do not attack and face the attack.
 |---|---|---|
 | Click an item | A or RT | Left click |
 | Right click an item | LT | Right click |
-| Move the item under the pointer to the other side (chest to bag, bag to chest) | R3 | Shift + click |
-| Put an item from the ground into your bag (inventory open) | R3 on the item | Shift + click on the item |
-| Equip the item under the pointer (a weapon goes to your main hand) | X | Ctrl + click |
+| Move the item under the pointer to the other side (chest to bag, bag to chest) | R3 | Ctrl + click |
+| Put an item from the ground into your bag (inventory open) | R3 on the item | Ctrl + click on the item |
+| Equip the item under the pointer (a weapon goes to your main hand) | X | Shift + click |
 | Open your bag next to a chest or a body | Y | I |
 | Close the window | B | Esc |
 | Scroll | LB / RB | Mouse wheel |
@@ -195,11 +195,11 @@ These are the defaults. You can change all of them.
 | Mouse and keyboard | Explore | Combat | Inventory | Menu |
 |---|---|---|---|---|
 | Left click | Interact (hold: drag, throw) | Slash | Click | Click |
-| E | Nothing | Jab | Nothing | Nothing |
-| Z | Nothing | Overhead | Nothing | Nothing |
+| Mouse 5 (side button) | Nothing | Jab | Nothing | Nothing |
+| Mouse 4 (side button) | Nothing | Overhead | Nothing | Nothing |
 | Middle mouse | Orbit camera | Lock on | Nothing | Nothing |
-| Shift + click | Nothing | Nothing | Item to the other side | Nothing |
-| Ctrl + click | Nothing | Nothing | Equip item | Nothing |
+| Ctrl + click | Nothing | Nothing | Item to the other side | Nothing |
+| Shift + click | Nothing | Nothing | Equip item | Nothing |
 
 All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
 the inventory, X to crouch.

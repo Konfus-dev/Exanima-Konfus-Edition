@@ -1,6 +1,6 @@
-BETTER CONTROLS 1.0.0 - simple, standard controls for Exanima
+BETTER CONTROLS - simple, standard controls for Exanima
 Controller (Xbox-style) and mouse & keyboard. A Hearth Loader mod by Konfus.
-Exanima 0.9.5.2 (64-bit) only. Replaces Good Controller (your buttons carry over).
+Exanima 0.9.5.2 (64-bit) only.
 
 BEFORE YOU PLAY
   Switch Steam Input OFF for Exanima (Steam > Exanima > Properties > Controller).
@@ -15,8 +15,8 @@ FOUR MODES, BOTH DEVICES (they switch by themselves)
 ONE INTERACT BUTTON
   Mouse: left click.   Controller: A or RT (in combat only A - RT attacks).
   One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
-  Orange means usable: the mouse pointer turns into an orange hand over anything you
-  can use; on the controller the target circle turns orange. The right stick moves the
+  Gold means usable: the mouse pointer turns into a gold gauntlet over anything you
+  can use; on the controller the target circle turns gold. The right stick moves the
   pointer like a mouse (as close to you as you like); standing still with it left alone
   for half a second, it settles on the nearest usable thing. R3 turns the camera to
   look toward your pointer.
@@ -34,7 +34,7 @@ CONTROLLER
           first); R3 again lets go. Locked on, the camera keeps pointing at the target;
           flick the right stick left/right to switch. It moves on when the target falls.
   Attacks: RT slash (from the side the pointer is on), LB jab, RB overhead. On the
-  keyboard: left click slashes, E jabs, Z overheads (Alt + click and a double click
+  keyboard: left click slashes, Mouse 5 jabs, Mouse 4 overheads (Alt + click and a double click
   still work the game's way); rebind them on the F10 page, mouse thumb buttons too.
   Exanima has no block button: you defend by not attacking and facing the blow (let go
   of an attack to abandon it and parry).
@@ -48,7 +48,7 @@ CONTROLLER
               Y: your inventory (beside a chest or body).  R3: the item under the pointer to the other side.
               R3 on an item lying in the world (inventory open) puts it in your bag.
               X: equip the item under the pointer (weapons to your main hand).
-              Keyboard & mouse: Shift + click = to the other side, Ctrl + click = equip.
+              Keyboard & mouse: Ctrl + click = to the other side, Shift + click = equip.
   Back + Start together: pause the controller (again to resume).
   In the F10 menu: stick/D-pad move, A select, B back, LB/RB tabs, Start/Back close.
 

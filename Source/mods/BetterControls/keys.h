@@ -11,6 +11,9 @@
 #define GC_KEY_EQUIP 25                /* own: hold + left click = equip */
 #define GC_KEY_JAB 26                  /* own (combat): a jab - the game's alternate attack with the attack */
 #define GC_KEY_OVERHEAD 27             /* own (combat): an overhead - the game's quick double attack press */
+/* Better Controls' own keys work in one mode each: 1 (combat) for lock on, jab and overhead, 3 (inventory)
+   for transfer and equip. -1 for the game's keys, which each mode can set. */
+int gc_keyact_mode(int i);
 int gc_keyact_game(int i);             /* 1 if i is one of the game's own key actions (0..22 except 21) */
 const char *gc_keyact_id(int i);       /* "Forward".."FlipWeapon"; NULL for slot 21 or out of range */
 const char *gc_keyact_label(int i);    /* "Forward", "Grab (interact key)"... */

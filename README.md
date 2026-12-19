@@ -37,7 +37,7 @@ Controls for an Xbox-type controller and for mouse and keyboard.
   use.
 - **Manual camera.** The right stick moves the pointer. It does not turn the camera.
   R3 turns the camera to look toward your pointer.
-- **Lock on.** In combat, R3 (middle mouse button) locks on to the enemy in front of
+- **Lock on.** In combat, R3 or a click of the mouse wheel locks on to the enemy in front of
   you. Enemies that attack you come first. The camera stays on the target. Move the
   right stick left or right to change the target.
 - **One button for each attack:** slash, jab and overhead.
@@ -76,11 +76,11 @@ Push Back and Start together to stop the controller. Push them again to start it
 | Mouse and keyboard | Explore | Combat | Inventory | Menu |
 |---|---|---|---|---|
 | Left click | Interact (hold: drag, throw) | Slash | Click | Click |
-| E | Nothing | Jab | Nothing | Nothing |
-| Z | Nothing | Overhead | Nothing | Nothing |
+| Mouse 5 (side button) | Nothing | Jab | Nothing | Nothing |
+| Mouse 4 (side button) | Nothing | Overhead | Nothing | Nothing |
 | Middle mouse | Orbit camera | Lock on | Nothing | Nothing |
-| Shift + click | Nothing | Nothing | Item to the other side | Nothing |
-| Ctrl + click | Nothing | Nothing | Equip item | Nothing |
+| Ctrl + click | Nothing | Nothing | Item to the other side | Nothing |
+| Shift + click | Nothing | Nothing | Equip item | Nothing |
 
 All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
 the inventory, X to crouch. [Full guide](Guides/Better-Controls.md).

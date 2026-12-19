@@ -98,6 +98,19 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         text += n; if (*text == '\n') text++;
     }
     if (newer && version > GC_BINDFILE_VERSION) *newer = 1;
+    {   /* our own keys work in one mode; one saved under another tab moves there (unless that mode has its own) */
+        GcBindings d; gc_bindings_default(&d);
+        for (int k = 0; k < GC_NKEYACT; k++) {
+            int own = gc_keyact_mode(k);
+            if (own < 0) continue;
+            for (int m = 0; m < GC_NMODES; m++) {
+                if (m == own || !out->key[m][k]) continue;
+                if (out->key[own][k] == d.key[own][k]) out->key[own][k] = out->key[m][k];
+                out->key[m][k] = 0;
+                if (upgraded) *upgraded = 1;
+            }
+        }
+    }
     if (version < 2) {
         GcBindings d; gc_bindings_default(&d);
         for (int m = 0; m < GC_NMODES; m++)

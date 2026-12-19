@@ -92,7 +92,7 @@ static void test_inventory_mode_rules(void)
     CHECK(!gc_action_allowed(GC_MENU, GC_ACT_TRANSFER) && !gc_action_allowed(GC_EXPLORE, GC_ACT_EQUIP));
     CHECK(!strcmp(gc_action_id(GC_ACT_TRANSFER), "Transfer") && gc_action_from_id("Equip") == GC_ACT_EQUIP);
     GcBindings d; gc_bindings_default(&d);
-    CHECK(d.key[GC_INVENTORY][GC_KEY_TRANSFER] == 0x10 && d.key[GC_INVENTORY][GC_KEY_EQUIP] == 0x11);   /* Shift, Ctrl */
+    CHECK(d.key[GC_INVENTORY][GC_KEY_TRANSFER] == 0x11 && d.key[GC_INVENTORY][GC_KEY_EQUIP] == 0x10);   /* Ctrl, Shift */
 }
 
 static void test_bar_labels_menu_mode(void)
@@ -128,7 +128,7 @@ static void test_lock_on(void)
     GcBindings d; gc_bindings_default(&d);
     CHECK(d.key[GC_COMBAT][GC_KEY_LOCK_ON] == 4);          /* middle mouse button */
     CHECK(d.key[GC_EXPLORE][GC_KEY_LOCK_ON] == 0);
-    CHECK(d.key[GC_COMBAT][GC_KEY_JAB] == 'E' && d.key[GC_COMBAT][GC_KEY_OVERHEAD] == 'Z');
+    CHECK(d.key[GC_COMBAT][GC_KEY_JAB] == 6 && d.key[GC_COMBAT][GC_KEY_OVERHEAD] == 5);   /* Mouse5, Mouse4 */
     CHECK(gc_action_allowed(GC_COMBAT, GC_ACT_OVERHEAD) && !gc_action_allowed(GC_MENU, GC_ACT_OVERHEAD));
     CHECK(!strcmp(gc_action_id(GC_ACT_BLOCK), "Block") && !strcmp(gc_action_label(GC_ACT_BLOCK), "Walk to pointer"));   /* it is the right mouse button */
     CHECK(!strcmp(gc_action_id(GC_ACT_OVERHEAD), "Overhead") && !strcmp(gc_action_label(GC_ACT_ALT_ATTACK), "Jab"));

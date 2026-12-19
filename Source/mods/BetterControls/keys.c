@@ -15,6 +15,12 @@ static const char *const k_label[GC_NKEYACT] = {
     NULL, "Flip weapon", "Lock on (combat)", "Transfer (hold + click)", "Equip (hold + click)", "Jab (combat)", "Overhead (combat)" };
 
 int gc_keyact_game(int i) { return i >= 0 && i < GC_KEY_LOCK_ON && i != 21; }
+int gc_keyact_mode(int i)
+{
+    if (i == GC_KEY_LOCK_ON || i == GC_KEY_JAB || i == GC_KEY_OVERHEAD) return 1;
+    if (i == GC_KEY_TRANSFER || i == GC_KEY_EQUIP) return 3;
+    return -1;
+}
 
 const char *gc_keyact_id(int i) { return i >= 0 && i < GC_NKEYACT ? k_id[i] : NULL; }
 const char *gc_keyact_label(int i) { return i >= 0 && i < GC_NKEYACT ? k_label[i] : NULL; }

@@ -1,5 +1,7 @@
 #include <string.h>
 #include "bindings.h"
+#include "keys.h"
+_Static_assert(GC_COMBAT == 1 && GC_INVENTORY == 3, "gc_keyact_mode numbers");
 
 static const char *const k_actId[GC_NACT] = {
     "None", "Attack", "AltAttack", "Block", "Use", "ToggleCombat", "SwitchEquipped", "Sprint",
@@ -94,10 +96,10 @@ void gc_bindings_default(GcBindings *o)
     B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
     B(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
     o->key[GC_COMBAT][GC_KEY_LOCK_ON] = 4;                /* middle mouse button */
-    o->key[GC_COMBAT][GC_KEY_JAB] = 'E';                  /* (Alt + click and a double click still work the game's way) */
-    o->key[GC_COMBAT][GC_KEY_OVERHEAD] = 'Z';
-    o->key[GC_INVENTORY][GC_KEY_TRANSFER] = 0x10;         /* Shift + left click */
-    o->key[GC_INVENTORY][GC_KEY_EQUIP] = 0x11;            /* Ctrl + left click */
+    o->key[GC_COMBAT][GC_KEY_JAB] = 0x06;                 /* Mouse5 (Alt + click and a double click still work the game's way) */
+    o->key[GC_COMBAT][GC_KEY_OVERHEAD] = 0x05;            /* Mouse4 */
+    o->key[GC_INVENTORY][GC_KEY_TRANSFER] = 0x11;         /* Ctrl + left click */
+    o->key[GC_INVENTORY][GC_KEY_EQUIP] = 0x10;            /* Shift + left click */
 #undef B
 }
 
