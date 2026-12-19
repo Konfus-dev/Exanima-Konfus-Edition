@@ -173,3 +173,29 @@ Black-box observations only (file names, hashes, messages):
 Release gate changed by the user: "this is a mod by someone else, we don't need to test. Lets go under
 the assumption it works." Not checked: whether the co-op launcher starts the game while our loader is
 in place (it refused to install next to it).
+
+## Approach changed (2026-12-18, approved by the user: "Do this for now", spike: "Both work")
+
+The co-op launcher will not host while the game folder's `winmm.dll` is not its own ("Another mod's
+winmm.dll is in the game folder"). So chain loading through `winmm.dll` cannot work from our side.
+
+New approach: **Hearth starts from an `OpenAL64.dll` stand-in.** Exanima loads `OpenAL64.dll` (sound)
+from its own folder at run time. Our stand-in passes every OpenAL call to the game's real library,
+renamed `OpenAL64-real.dll`, and on the first call (outside the loader lock) loads
+`HearthLoader\HearthCore.dll` and calls `HearthStart`. `winmm.dll` is left to the co-op mod (or Windows).
+
+Spike result on the user's PC (Proton Experimental): the co-op launcher hosted with no warning; the
+Hearth log showed Better Controls, Blood Galore and Darrinette loaded from the first OpenAL call.
+
+Consequences:
+- Konfus Edition no longer ships a `winmm.dll`; the chain-loading proxy and the vendored Hearth proxy
+  source go. Hearth's `HearthCore.dll` stays unchanged.
+- Installers: rename the game's `OpenAL64.dll` to `OpenAL64-real.dll` (only when it is not ours), copy
+  ours; move an old Hearth `winmm.dll` aside (and give a co-op `winmm-coop.dll` back its name).
+  Uninstall: move ours aside, rename `OpenAL64-real.dll` back. Steam's file check ("Verify integrity")
+  restores the original `OpenAL64.dll`; re-running our installer repairs it.
+- Co-op setup is one step: download, then the co-op launcher's Install. No second installer run.
+- Linux: Proton loads the game's `OpenAL64.dll` natively, so the Steam launch option
+  (`WINEDLLOVERRIDES=winmm=n,b`) is no longer needed. The installer says it can be removed.
+- Hearth now starts when the game first uses sound, not at the game's entry point. Our mods work
+  (spike). Other Hearth mods that must hook start-up code would miss it; none of ours do.
