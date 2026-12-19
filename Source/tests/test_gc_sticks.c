@@ -43,6 +43,19 @@ static void test_scroll(void)
     CHECK(gc_scroll_step(0, 0.15f, &acc) == 0 && acc == 0);   /* released: leftovers dropped */
 }
 
+static void test_repeat(void)
+{
+    GcRepeat r = { 0, 0, 0 };
+    CHECK(gc_repeat_step(&r, 1, 0.016f) == 1);      /* a press: one step at once */
+    CHECK(gc_repeat_step(&r, 1, 0.2f) == 0);        /* then a pause */
+    CHECK(gc_repeat_step(&r, 1, 0.2f) == 1);        /* held past 0.3 s: repeats */
+    CHECK(gc_repeat_step(&r, 1, 0.25f) == 2);       /* 8 a second */
+    CHECK(gc_repeat_step(&r, 0, 0.016f) == 0);
+    CHECK(gc_repeat_step(&r, -1, 0.016f) == -1);    /* the other way: at once */
+    CHECK(gc_repeat_step(&r, 1, 0.016f) == 1);      /* straight back: at once too */
+    CHECK(gc_repeat_step(&r, 1, 5.0f) <= 4);        /* a long stall never floods */
+}
+
 static void test_sentinel(void)
 {
     float m[3], a[3];
@@ -53,7 +66,7 @@ static void test_sentinel(void)
 
 int main(void)
 {
-    { float m[3] = { 1, 2, 3 }, a2[3] = { 4, 5, 6 }, sm[3], sa[3];
+    test_repeat(); { float m[3] = { 1, 2, 3 }, a2[3] = { 4, 5, 6 }, sm[3], sa[3];
       memcpy(sm, m, 12); memcpy(sa, a2, 12);
       gc_sentinel_fill(m, a2); m[0] = 0.5f;                 /* Steam wrote move x only */
       gc_sentinel_restore(m, sm); gc_sentinel_restore(a2, sa);

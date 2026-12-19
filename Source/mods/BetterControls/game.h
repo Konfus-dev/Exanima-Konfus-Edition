@@ -58,7 +58,7 @@ int  gc_game_camera_dir(float d[2]);                 /* camera's side of you, gr
 void gc_game_camera_turn(const float d[2]);          /* put the camera on that side of you (the game's own turn) */
 int  gc_game_steam_input(void);                /* Steam Input is driving the game */
 void gc_game_native_pad_off(void);
-int  gc_game_close_loot(void);                  /* close the front chest/body window; 1 if there was one */
+int  gc_game_close_loot(void);                  /* close the front chest/body window or crate/sack popup; 1 if there was one */
 void gc_game_virtual_pointer(int on, int x, int y);   /* the game reads its pointer at client x,y (on), or the OS cursor again */             /* stop Exanima reading the controller itself */
 int gc_game_window_names(char *out, int n);    /* shown windows of the active task, for the log */
 /* Ray pick at client px; returns the usable kind (0 = nothing usable; never yourself) and the hit point.

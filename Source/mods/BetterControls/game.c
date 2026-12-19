@@ -43,6 +43,7 @@ static int world_class(uintptr_t v)
     case GC_RVA_VMT_SKILLUI: case GC_RVA_VMT_SKILLSELECT: return GC_BIND_SKILLS;
     case GC_RVA_VMT_THAUMTREE: return GC_BIND_POWER_TREE;
     case GC_RVA_VMT_PARCHMENT: return -1;
+    case GC_RVA_VMT_POPUPCONTAINER: return -1;   /* closed through its close method (gc_game_close_loot) */
     case GC_RVA_VMT_SHOP: return -1;
     default: return -2;
     }
@@ -578,16 +579,17 @@ int gc_game_over_character(void)
     return ok(nm) && nm[0] == sizeof want - 1 && !memcmp(nm + 1, want, sizeof want - 1);
 }
 
-int gc_game_close_loot(void)
+/* the front shown chest/body window or crate/sack popup among a task's windows, closed the game's way */
+static int close_loot_in(uint8_t *task)
 {
-    uint8_t *task = *AT(uint8_t *, GC_RVA_WORLD_TASK);
     if (!ok(task)) return 0;
     int n = *(int32_t *)(task + GC_OFF_FORM_NCHILD);
     uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
     if (n <= 0 || n >= 512 || !ok(kids)) return 0;
     for (int i = 0; i < n; i++) {
         uint8_t *f = kids[i];
-        if (!ok(f) || !f[GC_OFF_FORM_VISIBLE] || *(uint32_t *)(f + GC_OFF_FORM_TAG) != GC_TAG_LOOT) continue;
+        if (!ok(f) || !f[GC_OFF_FORM_VISIBLE]) continue;
+        if (*(uint32_t *)(f + GC_OFF_FORM_TAG) != GC_TAG_LOOT && vmt(f) != GC_RVA_VMT_POPUPCONTAINER) continue;
         uint8_t *vm = *(uint8_t **)f;
         if (!ok(vm)) return 0;
         void (*close)(void *, int) = *(void (**)(void *, int))(vm + GC_VSLOT_FORM_CLOSE);
@@ -596,4 +598,10 @@ int gc_game_close_loot(void)
         return 1;
     }
     return 0;
+}
+
+int gc_game_close_loot(void)
+{
+    uint8_t *world = *AT(uint8_t *, GC_RVA_WORLD_TASK), *active = *AT(uint8_t *, GC_RVA_GUI_ACTIVE_TASK);
+    return close_loot_in(world) || (active != world && close_loot_in(active));   /* popups may sit in the active task */
 }

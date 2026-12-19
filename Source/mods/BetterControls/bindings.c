@@ -6,11 +6,11 @@ _Static_assert(GC_COMBAT == 1 && GC_INVENTORY == 3, "gc_keyact_mode numbers");
 static const char *const k_actId[GC_NACT] = {
     "None", "Attack", "AltAttack", "Block", "Use", "ToggleCombat", "SwitchEquipped", "Sprint",
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "CursorLook", "CameraSnap", "LockOn", "Overhead", "HearthMenu",
-    "Click", "RightClick", "Back", "ScrollUp", "ScrollDown", "Transfer", "Equip" };
+    "Click", "RightClick", "Back", "ScrollUp", "ScrollDown", "Transfer", "Equip", "ZoomIn", "ZoomOut" };
 static const char *const k_actLabel[GC_NACT] = {
     "-", "Slash", "Jab", "Walk to pointer", "Interact", "Combat", "Switch", "Sprint",
     "Crouch", "Inventory", "Journal", "Pause", "Orbit", "Look", "Camera", "Lock on", "Overhead", "Mods menu",
-    "Click", "Right click", "Back", "Scroll up", "Scroll down", "Transfer", "Equip" };
+    "Click", "Right click", "Back", "Scroll up", "Scroll down", "Transfer", "Equip", "Zoom in", "Zoom out" };
 static const char *const k_btnId[GC_NBTN] = {
     "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "Start", "Back",
     "DUp", "DDown", "DLeft", "DRight" };
@@ -39,8 +39,9 @@ int gc_action_allowed(GcMode m, GcAction a)
 {
     if ((unsigned)m >= GC_NMODES || (unsigned)a >= GC_NACT) return 0;
     if (a == GC_ACT_NONE || a == GC_ACT_HEARTH_MENU) return 1;
-    int pointer = a >= GC_ACT_CLICK;
     if (a == GC_ACT_TRANSFER || a == GC_ACT_EQUIP) return m == GC_INVENTORY;
+    if (a == GC_ACT_ZOOM_IN || a == GC_ACT_ZOOM_OUT) return m == GC_EXPLORE || m == GC_COMBAT;
+    int pointer = a >= GC_ACT_CLICK && a <= GC_ACT_SCROLL_DOWN;
     if (m == GC_MENU) return pointer;
     if (m == GC_INVENTORY) return pointer || a == GC_ACT_INVENTORY || a == GC_ACT_JOURNAL || a == GC_ACT_PAUSE ||
                                   a == GC_ACT_SPRINT || a == GC_ACT_CROUCH;
@@ -61,8 +62,10 @@ void gc_bindings_default(GcBindings *o)
     B(GC_EXPLORE, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
     B(GC_EXPLORE, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP);
     B(GC_EXPLORE, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
-    B(GC_EXPLORE, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
-    B(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+    B(GC_EXPLORE, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);  /* Select / View: the F10 mods menu */
+    B(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
+    B(GC_EXPLORE, GC_BTN_DLEFT, GC_ACT_ZOOM_OUT, GC_HOLD);    /* the camera, like the mouse wheel */
+    B(GC_EXPLORE, GC_BTN_DRIGHT, GC_ACT_ZOOM_IN, GC_HOLD);
 
     B(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);
     B(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
@@ -74,8 +77,10 @@ void gc_bindings_default(GcBindings *o)
     B(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP);
     B(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     B(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
-    B(GC_COMBAT, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
-    B(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+    B(GC_COMBAT, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);  /* Select / View: the F10 mods menu */
+    B(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
+    B(GC_COMBAT, GC_BTN_DLEFT, GC_ACT_ZOOM_OUT, GC_HOLD);    /* the camera, like the mouse wheel */
+    B(GC_COMBAT, GC_BTN_DRIGHT, GC_ACT_ZOOM_IN, GC_HOLD);
 
     for (int m = GC_MENU; m <= GC_INVENTORY; m++) {      /* the pointer modes click alike */
         B(m, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);
@@ -85,15 +90,14 @@ void gc_bindings_default(GcBindings *o)
         B(m, GC_BTN_B, GC_ACT_BACK, GC_TAP);
         B(m, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD);
         B(m, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD);
-        B(m, GC_BTN_DDOWN, GC_ACT_HEARTH_MENU, GC_HOLD);
+        B(m, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);
     }
     B(GC_MENU, GC_BTN_START, GC_ACT_BACK, GC_TAP);
-    B(GC_MENU, GC_BTN_BACK, GC_ACT_BACK, GC_TAP);
     B(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);  /* your inventory beside a chest or body */
     B(GC_INVENTORY, GC_BTN_R3, GC_ACT_TRANSFER, GC_TAP);  /* the item under the pointer to the other side */
     B(GC_INVENTORY, GC_BTN_X, GC_ACT_EQUIP, GC_TAP);      /* ... or onto you */
     B(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);
-    B(GC_INVENTORY, GC_BTN_BACK, GC_ACT_JOURNAL, GC_TAP);
+    B(GC_INVENTORY, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
     B(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
     o->key[GC_COMBAT][GC_KEY_LOCK_ON] = 4;                /* middle mouse button */
     o->key[GC_COMBAT][GC_KEY_JAB] = 0x06;                 /* Mouse5 (Alt + click and a double click still work the game's way) */

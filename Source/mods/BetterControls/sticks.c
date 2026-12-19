@@ -45,6 +45,17 @@ int gc_scroll_step(float sy, float dt, float *accum)
     return n;
 }
 
+int gc_repeat_step(GcRepeat *r, int dir, float dt)
+{
+    if (dir != r->dir) { r->dir = dir; r->t = 0; r->next = 0.3f; return dir; }
+    if (!dir) return 0;
+    r->t += dt;
+    int n = 0;
+    while (r->t >= r->next && n < 4) { n++; r->next += 0.125f; }
+    if (r->t >= r->next) r->next = r->t + 0.125f;   /* a long stall: no backlog */
+    return n * dir;
+}
+
 void gc_sentinel_fill(float move[3], float aim[3])
 {
     for (int i = 0; i < 3; i++) move[i] = aim[i] = GC_SENTINEL;

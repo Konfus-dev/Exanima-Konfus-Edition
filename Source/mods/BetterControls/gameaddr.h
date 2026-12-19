@@ -77,6 +77,9 @@
 #define GC_RVA_VMT_HELP          0x328F08  /* THelpScreen */
 #define GC_RVA_VMT_HELP2         0x3290E8  /* THelpScreen2 */
 #define GC_RVA_VMT_PARCHMENT     0x310B28  /* TPopupParchment: notes and books */
+#define GC_RVA_VMT_POPUPCONTAINER 0x310778 /* TPopUpContainer : TGUIItemContainer - a crate, sack or barrel's items;
+                                              closes through its close method like TCharLoot (its click handler 0x10E6B0
+                                              calls [vmt+0xC8](self, 0)) */
 #define GC_RVA_VMT_COMPACTSKILL  0x339708  /* TCompactSkillUI : TSkillUI */
 #define GC_RVA_VPTR_COUNT        0x4996B0  /* int: > 0 = the game's pointer read 0x22710 returns VPTR_X/Y instead of the OS cursor
                                               (its own warp-lag fix, set by 0x227C0; the window proc counts it down / clears it on mouse moves) */
@@ -86,7 +89,8 @@
 #define GC_TAG_LOOT              0xCE1C2040u /* form +0xB8 tag of a loot window (TCharLoot: chests, bodies); +0x160 = what it shows */
 #define GC_TAG_INVENTORY         0xCE1C2010u /* form +0xB8 tag of your own inventory */
 #define GC_OFF_FORM_TAG          0xB8
-#define GC_VSLOT_FORM_CLOSE      0xC8      /* form method (form, 0): how the game closes a loot window (0x138BC0, 0x13F2E0) */
+#define GC_VSLOT_FORM_CLOSE      0xC8      /* form method (form, 0): how the game closes a loot window (0x138BC0, 0x13F2E0)
+                                              and a container popup (0x10E6E1); each class's override ends in the base 0x2C410 */
 #define GC_RVA_STEAM_INPUT       0x5B26A0  /* Steam Input handle: non-zero = the pad poll 0x22EC60 runs Steam's path 0x22E2D0 */
 #define GC_RVA_NATIVE_PAD_ON     0x4F32F0  /* byte: else the poll runs Exanima's own XInput path 0x22EAD0 (read only at 0x22EC76) */
 #define GC_RVA_DIALOGUE_ON       0x569FE0  /* byte: a conversation is running (set 0x1C2C8C, cleared by the close paths 0x1BFB60 & co; world input checks it) */

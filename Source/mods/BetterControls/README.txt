@@ -27,7 +27,8 @@ CONTROLLER
   B       -                 X  switch equipped (Combat: sprint)   Y  inventory
   LB      hold + right stick: orbit camera (Combat: jab)
   RB      sprint (hold; Combat: overhead)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera toward pointer
-  Start   pause menu      Back  journal      D-pad down  F10 mod menu
+  Start   pause menu      Back (Select/View)  F10 mods menu (again to close)
+  D-pad down  journal     D-pad left / right  zoom the camera out / in (hold to keep zooming)
   Combat: the left stick moves, the right stick moves the pointer like a mouse and you
           face it (the camera stays where it is). R3 turns the camera
           toward your pointer and locks on to an enemy roughly in front of you (ones fighting you
@@ -44,7 +45,8 @@ CONTROLLER
   Menus:      either stick moves the pointer, A/RT click, X/LT right click,
               B back, LB/RB scroll.
   Inventory:  left stick walks, right stick moves the pointer, A/RT click,
-              LT right click, B closes the window, LB/RB scroll.
+              LT right click, LB/RB scroll. B closes the front window: a chest, body,
+              crate or sack first, then your inventory, journal and the like.
               Y: your inventory (beside a chest or body).  R3: the item under the pointer to the other side.
               R3 on an item lying in the world (inventory open) puts it in your bag.
               X: equip the item under the pointer (weapons to your main hand).

@@ -10,7 +10,7 @@ static void test_roundtrip_defaults(void)
     GcBindings d, b; gc_bindings_default(&d);
     char buf[8192]; int n = gc_bindfile_write(&d, buf, sizeof buf);
     CHECK(n > 0 && (int)strlen(buf) == n);
-    CHECK(strstr(buf, "[BetterControls]\r\nVersion=9\r\n") == buf);
+    CHECK(strstr(buf, "[BetterControls]\r\nVersion=10\r\n") == buf);
     CHECK(strstr(buf, "[Explore]\r\n") && strstr(buf, "A=Use,hold\r\n") && strstr(buf, "RB=Sprint,hold\r\n"));
     int newer = 9; memset(&b, 0x55, sizeof b);
     CHECK(gc_bindfile_parse(buf, &b, &newer, NULL) == 0);
@@ -149,9 +149,26 @@ static void test_utf8_bom_ignored(void)
 static void test_newer_version_flag(void)
 {
     GcBindings b; int newer = 0;
-    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=10\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=99\n[Menu]\nY=Back,tap\n", &b, &newer, NULL) == 0);
     CHECK(newer == 1);
     CHECK(b.b[GC_MENU][GC_BTN_Y].action == GC_ACT_BACK);
+}
+
+static void test_version9_select_opens_mods_menu(void)
+{
+    GcBindings b; int up = 0;
+    /* still on 9's defaults: Back (Select) opens the mods menu, D-pad down the journal, left/right zoom */
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=9\n[Explore]\nBack=Journal,tap\nDDown=HearthMenu,hold\nDLeft=None\nDRight=None\n"
+                            "[Menu]\nBack=Back,tap\nDDown=HearthMenu,hold\n", &b, NULL, &up) == 0);
+    CHECK(up == 1);
+    CHECK(b.b[GC_EXPLORE][GC_BTN_BACK].action == GC_ACT_HEARTH_MENU && b.b[GC_EXPLORE][GC_BTN_DDOWN].action == GC_ACT_JOURNAL);
+    CHECK(b.b[GC_EXPLORE][GC_BTN_DLEFT].action == GC_ACT_ZOOM_OUT && b.b[GC_EXPLORE][GC_BTN_DRIGHT].action == GC_ACT_ZOOM_IN);
+    CHECK(b.b[GC_MENU][GC_BTN_BACK].action == GC_ACT_HEARTH_MENU && b.b[GC_MENU][GC_BTN_DDOWN].action == GC_ACT_NONE);
+    /* changed by the player: kept as they are */
+    up = 0;
+    CHECK(gc_bindfile_parse("[BetterControls]\nVersion=9\n[Combat]\nBack=Pause,tap\nDDown=HearthMenu,hold\nDLeft=Journal,tap\n", &b, NULL, &up) == 0);
+    CHECK(b.b[GC_COMBAT][GC_BTN_BACK].action == GC_ACT_PAUSE && b.b[GC_COMBAT][GC_BTN_DDOWN].action == GC_ACT_HEARTH_MENU);
+    CHECK(b.b[GC_COMBAT][GC_BTN_DLEFT].action == GC_ACT_JOURNAL && b.b[GC_COMBAT][GC_BTN_DRIGHT].action == GC_ACT_ZOOM_IN);
 }
 
 static void test_empty_text_is_defaults(void)
@@ -172,7 +189,7 @@ int main(void)
 {
     test_roundtrip_defaults(); test_rebind_one(); test_bad_lines_counted();
     test_version2_gets_lock_on(); test_version5_crouch_toggles(); test_version6_crouch_to_combat_l3(); test_version7_strike_buttons(); test_version8_frees_combat_b(); test_version3_gets_transfer_equip(); test_cleared_default_key_kept();
-    test_newer_version_flag(); test_version1_file_upgraded(); test_own_keys_move_to_their_mode(); test_utf8_bom_ignored(); test_empty_text_is_defaults(); test_small_buffer_returns_minus1();
+    test_newer_version_flag(); test_version9_select_opens_mods_menu(); test_version1_file_upgraded(); test_own_keys_move_to_their_mode(); test_utf8_bom_ignored(); test_empty_text_is_defaults(); test_small_buffer_returns_minus1();
     printf("test_gc_bindfile: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;
 }

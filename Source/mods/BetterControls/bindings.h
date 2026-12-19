@@ -16,7 +16,9 @@ typedef enum { GC_ACT_NONE, GC_ACT_ATTACK, GC_ACT_ALT_ATTACK, GC_ACT_BLOCK /* th
                GC_ACT_INVENTORY, GC_ACT_JOURNAL, GC_ACT_PAUSE, GC_ACT_ORBIT, GC_ACT_CURSOR_LOOK,
                GC_ACT_CAMERA_SNAP, GC_ACT_LOCK_ON, GC_ACT_OVERHEAD, GC_ACT_HEARTH_MENU, GC_ACT_CLICK, GC_ACT_RIGHT_CLICK,
                GC_ACT_BACK, GC_ACT_SCROLL_UP, GC_ACT_SCROLL_DOWN,
-               GC_ACT_TRANSFER, GC_ACT_EQUIP, GC_NACT } GcAction;   /* the last two: Inventory mode only */
+               GC_ACT_TRANSFER, GC_ACT_EQUIP,   /* Inventory mode only */
+               GC_ACT_ZOOM_IN, GC_ACT_ZOOM_OUT, /* the camera, as the mouse wheel does: Explore and Combat only */
+               GC_NACT } GcAction;
 
 typedef struct { GcAction action; GcStyle style; } GcBinding;
 /* b: the controller's buttons per mode. key: keyboard & mouse, per mode, for each of the game's
@@ -32,9 +34,9 @@ const char *gc_mode_id(GcMode);          /* "Explore", "Combat", "Menu", "Invent
 int gc_action_from_id(const char *id);   /* -1 if unknown */
 int gc_button_from_id(const char *id);   /* -1 if unknown */
 int gc_mode_from_id(const char *id);     /* -1 if unknown */
-/* Explore/Combat: game actions (Attack..CameraSnap). Menu: pointer actions (Click, RightClick,
-   Back, ScrollUp/Down). Inventory: pointer actions plus Inventory, Journal, Pause, Sprint, Crouch.
-   None and HearthMenu anywhere. */
+/* Explore/Combat: game actions (Attack..Overhead, ZoomIn/Out). Menu: pointer actions (Click, RightClick,
+   Back, ScrollUp/Down). Inventory: pointer actions plus Inventory, Journal, Pause, Sprint, Crouch,
+   Transfer, Equip. None and HearthMenu anywhere. */
 int gc_action_allowed(GcMode, GcAction);
 
 /* Rebinds one button; 0 (and no change) if the action isn't allowed in that mode or an argument is out of range. */

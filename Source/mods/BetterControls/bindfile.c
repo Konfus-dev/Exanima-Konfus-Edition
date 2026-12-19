@@ -131,6 +131,22 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *x = &out->b[GC_INVENTORY][GC_BTN_X];
         if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
     }
+    if (version < 10) {                                  /* Select (Back) opens the mods menu, D-pad down the journal, left/right zoom */
+        GcBindings d; gc_bindings_default(&d);
+        for (int m = 0; m < GC_NMODES; m++) {
+            GcBinding *bk = &out->b[m][GC_BTN_BACK], *dd = &out->b[m][GC_BTN_DDOWN];
+            GcAction wasBack = m == GC_MENU ? GC_ACT_BACK : GC_ACT_JOURNAL;
+            if (bk->action == wasBack && bk->style == GC_TAP && dd->action == GC_ACT_HEARTH_MENU) {   /* both untouched */
+                *bk = d.b[m][GC_BTN_BACK]; *dd = d.b[m][GC_BTN_DDOWN];
+                if (upgraded) *upgraded = 1;
+            }
+            for (int k = GC_BTN_DLEFT; k <= GC_BTN_DRIGHT; k++)
+                if (out->b[m][k].action == GC_ACT_NONE && d.b[m][k].action != GC_ACT_NONE) {
+                    out->b[m][k] = d.b[m][k];
+                    if (upgraded) *upgraded = 1;
+                }
+        }
+    }
     if (version < 9) {                                   /* "Block" was the right mouse button - it walks you; the game has no block */
         GcBinding *b = &out->b[GC_COMBAT][GC_BTN_B];
         if (b->action == GC_ACT_BLOCK || (version < 8 && b->action == GC_ACT_ALT_ATTACK)) { b->action = GC_ACT_NONE; b->style = GC_HOLD; if (upgraded) *upgraded = 1; }

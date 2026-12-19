@@ -143,4 +143,14 @@ void world_buttons(const GcTick *t)
     set_out(OUT_JOURNAL, a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
     set_out(OUT_PAUSE, a.active[GC_ACT_PAUSE], SC_ESC);
     if (a.pressed[GC_ACT_CAMERA_SNAP]) gc_game_camera_snap();
+    {   /* zoom: mouse wheel notches to the 3D view (it has the keyboard focus, so the wheel goes to it
+           wherever the pointer is): one per press, then repeating while held */
+        static GcRepeat zoom;
+        int n = gc_repeat_step(&zoom, a.active[GC_ACT_ZOOM_IN] - a.active[GC_ACT_ZOOM_OUT], t->dt);
+        RECT rc;
+        if (n && t->hwnd && GetClientRect(t->hwnd, &rc)) {
+            POINT c = { rc.right / 2, rc.bottom / 2 }; ClientToScreen(t->hwnd, &c);
+            PostMessageW(t->hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(SHORT)(n * WHEEL_DELTA)), MAKELPARAM(c.x, c.y));
+        }
+    }
 }

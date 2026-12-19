@@ -53,11 +53,11 @@ static void test_toggle_flips(void)
 static void test_held_across_mode_change_is_ignored(void)
 {
     gc_pad_reset(&s); step(GC_MENU, 0);
-    step(GC_MENU, BIT(GC_BTN_BACK)); CHECK(a.active[GC_ACT_BACK]);
-    step(GC_COMBAT, BIT(GC_BTN_BACK)); CHECK(!a.active[GC_ACT_JOURNAL] && !a.pressed[GC_ACT_JOURNAL] && !a.active[GC_ACT_BACK]);
-    step(GC_COMBAT, BIT(GC_BTN_BACK)); CHECK(!a.active[GC_ACT_JOURNAL]);
+    step(GC_MENU, BIT(GC_BTN_START)); CHECK(a.active[GC_ACT_BACK]);
+    step(GC_COMBAT, BIT(GC_BTN_START)); CHECK(!a.active[GC_ACT_PAUSE] && !a.pressed[GC_ACT_PAUSE] && !a.active[GC_ACT_BACK]);
+    step(GC_COMBAT, BIT(GC_BTN_START)); CHECK(!a.active[GC_ACT_PAUSE]);
     step(GC_COMBAT, 0);
-    step(GC_COMBAT, BIT(GC_BTN_BACK)); CHECK(a.active[GC_ACT_JOURNAL] && a.pressed[GC_ACT_JOURNAL]);
+    step(GC_COMBAT, BIT(GC_BTN_START)); CHECK(a.active[GC_ACT_PAUSE] && a.pressed[GC_ACT_PAUSE]);
     /* toggles of the old mode clear */
     gc_pad_reset(&s); step(GC_EXPLORE, 0);
     step(GC_EXPLORE, BIT(GC_BTN_L3)); step(GC_EXPLORE, 0); CHECK(a.active[GC_ACT_SPRINT]);
