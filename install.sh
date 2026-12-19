@@ -3,7 +3,6 @@
 #
 #   ./install.sh                      install (finds Exanima through Steam)
 #   ./install.sh --game-dir DIR       install into this Exanima folder
-#   ./install.sh --set-launch-option  also set Exanima's Steam launch option (Steam must be closed)
 #   ./install.sh --uninstall          remove Hearth Loader and the mods (keeps your mod settings)
 #   ./install.sh --yes                don't ask before going ahead
 #
@@ -25,7 +24,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --game-dir) [ $# -ge 2 ] || die "--game-dir needs a folder"; GAME_DIR=$2; shift ;;
         --uninstall) UNINSTALL=1 ;;
-        --set-launch-option) SET_LAUNCH=1 ;;
+        --set-launch-option) SET_LAUNCH=1 ;;   # not needed any more; kept so old instructions still run
         --yes|-y) YES=1 ;;
         -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) die "unknown option: $1 (try --help)" ;;
@@ -82,22 +81,20 @@ move_aside() {   # $1 = path relative to the game folder
 
 # Co-op: the co-op launcher puts its own winmm.dll here. Ours chain-loads it as winmm-coop.dll,
 # so both mods start. Safe to run any number of times.
-# A Hearth loader (ours of any version, or Hearth's own) names HearthLoader\HearthCore.dll in UTF-16.
-is_hearth() { [ -f "$1" ] && tr -d '\000' < "$1" | grep -qaF 'HearthCore.dll'; }
-# The co-op mod is installed when its folder (in the game's Proton Documents) has the loader that its
-# launcher copies into the game folder.
-COOP_DIR=${KONFUS_COOP_DIR:-$LIB/steamapps/compatdata/$APPID/pfx/drive_c/users/steamuser/Documents/Exanima Co-op}
-coop_present() { [ -f "$COOP_DIR/gui/game-files/winmm.dll" ]; }
-repair_coop() {
+# File checks by a name written (UTF-16) inside the file: Hearth's winmm.dll loaders (ours of older builds,
+# or Hearth's own) name HearthCore.dll; our OpenAL64.dll names OpenAL64-real.dll.
+has_text() { [ -f "$1" ] && tr -d '\000' < "$1" | grep -qaF "$2"; }
+is_hearth() { has_text "$1" 'HearthCore.dll'; }
+is_our_openal() { has_text "$1" 'OpenAL64-real.dll'; }
+
+# Konfus Edition starts Hearth from its own OpenAL64.dll, so winmm.dll is left to the co-op mod (or Windows).
+# A Hearth winmm.dll goes; a co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
+fix_winmm() {
     local w=$GAME_DIR/winmm.dll wc=$GAME_DIR/winmm-coop.dll
-    if coop_present; then
-        if [ -e "$w" ] && ! is_hearth "$w"; then   # an older Hearth loader is only replaced, below
-            move_aside winmm-coop.dll
-            mv "$w" "$wc"
-            say "  co-op mod found: its winmm.dll is now winmm-coop.dll (our loader starts it)"
-        fi
-    elif [ -e "$wc" ]; then
-        move_aside winmm-coop.dll   # the co-op mod was removed
+    if is_hearth "$w" || [ -e "$GAME_DIR/AnvilWinmmBase.dll" ]; then move_aside winmm.dll; fi
+    if [ -e "$wc" ]; then
+        if [ -e "$w" ]; then move_aside winmm-coop.dll
+        else mv "$wc" "$w"; say "  co-op mod: winmm-coop.dll is its winmm.dll again"; fi
     fi
 }
 
@@ -113,16 +110,10 @@ fi
 
 # ---- uninstall --------------------------------------------------------------------
 if [ $UNINSTALL -eq 1 ]; then
-    if coop_present && [ -e "$GAME_DIR/winmm.dll" ] && ! is_hearth "$GAME_DIR/winmm.dll"; then
-        move_aside winmm-coop.dll   # the co-op mod's own (newer) loader is already in place
-    else
-        move_aside winmm.dll
-        if [ -e "$GAME_DIR/winmm-coop.dll" ] && coop_present; then   # give the co-op mod its loader back
-            mv "$GAME_DIR/winmm-coop.dll" "$GAME_DIR/winmm.dll"
-            say "  co-op mod: winmm-coop.dll is its winmm.dll again"
-        else
-            move_aside winmm-coop.dll
-        fi
+    fix_winmm
+    is_our_openal "$GAME_DIR/OpenAL64.dll" && move_aside OpenAL64.dll
+    if [ -e "$GAME_DIR/OpenAL64-real.dll" ] && [ ! -e "$GAME_DIR/OpenAL64.dll" ]; then
+        mv "$GAME_DIR/OpenAL64-real.dll" "$GAME_DIR/OpenAL64.dll"; say "  OpenAL64-real.dll is OpenAL64.dll again"
     fi
     if [ -d "$GAME_DIR/HearthLoader" ]; then
         for e in "$GAME_DIR/HearthLoader"/* ; do
@@ -137,6 +128,7 @@ if [ $UNINSTALL -eq 1 ]; then
 fi
 
 # ---- install ----------------------------------------------------------------------
+fix_winmm   # first: it looks for Anvil's files
 for c in AnvilLoader AnvilWinmmBase.dll emtk mods/Cruor "Play Exanima with Cruor.vbs"; do move_aside "$c"; done
 # Better Controls replaces Hearth Controller, the twin-stick trial and Good Controller (its settings carry over)
 for c in HearthController.dll HearthController.hearth.ini TwinStickSpike.dll TwinStickSpike.hearth.ini GoodController.dll GoodController.hearth.ini; do move_aside "HearthLoader/Mods/$c"; done
@@ -148,63 +140,27 @@ if [ -f "$HINI" ] && grep -q '^DisabledMods=' "$HINI"; then   # forget the repla
          for (i = 1; i <= n; i++) if (a[i] != "" && a[i] != "HearthController" && a[i] != "TwinStickSpike" && a[i] != "GoodController") out = out (out == "" ? "" : ",") (a[i] == "Cruor" ? "BloodGalore" : a[i]);
          $0 = "DisabledMods=" out (cr ? "\r" : "") } { print }' "$HINI" > "$HINI.tmp" && mv "$HINI.tmp" "$HINI"
 fi
-repair_coop
-for c in winmm.dll HearthLoader/HearthCore.dll; do
+if [ -e "$GAME_DIR/OpenAL64.dll" ] && ! is_our_openal "$GAME_DIR/OpenAL64.dll"; then   # the game's own (new install, or put back by Steam)
+    move_aside OpenAL64-real.dll
+    mv "$GAME_DIR/OpenAL64.dll" "$GAME_DIR/OpenAL64-real.dll"
+    say "  the game's OpenAL64.dll is now OpenAL64-real.dll (ours starts Hearth and passes sound on to it)"
+fi
+for c in HearthLoader/HearthCore.dll; do
     if [ -e "$GAME_DIR/$c" ] && ! cmp -s "$GAME_DIR/$c" "$FILES/$c"; then move_aside "$c"; fi
 done
 cp -r "$FILES/." "$GAME_DIR/"
 say "Installed Hearth Loader and the mods."
+[ -e "$GAME_DIR/OpenAL64-real.dll" ] || say "Warning: OpenAL64-real.dll is missing, so the game has no sound. In Steam, use \"Verify integrity of game files\", then run this installer again."
 
-# ---- Steam launch option ----------------------------------------------------------
-set_launch_option() {
-    pgrep -x steam >/dev/null 2>&1 && die "Steam is running - close Steam first to set the launch option (or set it by hand)."
-    local found=0 f r b
-    while IFS= read -r f; do
-        grep -q "\"$APPID\"" "$f" || continue
-        b=$f.bak-konfus; [ -e "$b" ] && b=$f.bak-konfus-$(date +%Y%m%d-%H%M%S)   # never overwrite the first backup
-        cp "$f" "$b"
-        # Keep the player's own launch options: add the winmm override in front of them.
-        awk -v app="\"$APPID\"" '
-            function indent(s) { match(s, /^[ \t]*/); return substr(s, 1, RLENGTH) }
-            function merged(v) {
-                if (v ~ /winmm=n,b/) return v                       # already there
-                if (v ~ /WINEDLLOVERRIDES=/) { bad = 1; return v }   # their own overrides: leave to the player
-                if (v == "") return "WINEDLLOVERRIDES=winmm=n,b %command%"
-                if (v ~ /%command%/) return "WINEDLLOVERRIDES=winmm=n,b " v
-                return "WINEDLLOVERRIDES=winmm=n,b %command% " v     # plain game arguments
-            }
-            { line = $0; t = line; gsub(/^[ \t]+|[ \t]+$/, "", t) }
-            state == 0 && t == app { state = 1; print; next }
-            state == 1 { if (t == "{") { state = 2; depth = 1; ind = indent(line) "\t"; done = 0 } else state = 0; print; next }
-            state == 2 {
-                if (t == "{") depth++
-                if (t == "}") { depth--; if (depth == 0) { if (!done) print ind "\"LaunchOptions\"\t\t\"" merged("") "\""; state = 0; print; next } }
-                if (depth == 1 && match(t, /^"LaunchOptions"[ \t]+"/)) {
-                    v = substr(t, RLENGTH + 1); sub(/"$/, "", v)
-                    print ind "\"LaunchOptions\"\t\t\"" merged(v) "\""; done = 1; next
-                }
-                print; next
-            }
-            { print }
-            END { if (bad) print "konfus: own WINEDLLOVERRIDES" > "/dev/stderr" }' "$b" > "$f" 2> "$f.konfus-msg"
-        if grep -q 'own WINEDLLOVERRIDES' "$f.konfus-msg"; then
-            say "Your Exanima launch options already set WINEDLLOVERRIDES in $f - left as is. Add winmm=n,b to it by hand."
-        else
-            say "Launch option set in $f (backup: $b)"
-        fi
-        rm -f "$f.konfus-msg"; found=1
-    done < <(steam_roots | while IFS= read -r r; do
-                 for f in "$r"/userdata/*/config/localconfig.vdf; do [ -f "$f" ] && readlink -f "$f"; done
-             done | awk '!seen[$0]++')
-    [ $found -eq 1 ] || die "no Steam user config mentions Exanima - set the launch option by hand."
-}
-if [ $SET_LAUNCH -eq 1 ]; then
-    set_launch_option
-else
+# ---- Steam launch option: no longer needed ----------------------------------------
+old_option=0
+while IFS= read -r r; do
+    for f in "$r"/userdata/*/config/localconfig.vdf; do [ -f "$f" ] && grep -q 'winmm=n,b' "$f" && old_option=1; done
+done < <(steam_roots)
+if [ $SET_LAUNCH -eq 1 ] || [ $old_option -eq 1 ]; then
     say ""
-    say "One more step: in Steam, right-click Exanima -> Properties -> Launch Options, and enter:"
-    say "    $LAUNCH"
-    say "(or close Steam and run: ./install.sh --set-launch-option)"
+    say "The Steam launch option WINEDLLOVERRIDES=winmm=n,b is not needed any more. You can remove it:"
+    say "in Steam, right-click Exanima -> Properties -> Launch Options."
 fi
 say ""
 say "Co-op (third-party, Windows only for now): https://github.com/Veliathon/UnofficialExanimaMPMod"

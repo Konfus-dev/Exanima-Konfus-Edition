@@ -108,18 +108,25 @@ function Is-Hearth($f) {
     return $s.Replace([string][char]0, '').Contains('HearthCore.dll')
 }
 if (-not $CoopDir) { $CoopDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Exanima Co-op' }
-# The co-op mod is installed when its folder has the loader that its launcher copies into the game folder.
-function Coop-Present { return (Test-Path -LiteralPath (Join-Path $CoopDir 'gui\game-files\winmm.dll')) }
-function Repair-Coop {
+
+# File checks by a name written (UTF-16) inside the file: Hearth's winmm.dll loaders (ours of older builds,
+# or Hearth's own) name HearthCore.dll; our OpenAL64.dll names OpenAL64-real.dll.
+function Has-Text($f, $text) {
+    if (-not (Test-Path -LiteralPath $f)) { return $false }
+    $s = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($f))
+    return $s.Replace([string][char]0, '').Contains($text)
+}
+function Is-Hearth($f) { return (Has-Text $f 'HearthCore.dll') }
+function Is-OurOpenAL($f) { return (Has-Text $f 'OpenAL64-real.dll') }
+
+# Konfus Edition starts Hearth from its own OpenAL64.dll, so winmm.dll is left to the co-op mod (or Windows).
+# A Hearth winmm.dll goes; a co-op loader that an older Konfus build renamed to winmm-coop.dll gets its name back.
+function Fix-Winmm {
     $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
-    if (Coop-Present) {
-        if ((Test-Path $w) -and -not (Is-Hearth $w)) {   # an older Hearth loader is only replaced, below
-            Move-Aside 'winmm-coop.dll'
-            Move-Item -LiteralPath $w -Destination $wc
-            Write-Host '  co-op mod found: its winmm.dll is now winmm-coop.dll (our loader starts it)'
-        }
-    } elseif (Test-Path $wc) {
-        Move-Aside 'winmm-coop.dll'   # the co-op mod was removed
+    if ((Is-Hearth $w) -or (Test-Path (Join-Path $GameDir 'AnvilWinmmBase.dll'))) { Move-Aside 'winmm.dll' }
+    if (Test-Path $wc) {
+        if (Test-Path $w) { Move-Aside 'winmm-coop.dll' }
+        else { Move-Item -LiteralPath $wc -Destination $w; Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again' }
     }
 }
 
@@ -137,17 +144,10 @@ if (Test-Path $SaveDir) {
 
 # ---- uninstall ----
 if ($Uninstall) {
-    $w = Join-Path $GameDir 'winmm.dll'; $wc = Join-Path $GameDir 'winmm-coop.dll'
-    $hasCoop = Coop-Present
-    if ($hasCoop -and (Test-Path $w) -and -not (Is-Hearth $w)) {
-        Move-Aside 'winmm-coop.dll'   # the co-op mod's own (newer) loader is already in place
-    } else {
-        Move-Aside 'winmm.dll'
-        if ((Test-Path $wc) -and $hasCoop) {   # give the co-op mod its loader back, so co-op still works alone
-            Move-Item -LiteralPath $wc -Destination $w
-            Write-Host '  co-op mod: winmm-coop.dll is its winmm.dll again'
-        } else { Move-Aside 'winmm-coop.dll' }
-    }
+    Fix-Winmm
+    $o = Join-Path $GameDir 'OpenAL64.dll'; $r = Join-Path $GameDir 'OpenAL64-real.dll'
+    if (Is-OurOpenAL $o) { Move-Aside 'OpenAL64.dll' }
+    if ((Test-Path $r) -and -not (Test-Path $o)) { Move-Item -LiteralPath $r -Destination $o; Write-Host '  OpenAL64-real.dll is OpenAL64.dll again' }
     $hl = Join-Path $GameDir 'HearthLoader'
     if (Test-Path $hl) {
         foreach ($e in Get-ChildItem $hl) {
@@ -160,6 +160,7 @@ if ($Uninstall) {
 }
 
 # ---- install ----
+Fix-Winmm   # first: it looks for Anvil's files
 foreach ($c in 'AnvilLoader', 'AnvilWinmmBase.dll', 'emtk', 'mods\Cruor', 'Play Exanima with Cruor.vbs') { Move-Aside $c }
 # Better Controls replaces Hearth Controller, the twin-stick trial and Good Controller (its settings carry over)
 foreach ($c in 'HearthController.dll', 'HearthController.hearth.ini', 'TwinStickSpike.dll', 'TwinStickSpike.hearth.ini', 'GoodController.dll', 'GoodController.hearth.ini') { Move-Aside (Join-Path 'HearthLoader\Mods' $c) }
@@ -175,13 +176,19 @@ if (Test-Path $hini) {   # forget the replaced mods in the switched-off list (a 
     })
     if ($new -ne $txt) { [IO.File]::WriteAllText($hini, $new) }
 }
-Repair-Coop
-foreach ($c in 'winmm.dll', 'HearthLoader\HearthCore.dll') {
+$o = Join-Path $GameDir 'OpenAL64.dll'; $r = Join-Path $GameDir 'OpenAL64-real.dll'
+if ((Test-Path $o) -and -not (Is-OurOpenAL $o)) {   # the game's own (new install, or put back by Steam's file check)
+    Move-Aside 'OpenAL64-real.dll'
+    Move-Item -LiteralPath $o -Destination $r
+    Write-Host '  the game''s OpenAL64.dll is now OpenAL64-real.dll (ours starts Hearth and passes sound on to it)'
+}
+foreach ($c in 'HearthLoader\HearthCore.dll') {
     $mine = Join-Path $Files $c; $theirs = Join-Path $GameDir $c
     if ((Test-Path $theirs) -and -not (Same-File $mine $theirs)) { Move-Aside $c }
 }
 Copy-Item -Recurse -Force (Join-Path $Files '*') $GameDir
 Write-Host 'Installed Hearth Loader and the mods.'
+if (-not (Test-Path $r)) { Write-Host 'Warning: OpenAL64-real.dll is missing, so the game has no sound. In Steam, use "Verify integrity of game files", then run this installer again.' -ForegroundColor Yellow }
 
 # ---- co-op (optional, third-party) ----
 function Install-Coop {
@@ -241,13 +248,9 @@ if (-not $Coop -and -not $NoCoop -and -not $Yes) {
 Write-Host ''
 if ($wantCoop -and (Install-Coop)) {
     Write-Host 'Done. To play co-op:'
-    if (-not (Test-Path (Join-Path $GameDir 'winmm-coop.dll')) -and (Is-Hearth (Join-Path $GameDir 'winmm.dll'))) {
-        Move-Aside 'winmm.dll'   # the co-op launcher does not install next to another loader
-        Write-Host 'Our loader is out of the game folder until step 2, so the co-op launcher can install.'
-    }
     Write-Host "  1. Start `"Exanima Co-op.exe`" in $CoopDir and click Install."
-    Write-Host '  2. Run install.bat again. It makes the co-op mod and Konfus Edition start together.'
-    Write-Host '  3. Start co-op games from Exanima Co-op.exe. Start Exanima from Steam to play alone.'
+    Write-Host '  2. Start co-op games from Exanima Co-op.exe. Start Exanima from Steam to play alone.'
+    Write-Host '  Konfus Edition operates in both.'
 } else {
     if ($wantCoop) { Write-Host 'Konfus Edition is installed. The co-op mod is not.' }
     Write-Host 'Done. Start Exanima from Steam and press F10 for the mod menu.'

@@ -89,77 +89,54 @@ done
 
 # (k) two runs in the same second keep both sets of moved-aside files
 CASE=k; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-echo first > "$G/winmm.dll"; run; echo second > "$G/winmm.dll"; run || bad "second quick run failed"
-n=$(cat "$G"/_konfus-replaced/*/winmm.dll 2>/dev/null | sort | tr '\n' ' '); [ "$n" = "first second " ] && ok || bad "moved-aside files lost: '$n'"
+run; echo first > "$G/HearthLoader/HearthCore.dll"; run; echo second > "$G/HearthLoader/HearthCore.dll"; run || bad "second quick run failed"
+n=$(cat "$G"/_konfus-replaced/*/HearthLoader/HearthCore.dll 2>/dev/null | sort | tr '\n' ' '); [ "$n" = "first second " ] && ok || bad "moved-aside files lost: '$n'"
 
-# (g) launch option: added to what the player already has, never replacing it
+# (g) the Steam launch option is no longer needed: never changed, and the player is told it can go
 CASE=g; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"
-mkdir -p "$H/.steam"; ln -s "$S" "$H/.steam/steam"          # the usual Linux symlink: same config twice
-vdf() { printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"1"\n%s\t\t\t\t\t}\n' "$1"; }
-lo()  { printf '\t\t\t\t\t\t"LaunchOptions"\t\t"%s"\n' "$1"; }
-for u in 1 2 3 4; do mkdir -p "$S/userdata/$u/config"; done
-vdf "$(lo 'gamemoderun %command%')"                    > "$S/userdata/1/config/localconfig.vdf"
-vdf ""                                                 > "$S/userdata/2/config/localconfig.vdf"
-vdf "$(lo 'WINEDLLOVERRIDES=winmm=n,b ./x.sh %command%')" > "$S/userdata/3/config/localconfig.vdf"
-vdf "$(lo '-windowed')"                                > "$S/userdata/4/config/localconfig.vdf"
+mkdir -p "$S/userdata/1/config"
+printf '\t\t\t\t\t"362490"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LaunchOptions"\t\t"WINEDLLOVERRIDES=winmm=n,b %%command%%"\n\t\t\t\t\t}\n' > "$S/userdata/1/config/localconfig.vdf"
 cp "$S/userdata/1/config/localconfig.vdf" "$T/orig1"
 run --set-launch-option || bad "exit $? $(tail -3 "$T/out")"
-run --set-launch-option || bad "second run: exit $?"
-want() { grep -qF "\"LaunchOptions\"		\"$2\"" "$S/userdata/$1/config/localconfig.vdf" && ok || bad "user $1: want '$2', got: $(grep LaunchOptions "$S/userdata/$1/config/localconfig.vdf")"; }
-want 1 'WINEDLLOVERRIDES=winmm=n,b gamemoderun %command%'
-want 2 'WINEDLLOVERRIDES=winmm=n,b %command%'
-want 3 'WINEDLLOVERRIDES=winmm=n,b ./x.sh %command%'
-want 4 'WINEDLLOVERRIDES=winmm=n,b %command% -windowed'
-cmp -s "$T/orig1" "$S/userdata/1/config/localconfig.vdf.bak-konfus" && ok || bad "user 1 backup isn't the original"
-for u in 1 2 3 4; do [ "$(grep -c LaunchOptions "$S/userdata/$u/config/localconfig.vdf")" = 1 ] && ok || bad "user $u: duplicate LaunchOptions"; done
-echo steam > "$T/running"; run --set-launch-option; [ $? -ne 0 ] && ok || bad "set launch option while Steam runs"; rm -f "$T/running"
+cmp -s "$T/orig1" "$S/userdata/1/config/localconfig.vdf" && ok || bad "localconfig.vdf changed"
+grep -q 'not needed' "$T/out" && ok || bad "not told the launch option is not needed: $(tail -4 "$T/out")"
+run || bad "exit $?"; grep -q 'not needed' "$T/out" && ok || bad "old launch option not mentioned"
 
 # (l) a shell whose command line merely mentions Exanima.exe doesn't count as the game
 CASE=l; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; echo "bash -c pgrep -af Exanima.exe" > "$T/running"
 run && ok || bad "blocked by a non-game process: $(tail -2 "$T/out")"; rm -f "$T/running"
 
-# (c1-c5) co-op: the co-op launcher's winmm.dll becomes winmm-coop.dll; ours stays winmm.dll
+# (o1-o7) loaders: our OpenAL64.dll starts Hearth; winmm.dll is not ours
 txt() { [ -f "$1" ] && cat "$1" || echo "<none>"; }
-aside_texts() { find "$1/_konfus-replaced" -type f -name "$2" -exec cat {} + 2>/dev/null | paste -sd, -; }
-OURS=$REPO/GameFiles/winmm.dll
-coopdir() {   # $1 steam library, $2 text: a stand-in co-op folder in the game's Proton Documents (only the file we compare)
-    local d="$1/steamapps/compatdata/362490/pfx/drive_c/users/steamuser/Documents/Exanima Co-op/gui/game-files"
-    mkdir -p "$d"; echo "$2" > "$d/winmm.dll"
-}
-CASE="c1 co-op installed"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo coop-winmm > "$G/winmm.dll"; coopdir "$S" coop-winmm
+aside_texts() { find "$1/_konfus-replaced" -type f -name "$2" -exec cat {} + 2>/dev/null | tr -d '\0' | paste -sd, -; }
+old_hearth() { printf 'old build HearthLoader\\HearthCore.dll' | iconv -t UTF-16LE > "$1"; }
+OAL=$REPO/GameFiles/OpenAL64.dll
+CASE="o1 fresh install"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
+echo real-oal > "$G/OpenAL64.dll"
+run || bad "exit $? $(tail -3 "$T/out")"
+cmp -s "$OAL" "$G/OpenAL64.dll" && [ "$(txt "$G/OpenAL64-real.dll")" = real-oal ] && ok || bad "OpenAL64-real.dll: $(txt "$G/OpenAL64-real.dll")"
+[ ! -e "$G/winmm.dll" ] && ok || bad "winmm.dll installed"
+CASE="o2 rerun is a no-op"; before=$(find "$G/_konfus-replaced" -type f 2>/dev/null | wc -l)
 run || bad "exit $?"
-cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
-[ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
-[ -z "$(aside_texts "$G" 'winmm*.dll')" ] && ok || bad "winmm moved aside: $(aside_texts "$G" 'winmm*.dll')"
-CASE="c2 rerun is a no-op"; before=$(find "$G/_konfus-replaced" -type f 2>/dev/null | wc -l)
-run || bad "exit $?"
-cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "files changed"
+cmp -s "$OAL" "$G/OpenAL64.dll" && [ "$(txt "$G/OpenAL64-real.dll")" = real-oal ] && ok || bad "files changed"
 [ "$(find "$G/_konfus-replaced" -type f 2>/dev/null | wc -l)" = "$before" ] && ok || bad "files were moved aside"
-CASE="c3 co-op reinstalled"; echo coop-winmm-2 > "$G/winmm.dll"
+CASE="o3 Steam restored the original"; echo real-oal-2 > "$G/OpenAL64.dll"
 run || bad "exit $?"
-cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm-2 ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
-[ "$(aside_texts "$G" winmm-coop.dll)" = coop-winmm ] && ok || bad "old winmm-coop.dll not moved aside: $(aside_texts "$G" winmm-coop.dll)"
-CASE="c4 uninstall keeps co-op working"
-run --uninstall || bad "exit $?"
-[ "$(txt "$G/winmm.dll")" = coop-winmm-2 ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll")"
-CASE="c5 co-op uninstalled"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo left-over > "$G/winmm-coop.dll"
+cmp -s "$OAL" "$G/OpenAL64.dll" && [ "$(txt "$G/OpenAL64-real.dll")" = real-oal-2 ] && ok || bad "OpenAL64-real.dll: $(txt "$G/OpenAL64-real.dll")"
+[ "$(aside_texts "$G" OpenAL64-real.dll)" = real-oal ] && ok || bad "old OpenAL64-real.dll not moved aside: $(aside_texts "$G" OpenAL64-real.dll)"
+CASE="o4 older Hearth winmm.dll"; old_hearth "$G/winmm.dll"
 run || bad "exit $?"
-[ ! -e "$G/winmm-coop.dll" ] && [ "$(aside_texts "$G" winmm-coop.dll)" = left-over ] && ok || bad "winmm-coop.dll not moved aside"
-cmp -s "$OURS" "$G/winmm.dll" && ok || bad "winmm.dll is not ours"
-CASE="c6 update with co-op"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo coop-winmm > "$G/winmm.dll"; coopdir "$S" coop-winmm; run
-printf 'old build HearthLoader\\HearthCore.dll' | iconv -t UTF-16LE > "$G/winmm.dll"
+[ ! -e "$G/winmm.dll" ] && [ -n "$(aside_texts "$G" winmm.dll)" ] && ok || bad "Hearth winmm.dll not moved aside"
+CASE="o5 co-op loader renamed by the chain build"; old_hearth "$G/winmm.dll"; echo coop-winmm > "$G/winmm-coop.dll"
 run || bad "exit $?"
-cmp -s "$OURS" "$G/winmm.dll" && [ "$(txt "$G/winmm-coop.dll")" = coop-winmm ] && ok || bad "winmm-coop.dll: $(txt "$G/winmm-coop.dll" | tr -d '\0')"
-CASE="c7 uninstall after co-op reinstall"; echo coop-winmm-new > "$G/winmm.dll"
+[ "$(txt "$G/winmm.dll")" = coop-winmm ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll" | tr -d '\0')"
+CASE="o6 co-op winmm.dll left alone"
+run || bad "exit $?"
+[ "$(txt "$G/winmm.dll")" = coop-winmm ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll")"
+CASE="o7 uninstall restores the original"
 run --uninstall || bad "exit $?"
-[ "$(txt "$G/winmm.dll")" = coop-winmm-new ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll"), winmm-coop.dll: $(txt "$G/winmm-coop.dll")"
-CASE="c8 uninstall left-over"; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima
-run; echo left-over > "$G/winmm-coop.dll"
-run --uninstall || bad "exit $?"
-[ ! -e "$G/winmm.dll" ] && [ ! -e "$G/winmm-coop.dll" ] && ok || bad "winmm.dll: $(txt "$G/winmm.dll")"
+[ "$(txt "$G/OpenAL64.dll")" = real-oal-2 ] && [ ! -e "$G/OpenAL64-real.dll" ] && ok || bad "OpenAL64.dll: $(txt "$G/OpenAL64.dll")"
+[ "$(txt "$G/winmm.dll")" = coop-winmm ] && ok || bad "co-op winmm.dll touched"
 CASE="coop note"; run; grep -q 'Co-op' "$T/out" && grep -q 'Windows only' "$T/out" && grep -q 'github.com/Veliathon/UnofficialExanimaMPMod' "$T/out" && ok || bad "no co-op note: $(tail -5 "$T/out")"
 
 # (h) uninstall keeps Config
