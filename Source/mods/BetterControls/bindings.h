@@ -18,6 +18,9 @@ typedef enum { GC_ACT_NONE, GC_ACT_ATTACK, GC_ACT_ALT_ATTACK, GC_ACT_BLOCK /* th
                GC_ACT_BACK, GC_ACT_SCROLL_UP, GC_ACT_SCROLL_DOWN,
                GC_ACT_TRANSFER, GC_ACT_EQUIP,   /* Inventory mode only */
                GC_ACT_ZOOM_IN, GC_ACT_ZOOM_OUT, /* the camera, as the mouse wheel does: Explore and Combat only */
+               GC_ACT_DOUBLE_CLICK,             /* "Use": a double click at the pointer (a key, then the door): Menu and Inventory */
+               GC_ACT_USE_DRAG,                 /* a tap: a double click (use); held: drag (doors too). Explore, Menu, Inventory */
+               GC_ACT_NEXT_SPELL, GC_ACT_PREV_SPELL, GC_ACT_CAST_SPELL,   /* Exanima's powers: Explore and Combat */
                GC_NACT } GcAction;
 
 typedef struct { GcAction action; GcStyle style; } GcBinding;
@@ -35,7 +38,7 @@ int gc_action_from_id(const char *id);   /* -1 if unknown */
 int gc_button_from_id(const char *id);   /* -1 if unknown */
 int gc_mode_from_id(const char *id);     /* -1 if unknown */
 /* Explore/Combat: game actions (Attack..Overhead, ZoomIn/Out). Menu: pointer actions (Click, RightClick,
-   Back, ScrollUp/Down). Inventory: pointer actions plus Inventory, Journal, Pause, Sprint, Crouch,
+   Back, ScrollUp/Down, DoubleClick, UseDrag). Inventory: pointer actions plus Inventory, Journal, Pause, Sprint, Crouch,
    Transfer, Equip. None and HearthMenu anywhere. */
 int gc_action_allowed(GcMode, GcAction);
 

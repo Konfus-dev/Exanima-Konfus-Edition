@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
 #include "hearth_sdk.h"
 
 static int WINAPI dummy(void) { return 0; }
@@ -74,3 +75,21 @@ __declspec(dllexport) const void *HearthGetCallHookApi(uint32_t v) { return v ==
 __declspec(dllexport) const void *HearthGetAddressApi(uint32_t v) { return v == 1 ? &g_addr : NULL; }
 __declspec(dllexport) int HearthInputCaptured(void) { return 0; }
 __declspec(dllexport) int HearthMenuOpen(void) { return 0; }
+
+/* panels: the last one registered can be drawn by a test with its own controls */
+static HearthPanelDrawFn g_panelDraw; static void *g_panelUser;
+static int RegisterPanel(const wchar_t *id, const wchar_t *title, HearthPanelDrawFn draw, void *user)
+{
+    printf("fakehearth: panel %ls (%ls)\n", id, title);
+    g_panelDraw = draw; g_panelUser = user; return 1;
+}
+static int PanelOpen(const wchar_t *id) { (void)id; return 0; }
+static int PanelIsOpen(const wchar_t *id) { (void)id; return 0; }
+static void PanelClose(void) {}
+static HearthPanelApiV1 g_panel = { offsetof(HearthPanelApiV1, RegisterScreen), 1, RegisterPanel, PanelOpen, PanelIsOpen, PanelClose, NULL, NULL };
+__declspec(dllexport) const void *HearthGetPanelApi(uint32_t v) { return v == 1 ? &g_panel : NULL; }
+__declspec(dllexport) int FakeHearthDrawPanel(const HearthUiV1 *ui, HearthUiCtx *c)
+{
+    if (!g_panelDraw) return 0;
+    g_panelDraw(g_panelUser, ui, c); return 1;
+}

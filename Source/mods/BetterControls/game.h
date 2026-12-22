@@ -31,8 +31,7 @@ int  gc_game_player_pos(float p[3]);
 int  gc_game_world_to_client(const float p[3], int *x, int *y);
 /* The pad aim vector (world xz, length 0..1) that makes the game's pointer land on world point obj. */
 int  gc_game_aim_for(const float obj[3], float aim[3]);
-void gc_game_cursor_look(int look);            /* 0 the game's pointer, 1 the hand, 2 hidden - through the game's cursor table */
-int  gc_game_pick_who(float x, float y, float hit[3], void **who);   /* gc_game_pick, plus the object hit */
+void gc_game_cursor_hide(int hide);            /* the Windows cursor, through the game's cursor table */
 uintptr_t gc_game_class_of(void *who);
 int  gc_game_char_kind(void *who, uintptr_t cls);   /* 0x10 alive, 8 dead...; 0 if who no longer has class cls */
 void gc_game_char_pos(void *who, float pos[3]);
@@ -45,9 +44,23 @@ typedef struct {
 } GcInvLayout;
 void gc_game_inv_layout(GcInvLayout *l);   /* client pixels */
 int  gc_game_dragging(void);               /* the game's pointer holds an item */
+/* the item descriptions that are open (Exanima's cards), front first */
+typedef struct { void *form; int type, stamp, x, y, w, h, closing, ours; } GcCard;
+int  gc_game_cards(GcCard *out, int cap);
+int  gc_game_card_screen(int *W, int *H);
+int  gc_game_card_size(void *card, int *w, int *h);
+void gc_game_card_move(void *card, int x, int y);
+void gc_game_card_close(void *card);
+void *gc_game_card_open(int type, int flags, const char *before);   /* our own card for an item; before = put in front of its name */
+/* what you hold or wear to compare item with: its type (0 none) and flags, and why (for the log) */
+const char *gc_game_equipped_like(int item, int *type, int *flags, int *replaces);
+int  gc_game_power_bar(void);              /* the power (spell) bar, or another menu that takes 1-9, shows */
+int  gc_game_power_have(int slot);         /* slot 0..8 holds a spell */
+int  gc_game_power_picked(void);           /* the picked slot, -1 = none */
+void gc_game_power_cycle(int dir);         /* pick the next (+1) / previous (-1) spell, as the game's keys do */
+int  gc_game_power_pick(int slot);         /* pick that slot; 1 if it's picked now */
+int  gc_game_holding(void);                /* ... or has one to use (a key): the game draws it with its own pointer */
 int  gc_game_probe_windows(char *out, int n);   /* the inventory/loot windows' layout, for the log */
-int  gc_game_over_character(void);               /* the pointer is on the character picture */
-int  gc_game_gui_hover(void);                    /* the pointer is on a menu button, an item or a window button */
 int  gc_game_probe_hover(char *out, int n);     /* the window under the game's pointer, up to its parents */
 void gc_game_hide_drawn_pointer(int hide);
 int  gc_game_aim_smooth(float f[3]);                 /* the game's own blended aim (what you face toward) */
@@ -61,8 +74,9 @@ void gc_game_native_pad_off(void);
 int  gc_game_close_loot(void);                  /* close the front chest/body window or crate/sack popup; 1 if there was one */
 void gc_game_virtual_pointer(int on, int x, int y);   /* the game reads its pointer at client x,y (on), or the OS cursor again */             /* stop Exanima reading the controller itself */
 int gc_game_window_names(char *out, int n);    /* shown windows of the active task, for the log */
+static inline int gc_kind_item(int k) { return k == 1 || k == 3; }
 /* Ray pick at client px; returns the usable kind (0 = nothing usable; never yourself) and the hit point.
-   Kinds: 1 item, 3 lever etc., 4 container, 8 dead body, 0x10 character, 0x20 door. */
+   Kinds: 1 item, 3 item with a condition (weapons, armour), 4 chest, crate or sack, 8 dead body, 0x10 character, 0x20 door (pulled, not clicked). */
 int  gc_game_pick(float x, float y, float hit[3]);
 
 #endif

@@ -1,11 +1,12 @@
 /* Better Controls - game state glue. Addresses and their evidence: gameaddr.h and
  * docs/reference/exanima-controller-re.md. */
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "game.h"
-#include "hand.h"
 #include "gameaddr.h"
+#include "gear.h"
 
 static uint8_t *g_exe;
 
@@ -44,7 +45,7 @@ static int world_class(uintptr_t v)
     case GC_RVA_VMT_THAUMTREE: return GC_BIND_POWER_TREE;
     case GC_RVA_VMT_PARCHMENT: return -1;
     case GC_RVA_VMT_POPUPCONTAINER: return -1;   /* closed through its close method (gc_game_close_loot) */
-    case GC_RVA_VMT_SHOP: return -1;
+    case GC_RVA_VMT_SHOP: case GC_RVA_VMT_ARSENAL: return -1;
     default: return -2;
     }
 }
@@ -54,16 +55,14 @@ static int modal_class(uintptr_t v)
     return v == GC_RVA_VMT_DIALOGUE || v == GC_RVA_VMT_CONFIRM || v == GC_RVA_VMT_RESETPORTAL ||
            v == GC_RVA_VMT_MESSAGEBOX || v == GC_RVA_VMT_SETTINGS || v == GC_RVA_VMT_READKEY ||
            v == GC_RVA_VMT_CONFIRMDLG2 || v == GC_RVA_VMT_CONFIRMDISMISS || v == GC_RVA_VMT_GAMETIPS ||
-           v == GC_RVA_VMT_HELP || v == GC_RVA_VMT_HELP2;
+           v == GC_RVA_VMT_HELP || v == GC_RVA_VMT_HELP2 || v == GC_RVA_VMT_MANAGE || v == GC_RVA_VMT_MATCHBOARD;
 }
 
-int gc_game_window(int *closeKey)
+static int window_but_talk(int *closeKey)
 {
     uint8_t *v = viewport();
     if (!ok(v)) return GC_WIN_MENU;                                  /* no 3D view: menus / loading */
     if (*AT(uint8_t *, GC_RVA_GUI_FOCUS) != v) return GC_WIN_MENU;   /* 1: focus off the 3D view */
-    uint8_t *dlg = *AT(uint8_t *, GC_RVA_DIALOGUE_FORM);              /* a conversation: its choices hang off the 3D view */
-    if (*AT(uint8_t, GC_RVA_DIALOGUE_ON) && ok(dlg) && dlg[GC_OFF_FORM_VISIBLE]) return GC_WIN_MENU;
     uint8_t *task = *AT(uint8_t *, GC_RVA_GUI_ACTIVE_TASK);
     if (!ok(task)) return GC_WIN_NONE;
     /* 3: the active task isn't the 3D view's own, nor one it sits inside (after alt-tab the game can make
@@ -84,7 +83,7 @@ int gc_game_window(int *closeKey)
                 if (ok(ks[i]) && ks[i][GC_OFF_FORM_VISIBLE] && vmt(ks[i]) != GC_RVA_VMT_TGUITASK) return GC_WIN_MENU;
         task = own;                                                  /* windows over the world live in the 3D view's task */
     }
-    int n = *(int32_t *)(task + GC_OFF_FORM_NCHILD), world = 0;
+    int n = *(int32_t *)(task + GC_OFF_FORM_NCHILD), world = 0, key = -1;
     uint8_t **kids = *(uint8_t ***)(task + GC_OFF_FORM_CHILDREN);
     if (n > 0 && n < 512 && ok(kids))                                /* 2: shown windows in the active task, front first */
         for (int i = 0; i < n; i++) {
@@ -95,10 +94,23 @@ int gc_game_window(int *closeKey)
             int k = world_class(c);
             if (k > -2 && !world) {
                 world = 1;
-                if (closeKey) *closeKey = k;
+                key = k;
             }
         }
+    *closeKey = key;
     return world ? GC_WIN_WORLD : GC_WIN_NONE;
+}
+
+int gc_game_window(int *closeKey)
+{
+    int key = -1, w = window_but_talk(&key);
+    uint8_t *dlg = *AT(uint8_t *, GC_RVA_DIALOGUE_FORM);              /* a conversation: its choices hang off the 3D view */
+    if (w != GC_WIN_MENU && *AT(uint8_t, GC_RVA_DIALOGUE_ON) && ok(dlg) && dlg[GC_OFF_FORM_VISIBLE]) {
+        if (key < 0) key = GC_BIND_TALK;                             /* only the Talk key ends one (0x120BFD); Esc would open the pause menu */
+        w = GC_WIN_MENU;
+    }
+    if (closeKey) *closeKey = key;
+    return w;
 }
 
 int gc_game_combat(void)
@@ -211,31 +223,45 @@ typedef char (*PickFn)(void *view, float x, float y, void *hit, void *filter);
 typedef void *(*RootFn)(void *node);
 typedef int (*KindFn)(void *obj);
 
-int gc_game_pick(float x, float y, float hit[3]) { return gc_game_pick_who(x, y, hit, NULL); }
-
-int gc_game_pick_who(float x, float y, float hit[3], void **who)
+/* the object under client px the way the game looks for it, by one of its two filters: hover (things to grab,
+   doors, characters) or double click (chests, crates and sacks don't move, so hover passes them by) */
+static void *pick_root(float x, float y, uintptr_t filter, float at[3])
 {
     uint8_t *v = viewport();
-    if (!ok(v)) return 0;
+    if (!ok(v)) return NULL;
     _Alignas(16) uint8_t h[GC_HIT_SIZE + 8];
     memset(h, 0, sizeof h);
-    if (!((PickFn)(void *)(g_exe + GC_RVA_PICK_FN))(v, x, y, h, g_exe + GC_RVA_PICK_FILTER_FN)) return 0;
+    if (!((PickFn)(void *)(g_exe + GC_RVA_PICK_FN))(v, x, y, h, g_exe + filter)) return NULL;
     void *node = *(void **)(h + GC_OFF_HIT_NODE);
-    if (!ok(node)) return 0;
+    if (!ok(node)) return NULL;
+    memcpy(at, h + GC_OFF_HIT_POINT, 12);
     void *root = ((RootFn)(void *)(g_exe + GC_RVA_NODE_ROOT_FN))(node);
-    if (!ok(root)) return 0;
+    return ok(root) ? root : NULL;
+}
+
+static uint8_t *item_part(int type, uint32_t what);
+static int opens_a_window(const uint8_t *o)                      /* the game's own test on a double click (0x11DDAD; it also wants the thing within reach) */
+{
+    return o && (*(const uint32_t *)(o + GC_OFF_OBJ_FLAGS) & 0x7000) == 0x4000 &&
+           !item_part(*(const int *)(o + GC_OFF_OBJ_TYPE), GC_PART_USE) && item_part(*(const int *)(o + GC_OFF_OBJ_TYPE), GC_PART_CONTAINER);
+}
+
+int gc_game_pick(float x, float y, float hit[3])
+{
     uint8_t *me = *AT(uint8_t *, GC_RVA_PLAYER);
-    if (root == me) return 0;                                    /* yourself */
-    const float *hp = (const float *)(h + GC_OFF_HIT_POINT);
-    int kind = ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root);
-    if (ok(me) && kind == 1) {                                   /* items you wear or hold: close to you and off the floor
+    float hp[3];
+    void *root = pick_root(x, y, GC_RVA_PICK_FILTER_FN, hp);
+    if (root && root == me) return 0;                            /* yourself */
+    int kind = root ? ((KindFn)(void *)(g_exe + GC_RVA_PICK_CLASSIFY_FN))(root) : 0;
+    if (kind == 4) kind = 0x20;                                  /* the game's 4 is a door: you pull it */
+    if (!kind && opens_a_window(pick_root(x, y, GC_RVA_PICK_FILTER_DBL_FN, hp))) kind = 4;
+    if (ok(me) && gc_kind_item(kind)) {                          /* items you wear or hold: close to you and off the floor
                                                                     (chests, bodies and doors near you still count) */
         const float *pos = (const float *)(me + GC_OFF_CHAR_POS);
         float dx = hp[0] - pos[0], dz = hp[2] - pos[2], ground = *(const float *)(me + GC_OFF_CHAR_GROUND_Y);
         if (dx * dx + dz * dz < 80.0f * 80.0f && hp[1] > ground + 15.0f) return 0;
     }
     if (kind) memcpy(hit, hp, 12);
-    if (who) *who = root;
     return kind;
 }
 
@@ -343,8 +369,6 @@ int gc_game_aim_for(const float obj[3], float aim[3])
     return 1;
 }
 
-/* the pointer's look, through the game's own cursor table (every SetCursor the game makes uses it):
-   0 the game's own, 1 the hand (something usable), 2 hidden (the reticle or our drawn pointer stands in) */
 /* the game's own drawn pointer (gameplay and its windows): skipped while hidden */
 static int g_drawnHidden;
 static void (*g_cursorDraw)(void);
@@ -362,52 +386,20 @@ void gc_game_hide_drawn_pointer(int hide)
 
 int gc_game_cursor_shape(void) { return *AT(int32_t, GC_RVA_CURSOR_SHAPE); }
 
-/* the hand (hand.c) as a Windows cursor, for the screens that use the Windows cursor */
-static HCURSOR hand_cursor(void)
-{
-    /* as big as the drawn hand: GC_HAND_HEIGHT at 1080p, scaled with the window (as overlay.c) */
-    static HCURSOR h; static int made;
-    RECT rc; float s = 1;
-    HWND w = gc_game_hwnd();
-    if (w && GetClientRect(w, &rc) && rc.bottom > 64) s = (float)rc.bottom / 1080.0f;
-    s = s < 0.7f ? 0.7f : s > 2.2f ? 2.2f : s;
-    int size = (int)(GC_HAND_HEIGHT * s + 0.5f);
-    if (size < 32) size = 32;
-    if (h && size == made) return h;
-    if (h) DestroyIcon(h);
-    h = NULL; made = size;
-    uint32_t *px; int hx, hy;
-    BITMAPV5HEADER bi; memset(&bi, 0, sizeof bi);
-    bi.bV5Size = sizeof bi; bi.bV5Width = size; bi.bV5Height = -size; bi.bV5Planes = 1; bi.bV5BitCount = 32;
-    bi.bV5Compression = BI_BITFIELDS; bi.bV5RedMask = 0xFF0000; bi.bV5GreenMask = 0xFF00; bi.bV5BlueMask = 0xFF; bi.bV5AlphaMask = 0xFF000000;
-    HDC dc = GetDC(NULL);
-    HBITMAP color = CreateDIBSection(dc, (BITMAPINFO *)&bi, DIB_RGB_COLORS, (void **)&px, NULL, 0);
-    ReleaseDC(NULL, dc);
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, NULL);
-    if (color && mask) {
-        gc_hand_raster(px, size, &hx, &hy);
-        ICONINFO ii = { FALSE, (DWORD)hx, (DWORD)hy, mask, color };
-        h = CreateIconIndirect(&ii);
-    }
-    if (color) DeleteObject(color);
-    if (mask) DeleteObject(mask);
-    if (!h) { made = 0; return LoadCursorW(NULL, (LPCWSTR)IDC_HAND); }
-    return h;
-}
-
-void gc_game_cursor_look(int look)
+/* the Windows cursor, hidden through the game's own cursor table (every SetCursor the game makes uses it) */
+void gc_game_cursor_hide(int hide)
 {
     static HCURSOR saved[7]; static int cur;
     HCURSOR *tab = AT(HCURSOR, GC_RVA_CURSOR_TABLE);
-    if (look == cur) { if (look == 2) SetCursor(NULL); return; }
-    if (!cur) for (int i = 0; i < 7; i++) saved[i] = tab[i];
-    HCURSOR c = look == 1 ? hand_cursor() : NULL;
+    hide = hide != 0;
+    if (hide == cur) { if (hide) SetCursor(NULL); return; }
+    if (hide) for (int i = 0; i < 7; i++) saved[i] = tab[i];
     /* never hand back an empty entry: one saved before the game loaded its cursors would leave the pointer
        invisible in its menus (which use the Windows cursor; gameplay draws its own) */
-    for (int i = 0; i < 7; i++) tab[i] = look ? c : saved[i] ? saved[i] : LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
-    cur = look;
+    for (int i = 0; i < 7; i++) tab[i] = hide ? NULL : saved[i] ? saved[i] : LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
+    cur = hide;
     int i = *AT(int32_t, GC_RVA_CURSOR_SHAPE);
-    SetCursor(look ? c : (i >= 0 && i < 7 ? tab[i] : NULL));
+    SetCursor(!hide && i >= 0 && i < 7 ? tab[i] : NULL);
 }
 
 /* names of the shown windows in the active task, front first (for the log) */
@@ -523,6 +515,154 @@ void gc_game_inv_layout(GcInvLayout *l)
     }
 }
 
+/* ---- item description cards (TPopUpDesc) and what you wear or hold ---- */
+/* our card's title: Pascal strings the game never counts or frees (count -1). A few in turn, so a card on
+   its way out keeps its own; a card is ours if its title is one of these. */
+static struct { uint16_t page, elem; uint32_t pad; int64_t refs, len; char s[232]; } g_title[8];
+_Static_assert(offsetof(__typeof__(g_title[0]), s) == 24 && sizeof g_title[0] == 256, "Pascal string header");
+
+static int is_card(uint8_t *d) { return ok(d) && vmt(d) == GC_RVA_VMT_POPUPDESC && *(uint32_t *)(d + GC_OFF_FORM_TAG) == GC_TAG_DESC; }
+static int our_title(const char *t)
+{
+    for (int i = 0; i < 8; i++) if (t == g_title[i].s) return 1;
+    return 0;
+}
+
+int gc_game_cards(GcCard *out, int cap)
+{
+    uint8_t *g = *AT(uint8_t *, GC_RVA_GUI_POPUPS);
+    if (!ok(g)) return 0;
+    int n = *(int32_t *)(g + GC_OFF_FORM_NCHILD), m = 0;
+    uint8_t **k = *(uint8_t ***)(g + GC_OFF_FORM_CHILDREN);
+    if (n <= 0 || n > 512 || !ok(k)) return 0;
+    for (int i = 0; i < n && m < cap; i++) {
+        uint8_t *d = k[i];
+        if (!is_card(d)) continue;
+        const int32_t *r = (const int32_t *)(d + GC_OFF_FORM_X);
+        out[m++] = (GcCard){ d, *(int32_t *)(d + GC_OFF_DESC_TYPE), *(int32_t *)(d + GC_OFF_DESC_STAMP), r[0], r[1], r[2], r[3],
+                             d[GC_OFF_FORM_FADE] == 2, our_title(*(char **)(d + GC_OFF_FORM_CAPTION)) };
+    }
+    return m;
+}
+
+int gc_game_card_screen(int *W, int *H)
+{
+    uint8_t *root = *AT(uint8_t *, GC_RVA_GUI_ROOT);
+    if (!ok(root)) return 0;
+    *W = *(int32_t *)(root + GC_OFF_FORM_X + 8); *H = *(int32_t *)(root + GC_OFF_FORM_X + 12);
+    return *W > 0 && *H > 0;
+}
+int gc_game_card_size(void *card, int *w, int *h)
+{
+    if (!is_card(card)) return 0;
+    *w = *(int32_t *)((uint8_t *)card + GC_OFF_FORM_X + 8); *h = *(int32_t *)((uint8_t *)card + GC_OFF_FORM_X + 12);
+    return 1;
+}
+void gc_game_card_move(void *card, int x, int y)
+{
+    if (!is_card(card)) return;
+    int32_t *r = (int32_t *)((uint8_t *)card + GC_OFF_FORM_X);
+    r[0] = x; r[1] = y;
+}
+void gc_game_card_close(void *card)
+{
+    if (is_card(card)) ((void (*)(void *, int))(void *)(*(uintptr_t *)(*(uint8_t **)card + GC_VSLOT_FORM_CLOSE)))(card, 0);
+}
+void *gc_game_card_open(int type, int flags, const char *before)
+{
+    uint8_t *d = ((uint8_t *(*)(int, int))(void *)(g_exe + GC_RVA_DESC_NOW_FN))(type, flags);
+    if (!is_card(d)) return NULL;
+    static int next;
+    int i = next++ & 7;
+    const char *name = *(char **)(d + GC_OFF_FORM_CAPTION);
+    int64_t l = name ? *(const int64_t *)(name - 8) : 0;
+    if (l < 0 || l > 180) l = l < 0 ? 0 : 180;
+    g_title[i].elem = 1; g_title[i].refs = -1;
+    g_title[i].page = name ? *(const uint16_t *)(name - 24) : 0;
+    g_title[i].len = snprintf(g_title[i].s, sizeof g_title[i].s, "%s%.*s", before, (int)l, name ? name : "");
+    ((void (*)(void *, const char *))(void *)(g_exe + GC_RVA_ANSISTR_ASSIGN_FN))(d + GC_OFF_FORM_CAPTION, g_title[i].s);
+    return d;
+}
+
+/* item types: a plain number, or one with a top bit set for an item the game made up itself (then it's negative here) */
+static uint8_t *item_part(int type, uint32_t what)       /* an item type's data block of one kind, NULL if it has none */
+{
+    uint8_t *c = type ? ((uint8_t *(*)(int, uint32_t))(void *)(g_exe + GC_RVA_ITEM_PART_FN))(type, what) : NULL;
+    return c ? c + 8 : NULL;
+}
+static int shows_stats(int type, uint32_t what)          /* a weapon or shield whose card has figures (0x10DE60) */
+{
+    uint8_t *c = item_part(type, what);
+    return c && !(*(uint32_t *)c & 0x1000000);
+}
+
+const char *gc_game_equipped_like(int item, int *type, int *flags, int *replaces)
+{
+    *type = *flags = 0; *replaces = 1;
+    uint8_t *me = *AT(uint8_t *, GC_RVA_PLAYER), *rec = ptr_at(me, GC_OFF_CHAR_GEAR);
+    if (!ok(rec)) return "no character";
+    const int32_t *hand = (const int32_t *)(rec + GC_OFF_GEAR_HANDS);
+    int n = *(int32_t *)(rec + GC_OFF_GEAR_NWORN);
+    const int32_t *worn = *(const int32_t **)(rec + GC_OFF_GEAR_WORN);
+    if (n < 0 || n > 256 || !ok(worn)) n = 0;
+    for (int i = 0; i < 2; i++) if (hand[i * 2] == item) return "you hold it";
+    for (int i = 0; i < n; i++) if (worn[i * 2] == item) return "you wear it";
+    static const uint32_t held[2] = { GC_PART_WEAPON, GC_PART_SHIELD };
+    for (int k = 0; k < 2; k++) {
+        if (!shows_stats(item, held[k])) continue;
+        for (int i = 0; i < 2; i++)
+            if (shows_stats(hand[i * 2], held[k])) { *type = hand[i * 2]; *flags = hand[i * 2 + 1]; return "in your hand"; }
+        return k ? "no shield in your hands" : "no weapon in your hands";
+    }
+    uint8_t *a = item_part(item, GC_PART_APPAREL);
+    if (!a) return "not a weapon, shield or clothing";
+    uint64_t want[GC_NPARTS], cover[64][GC_NPARTS]; int at[64], m = 0;
+    memcpy(want, a + GC_OFF_APPAREL_COVER, sizeof want);
+    for (int i = 0; i < n && m < 64; i++) {
+        uint8_t *w = item_part(worn[i * 2], GC_PART_APPAREL);
+        if (!w) continue;
+        memcpy(cover[m], w + GC_OFF_APPAREL_COVER, sizeof cover[m]); at[m++] = i;
+    }
+    int b = gc_gear_match(want, (const uint64_t (*)[GC_NPARTS])cover, m, replaces);
+    if (b < 0) return "you wear nothing there";
+    *type = worn[at[b] * 2]; *flags = worn[at[b] * 2 + 1];
+    return *replaces ? "it would replace that" : "on the same body parts";
+}
+
+/* ---- spells ---- */
+int gc_game_power_bar(void) { return *AT(uint8_t, GC_RVA_POWER_BAR_ON) != 0 || *AT(uint8_t, GC_RVA_NUMBER_MENU_ON) != 0; }
+int gc_game_power_have(int i) { return i >= 0 && i < 9 && AT(uint32_t, GC_RVA_POWER_SLOTS + 4)[i * 5] != 0; }
+int gc_game_power_picked(void)
+{
+    for (int i = 0; i < 9; i++) if (AT(uint32_t, GC_RVA_POWER_SLOTS + 4)[i * 5] & 0x100000) return i;
+    return -1;
+}
+/* the game's own next/previous (as its keys do with the power bar open); needs the player */
+void gc_game_power_cycle(int dir)
+{
+    if (!ok(*AT(uint8_t *, GC_RVA_PLAYER))) return;
+    ((void (*)(int))(void *)(g_exe + GC_RVA_POWER_CYCLE_FN))(dir < 0 ? -1 : 1);
+}
+int gc_game_power_pick(int i)
+{
+    if (!gc_game_power_have(i) || !ok(*AT(uint8_t *, GC_RVA_PLAYER))) return 0;
+    for (int n = 0; n < 9; n++) {                         /* step there the game's way: it skips empty slots */
+        int cur = gc_game_power_picked();
+        if (cur == i) return 1;
+        gc_game_power_cycle(cur < 0 || cur < i ? 1 : -1);
+        if (gc_game_power_picked() == cur) break;         /* didn't move */
+    }
+    return gc_game_power_picked() == i;
+}
+
+/* the game's pointer holds an item: one you use (a double-clicked key) or drag. The game draws it as part of its
+   own pointer (0x13E9C0 takes [cursor+0x48] first), so that pointer must stay visible then. */
+int gc_game_holding(void)
+{
+    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR);
+    return ok(cur) && ok(ptr_at(cur, 0x48));
+}
+
 int gc_game_dragging(void)                       /* the pointer's drag (set by 0x105260): 0xFB01/0xFB02 at +0x70 */
 {
     uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR);
@@ -560,26 +700,8 @@ int gc_game_probe_hover(char *out, int n)
     return len;
 }
 
-/* the game's pointer record +0x38: what part of the window under it the pointer is on - a menu button, an
-   item slot, a window's button - or -1 for nothing (0x80000000 while a button is held) */
-int gc_game_gui_hover(void)
-{
-    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR);
-    if (!ok(cur) || !ok(ptr_at(cur, 0x30))) return 0;
-    int32_t v = *(int32_t *)(cur + 0x38);
-    return v != -1 && v != INT32_MIN;
-}
-
-/* the pointer is on the character picture (the inventory's TCharacterView: items can be dragged off it) */
-int gc_game_over_character(void)
-{
-    uint8_t *cur = *AT(uint8_t *, GC_RVA_GUI_CURSOR), *f = ptr_at(cur, 0x30);
-    uint8_t *vm = ok(f) ? *(uint8_t **)f : NULL, *nm = ok(vm) ? *(uint8_t **)(vm + GC_OFF_VMT_CLASSNAME) : NULL;
-    static const char want[] = "TCharacterView";
-    return ok(nm) && nm[0] == sizeof want - 1 && !memcmp(nm + 1, want, sizeof want - 1);
-}
-
-/* the front shown chest/body window or crate/sack popup among a task's windows, closed the game's way */
+/* the front shown chest/body window, crate/sack popup or companion's inventory among a task's windows, closed
+   the game's way (the Inventory key only opens and closes your own) */
 static int close_loot_in(uint8_t *task)
 {
     if (!ok(task)) return 0;
@@ -589,7 +711,8 @@ static int close_loot_in(uint8_t *task)
     for (int i = 0; i < n; i++) {
         uint8_t *f = kids[i];
         if (!ok(f) || !f[GC_OFF_FORM_VISIBLE]) continue;
-        if (*(uint32_t *)(f + GC_OFF_FORM_TAG) != GC_TAG_LOOT && vmt(f) != GC_RVA_VMT_POPUPCONTAINER) continue;
+        int theirs = vmt(f) == GC_RVA_VMT_INVENTORY && *(uint8_t **)(f + GC_OFF_INVENTORY_CHAR) != *AT(uint8_t *, GC_RVA_PLAYER);
+        if (*(uint32_t *)(f + GC_OFF_FORM_TAG) != GC_TAG_LOOT && vmt(f) != GC_RVA_VMT_POPUPCONTAINER && !theirs) continue;
         uint8_t *vm = *(uint8_t **)f;
         if (!ok(vm)) return 0;
         void (*close)(void *, int) = *(void (**)(void *, int))(vm + GC_VSLOT_FORM_CLOSE);

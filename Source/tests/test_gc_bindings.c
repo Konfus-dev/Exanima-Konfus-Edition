@@ -20,14 +20,15 @@ static void test_defaults_match_spec_table(void)
     gc_bindings_default(&want); memset(want.b, 0, sizeof want.b);   /* GC_ACT_NONE everywhere */
 #define W(m, k, a, s) want.b[m][k].action = a, want.b[m][k].style = s
     /* Explore: A or RT interact */
-    W(GC_EXPLORE, GC_BTN_A, GC_ACT_USE, GC_HOLD);       W(GC_EXPLORE, GC_BTN_RT, GC_ACT_USE, GC_HOLD);
+    W(GC_EXPLORE, GC_BTN_A, GC_ACT_USE, GC_HOLD);       W(GC_EXPLORE, GC_BTN_RT, GC_ACT_USE_DRAG, GC_HOLD);
     W(GC_EXPLORE, GC_BTN_X, GC_ACT_SWITCH_EQUIPPED, GC_TAP);
     W(GC_EXPLORE, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);  W(GC_EXPLORE, GC_BTN_LB, GC_ACT_ORBIT, GC_HOLD);
     W(GC_EXPLORE, GC_BTN_RB, GC_ACT_SPRINT, GC_HOLD);   W(GC_EXPLORE, GC_BTN_LT, GC_ACT_TOGGLE_COMBAT, GC_TAP);
     W(GC_EXPLORE, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE); W(GC_EXPLORE, GC_BTN_R3, GC_ACT_CAMERA_SNAP, GC_TAP);
     W(GC_EXPLORE, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);  W(GC_EXPLORE, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);
-    W(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
-    W(GC_EXPLORE, GC_BTN_DLEFT, GC_ACT_ZOOM_OUT, GC_HOLD); W(GC_EXPLORE, GC_BTN_DRIGHT, GC_ACT_ZOOM_IN, GC_HOLD);
+    W(GC_EXPLORE, GC_BTN_DUP, GC_ACT_ZOOM_IN, GC_HOLD); W(GC_EXPLORE, GC_BTN_DDOWN, GC_ACT_ZOOM_OUT, GC_HOLD);
+    W(GC_EXPLORE, GC_BTN_DLEFT, GC_ACT_PREV_SPELL, GC_TAP); W(GC_EXPLORE, GC_BTN_DRIGHT, GC_ACT_NEXT_SPELL, GC_TAP);
+    W(GC_EXPLORE, GC_BTN_B, GC_ACT_CAST_SPELL, GC_HOLD);
     /* Combat: only A interacts, RT attacks */
     W(GC_COMBAT, GC_BTN_A, GC_ACT_USE, GC_HOLD);        W(GC_COMBAT, GC_BTN_RT, GC_ACT_ATTACK, GC_HOLD);
     W(GC_COMBAT, GC_BTN_LB, GC_ACT_ALT_ATTACK, GC_HOLD); W(GC_COMBAT, GC_BTN_RB, GC_ACT_OVERHEAD, GC_HOLD);   /* jab, overhead; RT slashes */
@@ -35,8 +36,9 @@ static void test_defaults_match_spec_table(void)
     W(GC_COMBAT, GC_BTN_L3, GC_ACT_CROUCH, GC_TOGGLE);   /* the game crouches only in combat stance */
     W(GC_COMBAT, GC_BTN_R3, GC_ACT_LOCK_ON, GC_TAP); W(GC_COMBAT, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP);
     W(GC_COMBAT, GC_BTN_START, GC_ACT_PAUSE, GC_TAP);   W(GC_COMBAT, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);
-    W(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
-    W(GC_COMBAT, GC_BTN_DLEFT, GC_ACT_ZOOM_OUT, GC_HOLD); W(GC_COMBAT, GC_BTN_DRIGHT, GC_ACT_ZOOM_IN, GC_HOLD);
+    W(GC_COMBAT, GC_BTN_DUP, GC_ACT_ZOOM_IN, GC_HOLD); W(GC_COMBAT, GC_BTN_DDOWN, GC_ACT_ZOOM_OUT, GC_HOLD);
+    W(GC_COMBAT, GC_BTN_DLEFT, GC_ACT_PREV_SPELL, GC_TAP); W(GC_COMBAT, GC_BTN_DRIGHT, GC_ACT_NEXT_SPELL, GC_TAP);
+    W(GC_COMBAT, GC_BTN_B, GC_ACT_CAST_SPELL, GC_HOLD);
     /* Menu: A or RT click, X or LT right click */
     W(GC_MENU, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);        W(GC_MENU, GC_BTN_RT, GC_ACT_CLICK, GC_HOLD);
     W(GC_MENU, GC_BTN_X, GC_ACT_RIGHT_CLICK, GC_HOLD);  W(GC_MENU, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
@@ -44,12 +46,12 @@ static void test_defaults_match_spec_table(void)
     W(GC_MENU, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD); W(GC_MENU, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD);
     W(GC_MENU, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD);
     /* Inventory: the same clicks, B closes, Y inventory */
-    W(GC_INVENTORY, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);   W(GC_INVENTORY, GC_BTN_RT, GC_ACT_CLICK, GC_HOLD);
+    W(GC_INVENTORY, GC_BTN_A, GC_ACT_CLICK, GC_HOLD);   W(GC_INVENTORY, GC_BTN_RT, GC_ACT_USE_DRAG, GC_HOLD);
     W(GC_INVENTORY, GC_BTN_X, GC_ACT_EQUIP, GC_TAP); W(GC_INVENTORY, GC_BTN_LT, GC_ACT_RIGHT_CLICK, GC_HOLD);
     W(GC_INVENTORY, GC_BTN_B, GC_ACT_BACK, GC_TAP);     W(GC_INVENTORY, GC_BTN_Y, GC_ACT_INVENTORY, GC_TAP); W(GC_INVENTORY, GC_BTN_R3, GC_ACT_TRANSFER, GC_TAP);
     W(GC_INVENTORY, GC_BTN_START, GC_ACT_PAUSE, GC_TAP); W(GC_INVENTORY, GC_BTN_BACK, GC_ACT_HEARTH_MENU, GC_HOLD);
     W(GC_INVENTORY, GC_BTN_LB, GC_ACT_SCROLL_UP, GC_HOLD); W(GC_INVENTORY, GC_BTN_RB, GC_ACT_SCROLL_DOWN, GC_HOLD);
-    W(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE); W(GC_INVENTORY, GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP);
+    W(GC_INVENTORY, GC_BTN_L3, GC_ACT_SPRINT, GC_TOGGLE);
 #undef W
     for (int m = 0; m < GC_NMODES; m++)
         for (int k = 0; k < GC_NBTN; k++) expect(&b, m, k, want.b[m][k].action, want.b[m][k].style);
@@ -97,6 +99,14 @@ static void test_inventory_mode_rules(void)
     CHECK(gc_action_allowed(GC_EXPLORE, GC_ACT_ZOOM_IN) && gc_action_allowed(GC_COMBAT, GC_ACT_ZOOM_OUT));
     CHECK(!gc_action_allowed(GC_MENU, GC_ACT_ZOOM_IN) && !gc_action_allowed(GC_INVENTORY, GC_ACT_ZOOM_OUT));
     CHECK(!strcmp(gc_action_id(GC_ACT_ZOOM_IN), "ZoomIn") && gc_action_from_id("ZoomOut") == GC_ACT_ZOOM_OUT);
+    /* use (double click): the pointer modes only */
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_DOUBLE_CLICK) && gc_action_allowed(GC_MENU, GC_ACT_DOUBLE_CLICK));
+    CHECK(!gc_action_allowed(GC_EXPLORE, GC_ACT_DOUBLE_CLICK) && !gc_action_allowed(GC_COMBAT, GC_ACT_DOUBLE_CLICK));
+    CHECK(!strcmp(gc_action_label(GC_ACT_DOUBLE_CLICK), "Use") && gc_action_from_id("DoubleClick") == GC_ACT_DOUBLE_CLICK);
+    CHECK(gc_action_allowed(GC_INVENTORY, GC_ACT_USE_DRAG) && gc_action_allowed(GC_EXPLORE, GC_ACT_USE_DRAG) && !gc_action_allowed(GC_COMBAT, GC_ACT_USE_DRAG));
+    CHECK(gc_action_from_id("UseDrag") == GC_ACT_USE_DRAG);
+    CHECK(gc_action_allowed(GC_COMBAT, GC_ACT_CAST_SPELL) && gc_action_allowed(GC_EXPLORE, GC_ACT_NEXT_SPELL) && !gc_action_allowed(GC_INVENTORY, GC_ACT_PREV_SPELL));
+    CHECK(gc_action_from_id("CastSpell") == GC_ACT_CAST_SPELL && !strcmp(gc_action_label(GC_ACT_NEXT_SPELL), "Next spell"));
     GcBindings d; gc_bindings_default(&d);
     CHECK(d.key[GC_INVENTORY][GC_KEY_TRANSFER] == 0x11 && d.key[GC_INVENTORY][GC_KEY_EQUIP] == 0x10);   /* Ctrl, Shift */
 }
@@ -111,7 +121,7 @@ static void test_bar_labels_menu_mode(void)
     CHECK(l[GC_BTN_Y] == NULL);
     CHECK(l[GC_BTN_DUP] == NULL);
     gc_bar_labels(&b, GC_EXPLORE, l);
-    CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Interact"));
+    CHECK(l[GC_BTN_RT] && !strcmp(l[GC_BTN_RT], "Use / drag") && !strcmp(l[GC_BTN_A], "Interact"));
 }
 
 static void test_set_rejects_disallowed(void)

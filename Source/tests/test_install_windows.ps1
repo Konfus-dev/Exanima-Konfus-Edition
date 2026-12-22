@@ -93,6 +93,7 @@ try {
     if ((Get-FileHash $bind).Hash -eq $bindHash) { Ok } else { Bad 'Bindings.ini changed' }
     if ([IO.File]::ReadAllText($hini) -match "DisabledMods=BloodGalore`r`n") { Ok } else { Bad "DisabledMods not cleaned: $([IO.File]::ReadAllText($hini))" }
     if (Test-Path (Join-Path $mods 'BetterControls.dll')) { Ok } else { Bad 'BetterControls.dll not installed' }
+    if (Test-Path (Join-Path $mods 'SaveBackups.dll')) { Ok } else { Bad 'SaveBackups.dll not installed' }
 
     # (n) Blood Galore replaces our Cruor port
     $script:case = 'n'; $script:root = Join-Path $T 'Steam N'; $g = New-Game $script:root

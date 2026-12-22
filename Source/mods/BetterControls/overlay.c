@@ -14,7 +14,6 @@
 #include "config.h"
 #include "game.h"
 #include "input.h"
-#include "hand.h"
 
 typedef unsigned int GLenum, GLuint; typedef int GLint, GLsizei; typedef char GLchar;
 typedef float GLfloat; typedef unsigned char GLboolean; typedef ptrdiff_t GLsizeiptr;
@@ -237,74 +236,13 @@ static void draw_lock(const GcFrameView *v, float s)
     tri(x - r, y, x, y - r, x + r, y, red); tri(x - r, y, x + r, y, x, y + r, red);   /* a red diamond over its head */
 }
 
-/* "you can use this": hand and reticle share one gold (hand.h) */
-static void use_colour(float c[4], uint32_t argb)
-{
-    c[0] = ((argb >> 16) & 0xFF) / 255.0f; c[1] = ((argb >> 8) & 0xFF) / 255.0f; c[2] = (argb & 0xFF) / 255.0f; c[3] = (argb >> 24) / 255.0f;
-}
-
-/* the hand (hand.h): its picture as a texture with smaller copies (mipmaps, made here: 2x2 averages
-   weighted by alpha), so it stays smooth at any size; drawn last, in its own call */
-static GLuint g_handTex;
-static int g_handFrom = -1;
-static void hand_texture(void)
-{
-    int w, h, hx, hy; const uint32_t *src = gc_hand_image(&w, &h, &hx, &hy);
-    static uint32_t a[128 * 128], b[128 * 128];
-    if (w > 128 || h > 128) return;
-    p_glGenTextures(1, &g_handTex);
-    p_glBindTexture(GL_TEXTURE_2D, g_handTex);
-    p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4); p_glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    for (int i = 0; i < w * h; i++) {                   /* ARGB -> RGBA bytes */
-        uint32_t p = src[i];
-        a[i] = ((p >> 16) & 0xFF) | (p & 0xFF00) | ((p & 0xFF) << 16) | (p & 0xFF000000u);
-    }
-    int level = 0;
-    for (;;) {
-        p_glTexImage2D(GL_TEXTURE_2D, level, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, a);
-        if (w == 1 && h == 1) break;
-        int nw = w > 1 ? w / 2 : 1, nh = h > 1 ? h / 2 : 1;
-        for (int y = 0; y < nh; y++)
-            for (int x = 0; x < nw; x++) {
-                float s[4] = { 0 }, al = 0;
-                for (int dy = 0; dy < 2; dy++)
-                    for (int dx = 0; dx < 2; dx++) {
-                        int sx = x * 2 + dx < w ? x * 2 + dx : w - 1, sy = y * 2 + dy < h ? y * 2 + dy : h - 1;
-                        uint32_t p = a[sy * w + sx]; float pa = (float)(p >> 24);
-                        for (int c = 0; c < 3; c++) s[c] += pa * (float)((p >> (8 * c)) & 0xFF);
-                        al += pa;
-                    }
-                uint32_t o = (uint32_t)(al / 4 + 0.5f) << 24;
-                if (al > 0) for (int c = 0; c < 3; c++) o |= (uint32_t)(s[c] / al + 0.5f) << (8 * c);
-                b[y * nw + x] = o;
-            }
-        w = nw; h = nh; level++;
-        for (int i = 0; i < w * h; i++) a[i] = b[i];
-    }
-    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, 0x2703 /* GL_LINEAR_MIPMAP_LINEAR */);
-    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-}
-
-static void draw_hand(const GcFrameView *v, float s)
-{
-    static const float white[4] = { 1, 1, 1, 1 };
-    int w, h, hx, hy; gc_hand_image(&w, &h, &hx, &hy);
-    float k = GC_HAND_HEIGHT * s / (float)h, x0 = v->hx - hx * k, y0 = v->hy - hy * k, x1 = x0 + w * k, y1 = y0 + h * k;
-    g_handFrom = g_vn;
-    vtx(x0, y0, 0, 0, white); vtx(x1, y0, 1, 0, white); vtx(x1, y1, 1, 1, white);
-    vtx(x0, y0, 0, 0, white); vtx(x1, y1, 1, 1, white); vtx(x0, y1, 0, 1, white);
-}
-
 static void draw_reticle(const GcFrameView *v, float s)
 {
     if (!v->reticle || !g_gcCfg.reticle) return;
     float x = (float)v->rx, y = (float)v->ry;
     static const float shade[4] = { 0, 0, 0, 0.45f }, white[4] = { 1, 1, 1, 0.9f };
-    float gold[4]; use_colour(gold, GC_HAND_FILL);
-    const float *c = v->canUse ? gold : white;
-    float r = (v->canUse ? 15.0f : 11.0f) * s;
+    const float *c = white;
+    float r = 11.0f * s;
     gc_ov_ring(x, y, r, 4.5f * s, shade);
     gc_ov_ring(x, y, r, 2.0f * s, c);
     gc_ov_quad(x - 1.5f * s, y - 1.5f * s, x + 1.5f * s, y + 1.5f * s, c);
@@ -313,13 +251,12 @@ static void draw_reticle(const GcFrameView *v, float s)
 void gc_overlay_draw(void)
 {
     const GcFrameView *v = gc_input_view();
-    int wantReticle = v->reticle && v->reticleShown && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock,
-        wantHand = v->hand && !g_failed && !v->hearthMenu;
+    int wantReticle = v->reticle && v->reticleShown && g_gcCfg.reticle, wantBar = gc_ov_bar && g_gcCfg.bar && v->source == GC_SRC_PAD, wantPtr = v->pointer, wantLock = v->lock;
     if (g_failed || !v->active || v->hearthMenu) wantReticle = wantBar = wantPtr = 0;
     if (g_failed || v->hearthMenu) wantLock = 0;
     if (wantLock) wantReticle = 0;                       /* the marker stands in for the reticle */
     if (!wantBar) gc_bar_hidden();
-    if (!wantReticle && !wantBar && !wantPtr && !wantLock && !wantHand) return;
+    if (!wantReticle && !wantBar && !wantPtr && !wantLock) return;
     HWND w = gc_game_hwnd();
     RECT rc;
     if (!w || !GetClientRect(w, &rc) || rc.right < 64 || rc.bottom < 64) return;
@@ -331,7 +268,7 @@ void gc_overlay_draw(void)
     if (!getCtx) { HMODULE gl = GetModuleHandleW(L"opengl32.dll"); if (gl) getCtx = (HGLRC (WINAPI *)(void))(void *)GetProcAddress(gl, "wglGetCurrentContext"); }
     HGLRC ctx = getCtx ? getCtx() : NULL;
     if (!ctx) return;
-    if (ctx != g_ctx) { g_ctx = ctx; g_resOk = 0; g_handTex = 0; gc_ov_context_lost(); }
+    if (ctx != g_ctx) { g_ctx = ctx; g_resOk = 0; gc_ov_context_lost(); }
     if (!p_glGetIntegerv && !load_gl()) { g_failed = 1; return; }
 
     /* save the game's state */
@@ -362,14 +299,13 @@ void gc_overlay_draw(void)
         p_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
         if (p_glBindSampler) p_glBindSampler(0, 0);
 
-        g_vn = 0; g_texFrom = -1; g_handFrom = -1;
+        g_vn = 0; g_texFrom = -1;
         if (wantBar) gc_ov_bar(W, H, s);
         int solidFrom = g_vn;
         if (wantReticle) draw_reticle(v, s);
         if (wantPtr) draw_pointer(v, s);
         if (wantLock) draw_lock(v, s);
         int solidTo = g_vn;
-        if (wantHand) { if (!g_handTex) hand_texture(); if (g_handTex) draw_hand(v, s); }
 
         p_glUseProgram(g_prog);
         p_glUniform2f(g_uScreen, W, H);
@@ -382,7 +318,6 @@ void gc_overlay_draw(void)
         if (tf > 0) { p_glUniform1i(g_uMode, 0); p_glDrawArrays(GL_TRIANGLES, 0, tf); }
         if (tf < solidFrom) { p_glUniform1i(g_uMode, 1); p_glDrawArrays(GL_TRIANGLES, tf, solidFrom - tf); }
         if (solidTo > solidFrom) { p_glUniform1i(g_uMode, 0); p_glDrawArrays(GL_TRIANGLES, solidFrom, solidTo - solidFrom); }
-        if (g_handFrom >= 0) { p_glBindTexture(GL_TEXTURE_2D, g_handTex); p_glUniform1i(g_uMode, 1); p_glDrawArrays(GL_TRIANGLES, g_handFrom, 6); }
     }
 
     /* restore the game's state */

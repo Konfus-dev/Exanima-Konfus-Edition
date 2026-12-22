@@ -24,7 +24,7 @@ Exanima 0.9.5.2 (64-bit).
 2. If you use a controller, set Steam Input to off for Exanima:
    **Steam → Library → Exanima → Properties → Controller → Disable Steam Input**.
    If Steam Input is on, Steam and Better Controls both read the controller.
-3. Start Exanima. Push **F10** (or D-pad down) to open the mod menu.
+3. Start Exanima. Push **F10** (or Back, the Select / View button) to open the mod menu.
 
 The [Controllers](../README.md#controllers) table in the README shows which
 controllers work.
@@ -52,25 +52,10 @@ together again to start it.
 
 ## The pointer
 
-**Gold means "use".**
-
-- **Mouse:** when the pointer is on an object that you can use, the pointer changes
-  to a gold gauntlet. The gauntlet shows on:
-  - objects in the world that are in reach,
-  - menu buttons,
-  - items in your bag, in a chest or on a body,
-  - window buttons,
-  - your character in the inventory (you can drag items off your character).
-- When an object is too far away, you see the game's own pointer.
-- When you drag an object, the gauntlet stays until you release the button.
-- **Controller:** a target circle shows where you aim. It changes to gold when it is
-  on an object that you can use.
-- The right stick moves the pointer, as a mouse does. You can move it near to you or
-  far away.
-- When you stand still and do not touch the right stick for half a second, the target
-  goes to the nearest object that you can use in front of you.
-- The target shows when you move the right stick or when it is on an object that you
-  can use. When you walk, it goes away.
+- **Mouse:** you see Exanima's own pointer. Better Controls does not change it.
+- **Controller:** a target circle shows where you aim. It always looks the same.
+- The right stick moves the target circle, as a mouse does. You can move it near to you
+  or far away. It stays where you put it. It does not go to objects by itself.
 
 ## Interact
 
@@ -78,10 +63,18 @@ There is one interact button.
 
 | | Mouse | Controller |
 |---|---|---|
-| Use, pick up, open a door, open a chest or a body, talk | Click | A or RT |
-| Move, drag or throw an object | Hold the button | Hold A or RT |
+| Open a chest or a body, talk, read what an item is | Click | A or RT |
+| Open or close a door, move, take or throw an object | Hold the button and move | Hold A or RT and move |
 
-In combat, RT is slash. Use A to interact in combat.
+One click does it. You do not have to double-click to open or talk.
+
+- To take an item from the floor, open your bag and drag the item into it. Or point at
+  the item and press Transfer (R3 on the controller).
+- To open a door, hold the button on it, then pull or push. A click does not move a door.
+- Stand close to a chest or a body. Exanima opens only what your character can reach.
+- If you move the pointer while you hold the button, it is a drag, not a click.
+- If the pointer holds an item (for example a key), one click uses it on the object.
+- In combat, RT is slash. Use A to interact in combat.
 
 Exanima's own interact key (Ctrl) still works. It grabs objects with your hand.
 
@@ -94,6 +87,20 @@ The camera does not turn by itself. You turn it. (With the mouse in Explore, Exa
 - **LB + right stick:** orbit the camera around you.
 - **Middle mouse button:** orbit the camera (Explore).
 - In combat, the camera stays where it is. You turn to face your pointer.
+- **D-pad up / down:** zoom in / out. Hold to keep zooming.
+
+## Spells
+
+Exanima calls spells "powers". You pick one, then cast it.
+
+| Do this | Controller | Mouse and keyboard |
+|---|---|---|
+| Pick the next / previous spell | D-pad right / left | Keys 1-9 pick that slot |
+| Cast the picked spell | B (hold while the spell needs it) | Exanima's Use Power key (Q) |
+
+A note at the top of the screen says which spell is ready. The keys 1-9 pick a spell only
+while Exanima's power bar (C) is closed. With the bar open they are Exanima's own: they
+cast that spell at once.
 
 ## Combat
 
@@ -143,16 +150,33 @@ Exanima has no block button. To defend, do not attack and face the attack.
 
 | Action | Controller | Mouse and keyboard |
 |---|---|---|
-| Click an item | A or RT | Left click |
+| Click an item | A | Left click |
 | Right click an item | LT | Right click |
 | Move the item under the pointer to the other side (chest to bag, bag to chest) | R3 | Ctrl + click |
 | Put an item from the ground into your bag (inventory open) | R3 on the item | Ctrl + click on the item |
 | Equip the item under the pointer (a weapon goes to your main hand) | X | Shift + click |
 | Open your bag next to a chest or a body | Y | I |
-| Close the window | B | Esc |
+| Use an item: tap RT on a key, then tap RT (or push A) on the door | RT (tap) | Double-click |
+| Drag an item | RT (hold) | Hold the left button |
+| Open an item's description | A | Left click |
+| Close a description | LT on the description | Right-click the description |
+| Close the window (a chest, body, crate or sack first, then your bag) | B | Esc |
 | Scroll | LB / RB | Mouse wheel |
 
 The left stick walks and the world does not stop.
+
+### Compare items
+
+Click an item to open its description. If the item is a weapon, a shield or clothing, a
+second card opens beside it:
+
+- **Equipped:** the item that you hold, or the clothing that the new item replaces.
+- **Also worn:** clothing on the same part of the body that the new item does not
+  replace (another layer).
+
+If you have nothing in that place, there is no second card. The second card moves with
+the first card and closes with it. You can also close only the second card: right-click
+it.
 
 ## Menus
 
@@ -161,7 +185,7 @@ The left stick walks and the world does not stop.
 | Move the pointer | Either stick | Mouse |
 | Click | A or RT | Left click |
 | Right click | X or LT | Right click |
-| Back | B, Start or Back | Esc |
+| Back | B or Start | Esc |
 | Scroll | LB / RB | Mouse wheel |
 
 In the F10 mod menu: the stick or D-pad moves, A selects, B goes back, LB / RB change
@@ -177,9 +201,9 @@ These are the defaults. You can change all of them.
 |---|---|---|---|---|
 | Left stick | Walk (push fully to run) | Move | Walk | Pointer |
 | Right stick | Pointer | Pointer (you face it) | Pointer | Pointer |
-| A | Interact | Interact | Click | Click |
-| RT | Interact | Slash | Click | Click |
-| B | Nothing | Nothing | Close window | Back |
+| A | Interact (hold: drag, throw) | Interact | Click | Click |
+| RT | Interact (hold: drag, throw) | Slash | Tap: use (double-click). Hold: drag | Click |
+| B | Cast spell | Cast spell | Close window | Back |
 | X | Switch equipped | Sprint (hold) | Equip item | Right click |
 | Y | Inventory | Inventory | Your inventory (at a chest or body) | Nothing |
 | LB | Hold + right stick: orbit camera | Jab | Scroll up | Scroll up |
@@ -188,8 +212,9 @@ These are the defaults. You can change all of them.
 | L3 | Sprint on/off | Crouch on/off | Sprint on/off | Nothing |
 | R3 | Camera toward pointer | Lock on | Item to the other side | Nothing |
 | Start | Pause | Pause | Pause | Back |
-| Back | Journal | Journal | Journal | Back |
-| D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
+| Back (Select / View) | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
+| D-pad up / down | Zoom in / out | Zoom in / out | Nothing | Nothing |
+| D-pad left / right | Previous / next spell | Previous / next spell | Nothing | Nothing |
 
 ### Mouse and keyboard
 
@@ -201,9 +226,12 @@ These are the defaults. You can change all of them.
 | Middle mouse | Orbit camera | Lock on | Nothing | Nothing |
 | Ctrl + click | Nothing | Nothing | Item to the other side | Nothing |
 | Shift + click | Nothing | Nothing | Equip item | Nothing |
+| 1-9 | Pick that spell | Pick that spell | Nothing | Nothing |
+| Q (Use Power) | Cast spell | Cast spell | Nothing | Nothing |
 
-All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
-the inventory, X to crouch.
+The journal has no controller button: use the game's key (J). All other keys are the
+keys of Exanima. Examples: WASD to walk, Tab for combat, I for the inventory, X to
+crouch.
 
 ## Change buttons and keys
 
@@ -236,7 +264,6 @@ and keys → Reset**.
 | Left stick dead zone | 0.22 | 0 to 0.6 | How far the left stick moves before it has an effect. |
 | Right stick dead zone | 0.24 | 0 to 0.6 | How far the right stick moves before it has an effect. |
 | Menu pointer speed | 1400 | 200 to 4000 | How fast the left stick moves the pointer in menus (pixels each second at full push). |
-| Reticle snap distance | 150 | 0 to 400 | How near to your aim an object must be for the target to go to it. 0 = never. |
 | Crouch (L3 in combat) | Toggle | Toggle / hold | Toggle: push to crouch, push again to stand. Hold: crouch while you hold L3. |
 | Combat stance (LT) | Hold | Hold / toggle | Hold: fight while you hold LT. Toggle: push to fight, push again to stop. |
 | Reset all buttons and keys | | | Puts all buttons and keys of all modes back to the defaults. |
@@ -250,5 +277,4 @@ and keys → Reset**.
 | A button does the wrong thing. | Open **F10 → Better Controls → Buttons & keys** and look at the button in that mode. To start again, use **Reset all buttons and keys**. |
 | The pointer is too fast or too slow in menus. | Change **Menu pointer speed**. |
 | The stick moves without your hand on it. | Make the dead zone larger. |
-| The target jumps to objects too much. | Make **Reticle snap distance** smaller, or set it to 0. |
 | Something else is wrong. | Look in the log: `HearthLoader/Logs` in the game folder (the newest file). It shows each mode change and each interact. Put the log in your bug report. |

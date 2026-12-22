@@ -5,54 +5,6 @@
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("  FAIL %s:%d: %s\n", __func__, __LINE__, #c); fails++; } } while (0)
 
-static const float player[3] = { 0, 0, 0 };
-
-static void test_pick_nearest(void)
-{
-    GcObject o[3] = { { { 100, 0, 0 }, 1 }, { { 40, 50, 10 }, 2 }, { { 20, 0, 60 }, 3 } };
-    float aim[3] = { 45, 0, 0 };
-    CHECK(gc_snap_pick(o, 3, aim, player, 60) == 1);   /* xz distance: height ignored */
-}
-
-static void test_pick_none_outside_radius(void)
-{
-    GcObject o[1] = { { { 200, 0, 0 }, 1 } };
-    float aim[3] = { 0, 0, 100 };
-    CHECK(gc_snap_pick(o, 1, aim, player, 60) == -1);
-    CHECK(gc_snap_pick(o, 0, aim, player, 60) == -1);
-    CHECK(gc_snap_pick(NULL, 0, aim, player, 60) == -1);
-}
-
-static void test_pick_tie_prefers_near_player(void)
-{
-    GcObject o[2] = { { { 60, 0, 0 }, 1 }, { { 20, 0, 0 }, 2 } };
-    float aim[3] = { 40, 0, 0 };
-    CHECK(gc_snap_pick(o, 2, aim, player, 60) == 1);
-}
-
-static void test_snap_sticks_to_last(void)
-{
-    GcObject o[2] = { { { 100, 0, 0 }, 1 }, { { 160, 0, 0 }, 1 } };
-    float aim[3] = { 140, 0, 0 }, last[3] = { 101, 0, 0 };
-    CHECK(gc_snap_pick_sticky(o, 2, aim, player, 60, last, 1) == 0);   /* stays on the one it was on */
-    CHECK(gc_snap_pick_sticky(o, 2, aim, player, 60, last, 0) == 1);   /* nothing before: the nearest */
-    float far[3] = { 240, 0, 0 };
-    CHECK(gc_snap_pick_sticky(o, 2, far, player, 60, last, 1) == -1);  /* aimed well away: lets go */
-    float mid[3] = { 205, 0, 0 };
-    CHECK(gc_snap_pick_sticky(o + 0, 1, mid, player, 60, last, 1) == 0); /* within twice the distance: holds */
-}
-
-static void test_snap_groups_by_object(void)
-{
-    int a, b;
-    GcHit h[4] = { { { 0, 0, 0 }, 8, &a }, { { 10, 20, 0 }, 8, &a }, { { 20, 10, 0 }, 8, &a }, { { 300, 0, 0 }, 1, &b } };
-    GcObject o[4]; void *who[4];
-    CHECK(gc_snap_group(h, 4, o, who, 4) == 2);
-    CHECK(who[0] == &a && fabsf(o[0].pos[0] - 10) < 1e-4f && fabsf(o[0].pos[1] - 10) < 1e-4f && o[0].kind == 8);   /* the middle of it */
-    CHECK(who[1] == &b && o[1].pos[0] == 300);
-    CHECK(gc_snap_group(h, 4, o, who, 1) == 1);              /* room for one */
-}
-
 static void test_input_source_switch(void)
 {
     GcSource s = GC_SRC_PAD;
@@ -124,23 +76,11 @@ static void test_aim_limit_short_way(void)
     float z[3] = { 0, 0, 0 }; gc_aim_limit(cur, z, 1.0f); CHECK(z[0] == 0 && z[2] == 0);
 }
 
-static void test_screen_pick_nearest_within(void)
-{
-    const float sx[3] = { 500, 130, 160 }, sy[3] = { 500, 100, 140 }, ok[3] = { 1, 1, 1 };
-    CHECK(gc_snap_screen_pick(sx, sy, ok, 3, 100, 100, 100) == 1);   /* 30 px away beats 72 px */
-    CHECK(gc_snap_screen_pick(sx, sy, ok, 3, 100, 100, 20) == -1);   /* nothing that close */
-    const float only[3] = { 1, 0, 1 };                                   /* off screen: skipped */
-    CHECK(gc_snap_screen_pick(sx, sy, only, 3, 100, 100, 100) == 2);
-    CHECK(gc_snap_screen_pick(sx, sy, ok, 0, 100, 100, 100) == -1);
-}
-
-
 int main(void)
 {
-    test_screen_pick_nearest_within();
     test_aim_limit_short_way();
     test_lock_pick_cone(); test_lock_pick_prefers_front_and_near(); test_lock_pick_prefers_aggro(); test_lock_next_by_side(); test_cam_turn_step();
-    test_pick_nearest(); test_pick_none_outside_radius(); test_pick_tie_prefers_near_player(); test_input_source_switch(); test_snap_sticks_to_last(); test_snap_groups_by_object();
+    test_input_source_switch();
     printf("test_gc_snap: %s\n", fails ? "FAILED" : "all passed");
     return fails != 0;
 }

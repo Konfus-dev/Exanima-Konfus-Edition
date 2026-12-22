@@ -58,6 +58,17 @@ TABLE = [
     ('inventory_lookup', 0x132910, '31c04c8b15676e3600418b92a800000083ea0185d20f8c7100000041b8ffffffff0f1f80000000004183c0014d8b9ab0000000'),
     ('camera_turn_call', 0xBF76F, '488b05fa054300488b5048488d4c2438e8dc0cfdff'),
     ('camera_turn_fn', 0x90460, '53488d6424c0'),
+    ('desc_card_fn', 0x10DE60, '554889e5488d642490'),
+    ('desc_card_place', 0x10E4A0, '8956208946244889f1488b06ff90b0010000'),
+    ('desc_card_same_type', 0x10DF28, '81b8b800000012201cce'),
+    ('ansistr_assign', 0x80F0, '5356488d6424d84889cb4889d6483b3374256690'),
+    ('item_part_fn', 0x1041B0, '5356488d6424c889d3488d542420e8edfbffff84'),
+    ('gear_worn_count', 0x116490, '48638384000000'),
+    ('gear_cover_test', 0x115F3A, '498b4cc6f8488b44d3084821c8763b'),
+    ('gear_hands', 0x10AB37, '837cc36400'),
+    ('pick_filter_dbl', 0x11A520, '5356488d6424d84889cb4030f68b430825004000007442904889d9e87057f3'),
+    ('container_flags', 0x11DDAD, '8b470825007000003d00400000'),
+    ('container_part', 0x11DDEA, '8b8f80010000ba00000200'),
 ]
 
 

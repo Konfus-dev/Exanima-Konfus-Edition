@@ -13,7 +13,7 @@
 
 int gc_save_bindings(const GcBindings *b);   /* host.c */
 
-enum { S_BAR, S_RETICLE, S_LDEAD, S_RDEAD, S_PTR, S_SNAP, S_CROUCH, S_COMBAT, S_RESET, S_N };
+enum { S_BAR, S_RETICLE, S_LDEAD, S_RDEAD, S_PTR, S_CROUCH, S_COMBAT, S_RESET, S_N };
 static const HearthSettingV1 k_set[S_N] = {
     { sizeof(HearthSettingV1), HEARTH_BOOL, L"ControlsBar", L"Controls bar", NULL,
       L"A strip at the top showing the controller's buttons and what they do now.", L"section:Screen", 1, 0, 1, 1 },
@@ -25,8 +25,6 @@ static const HearthSettingV1 k_set[S_N] = {
       L"How far the right stick moves before it counts.", NULL, 0.24, 0, 0.6, 0.01 },
     { sizeof(HearthSettingV1), HEARTH_FLOAT, L"PointerSpeed", L"Menu pointer speed", NULL,
       L"How fast the left stick moves the pointer in menus (pixels a second at full push).", NULL, 1400, 200, 4000, 50 },
-    { sizeof(HearthSettingV1), HEARTH_FLOAT, L"SnapDistance", L"Reticle snap distance", NULL,
-      L"How close to your aim a usable thing must be for the reticle to snap onto it (0 = never).", NULL, 150, 0, 400, 10 },
     { sizeof(HearthSettingV1), HEARTH_BOOL, L"CrouchToggle", L"Crouch (L3 in combat): toggle or hold", NULL,
       L"Toggle: press to crouch, press again to stand. Hold: crouch while held.", L"section:Button behaviour", 1, 0, 1, 1 },
     { sizeof(HearthSettingV1), HEARTH_BOOL, L"CombatHold", L"Combat stance (LT): hold or toggle", NULL,
@@ -48,7 +46,6 @@ static void apply_values(const double *v)
     g_gcCfg.leftDead = (float)v[S_LDEAD];
     g_gcCfg.rightDead = (float)v[S_RDEAD];
     g_gcCfg.pointerSpeed = (float)v[S_PTR];
-    g_gcCfg.snapRadius = (float)v[S_SNAP];
     g_gcCfg.crouchToggle = v[S_CROUCH] >= 0.5;
     g_gcCfg.combatHold = v[S_COMBAT] >= 0.5;
 }
@@ -88,8 +85,8 @@ static void store(void)
 /* ---- the Buttons tab: controller buttons, or keyboard & mouse keys, per mode ---- */
 static int g_dev, g_mode, g_row, g_picking, g_pickRow, g_style, g_sel, g_armed;
 static GcAction g_allowed[GC_NACT]; static int g_nAllowed;
-static wchar_t g_rowBuf[32][96];   /* rows: up to GC_NACT actions, GC_NBTN buttons or GC_NKEYACT keys */
-_Static_assert((int)GC_NACT <= 32 && (int)GC_NBTN <= 32 && GC_NKEYACT <= 32, "row buffer");
+static wchar_t g_rowBuf[48][96];   /* rows: up to GC_NACT actions, GC_NBTN buttons or GC_NKEYACT keys */
+_Static_assert((int)GC_NACT <= 48 && (int)GC_NBTN <= 48 && GC_NKEYACT <= 48, "row buffer");
 #define KB_ROWS (GC_NKEYACT - 1)                       /* the game's table has one unused slot (21) */
 static int kb_action(int row) { return row < 21 ? row : row + 1; }
 /* our own keys are one setting each (their own mode's), shown and set the same on every tab */
@@ -223,8 +220,7 @@ static void draw_settings(const HearthUiV1 *ui, HearthUiCtx *c)
         if (ui->Button(c, L"Cancel", 0, 1)) confirm = 0;
     }
     ui->Help(c, L"Controls bar: the controller's buttons along the top. Reticle: the ring where you aim. "
-                L"Dead zones: how far a stick moves before it counts. Snap distance: how close to your aim "
-                L"something usable must be for the reticle to jump onto it (0 = never). Crouch / combat button: "
+                L"Dead zones: how far a stick moves before it counts. Crouch / combat button: "
                 L"press on and off, or hold.");
     if (changed) { apply_values(g_v); g_dirtyAt = GetTickCount() | 1; }
 }
@@ -252,9 +248,9 @@ static void draw_buttons(const HearthUiV1 *ui, HearthUiCtx *c)
         if (ui->Button(c, g_dev ? L"Change this key" : L"Change this button", 1, g_row >= 0 && g_row < rows)) go = 1;
         if (go && g_row >= 0 && g_row < rows) start_pick(g_row);
         ui->Help(c, g_dev ? L"Keys change with the mode: Better Controls puts each mode's keys into Exanima's own controls. "
-                            L"Left click is the one interact: click to use, double-click to open or talk, hold to drag or throw."
+                            L"Left click is the one interact: click to open, talk or read an item, hold to drag, take or throw."
                           : L"Hold: works while held. Tap: one press. Toggle: press once for on, again for off. "
-                            L"Interact is a left click at the reticle: tap, double or hold like the mouse.");
+                            L"Interact is a left click at the reticle: tap to open, talk or read an item, hold to drag, take or throw.");
         return;
     }
     if (g_dev) { pick_key(ui, c); return; }

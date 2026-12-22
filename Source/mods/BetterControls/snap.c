@@ -3,51 +3,6 @@
 #include <stddef.h>
 #include "snap.h"
 
-static float dxz(const float a[3], const float b[3])
-{
-    float x = a[0] - b[0], z = a[2] - b[2];
-    return sqrtf(x * x + z * z);
-}
-
-int gc_snap_pick(const GcObject *objs, int n, const float aim[3], const float player[3], float radius)
-{
-    int best = -1; float bd = 0, bp = 0;
-    for (int i = 0; objs && i < n; i++) {
-        float d = dxz(objs[i].pos, aim);
-        if (d > radius) continue;
-        float p = dxz(objs[i].pos, player);
-        if (best < 0 || d < bd - 0.5f || (fabsf(d - bd) <= 0.5f && p < bp)) { best = i; bd = d; bp = p; }
-    }
-    return best;
-}
-
-int gc_snap_pick_sticky(const GcObject *objs, int n, const float aim[3], const float player[3], float radius,
-                        const float last[3], int haveLast)
-{
-    if (haveLast)
-        for (int i = 0; objs && i < n; i++)
-            if (dxz(objs[i].pos, last) < 30 && dxz(objs[i].pos, aim) <= 2 * radius) return i;
-    return gc_snap_pick(objs, n, aim, player, radius);
-}
-
-int gc_snap_group(const GcHit *h, int n, GcObject *out, void **who, int cap)
-{
-    int m = 0, cnt[64] = { 0 };
-    if (cap > 64) cap = 64;
-    for (int i = 0; i < n; i++) {
-        int j = 0;
-        while (j < m && who[j] != h[i].who) j++;
-        if (j == m) {
-            if (m == cap) continue;
-            who[m] = h[i].who; out[m].kind = h[i].kind; out[m].pos[0] = out[m].pos[1] = out[m].pos[2] = 0; m++;
-        }
-        for (int k = 0; k < 3; k++) out[j].pos[k] += h[i].pos[k];
-        cnt[j]++;
-    }
-    for (int j = 0; j < m; j++) for (int k = 0; k < 3; k++) out[j].pos[k] /= (float)cnt[j];
-    return m;
-}
-
 GcSource gc_source_step(GcSource cur, int padUsed, int mouseDx, int mouseDy, int mouseClicked)
 {
     if (padUsed) return GC_SRC_PAD;
@@ -114,16 +69,5 @@ void gc_aim_limit(const float cur[3], float aim[3], float maxStep)
     if (L < 1e-4f || cur[0] * cur[0] + cur[2] * cur[2] < 1e-4f) return;
     float c[2] = { cur[0], cur[2] }, w[2] = { aim[0], aim[2] }, o[2];
     if (gc_cam_turn_step(c, w, maxStep, 0, o)) { aim[0] = o[0] * L; aim[2] = o[1] * L; }
-}
-
-int gc_snap_screen_pick(const float *sx, const float *sy, const float *on, int n, float restX, float restY, float maxR)
-{
-    int best = -1; float bd = maxR * maxR;
-    for (int i = 0; i < n; i++) {
-        if (!on[i]) continue;
-        float dx = sx[i] - restX, dy = sy[i] - restY, d = dx * dx + dy * dy;
-        if (d <= bd) { bd = d; best = i; }
-    }
-    return best;
 }
 

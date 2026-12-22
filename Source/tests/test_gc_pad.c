@@ -67,7 +67,7 @@ static void test_held_across_mode_change_is_ignored(void)
 static void test_release_on_disconnect(void)
 {
     gc_pad_reset(&s); step(GC_EXPLORE, 0);
-    step(GC_EXPLORE, BIT(GC_BTN_L3)); step(GC_EXPLORE, BIT(GC_BTN_RT));
+    step(GC_EXPLORE, BIT(GC_BTN_L3)); step(GC_EXPLORE, BIT(GC_BTN_A));
     CHECK(a.active[GC_ACT_SPRINT] && a.active[GC_ACT_USE]);
     gc_pad_reset(&s); step(GC_EXPLORE, 0);
     for (int i = 0; i < GC_NACT; i++) CHECK(!a.active[i] && !a.pressed[i]);

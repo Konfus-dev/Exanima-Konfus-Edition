@@ -14,21 +14,23 @@ FOUR MODES, BOTH DEVICES (they switch by themselves)
 
 ONE INTERACT BUTTON
   Mouse: left click.   Controller: A or RT (in combat only A - RT attacks).
-  One click: use, pick up, open a door, a body or chest, talk.  Hold: move, drag, throw.
-  Gold means usable: the mouse pointer turns into a gold gauntlet over anything you
-  can use; on the controller the target circle turns gold. The right stick moves the
-  pointer like a mouse (as close to you as you like); standing still with it left alone
-  for half a second, it settles on the nearest usable thing. R3 turns the camera to
-  look toward your pointer.
+  One click: open a body or chest (stand close), talk, read what an item is - no double-click.
+  Hold: pull or push a door, move, throw, or take (drag it into your bag; or point at it and press R3 there). With an item on the pointer (a key), one click uses it there.
+  The mouse pointer is Exanima's own. On the controller a target circle shows where you
+  aim; the right stick moves it like a mouse and it stays where you put it.
+  R3 turns the camera to look toward your pointer.
 
 CONTROLLER
   Left stick walk (push fully to run)        Right stick pointer
-  A / RT  interact (Combat: A interact, RT slash)
+  A / RT  interact (Combat: A interact, RT slash). Hold to drag or throw
   B       -                 X  switch equipped (Combat: sprint)   Y  inventory
   LB      hold + right stick: orbit camera (Combat: jab)
   RB      sprint (hold; Combat: overhead)   L3 sprint on/off (Combat: crouch on/off)   LT  hold to fight   R3 camera toward pointer
   Start   pause menu      Back (Select/View)  F10 mods menu (again to close)
-  D-pad down  journal     D-pad left / right  zoom the camera out / in (hold to keep zooming)
+  D-pad up / down     zoom the camera in / out (hold to keep zooming)
+  D-pad left / right  previous / next spell      B  cast the picked spell (Explore and Combat)
+  Keyboard: 1-9 pick that spell (when the game's power bar is closed); cast with the game's
+  Use Power key (Q). With the power bar open, 1-9 are the game's own: cast that spell.
   Combat: the left stick moves, the right stick moves the pointer like a mouse and you
           face it (the camera stays where it is). R3 turns the camera
           toward your pointer and locks on to an enemy roughly in front of you (ones fighting you
@@ -44,8 +46,14 @@ CONTROLLER
   switched (toggle or hold) on the F10 Better Controls page under "Button behaviour".
   Menus:      either stick moves the pointer, A/RT click, X/LT right click,
               B back, LB/RB scroll.
-  Inventory:  left stick walks, right stick moves the pointer, A/RT click,
-              LT right click, LB/RB scroll. B closes the front window: a chest, body,
+  Inventory:  left stick walks, right stick moves the pointer, A click,
+              RT tap = use (the game's double-click: on a key, then RT or A on the door),
+              RT hold = drag, LT right click, LB/RB scroll. While the game's pointer
+              holds an item (a key to use) it shows instead of ours.
+              Click an item for its description, as in Exanima. For a weapon, shield
+              or clothing a second card opens beside it with what you hold or wear
+              there. Right click a card to close it.
+              B closes the front window: a chest, body,
               crate or sack first, then your inventory, journal and the like.
               Y: your inventory (beside a chest or body).  R3: the item under the pointer to the other side.
               R3 on an item lying in the world (inventory open) puts it in your bag.
@@ -64,7 +72,7 @@ CHANGING CONTROLS
   mode, then a button (how it presses and what it does) or an action (press its new
   key). Saved at once in HearthLoader\Config\BetterControls\Bindings.ini.
   Keyboard keys set here win over Exanima's own Controls screen in every mode.
-  F10 > Better Controls > Settings: reset, stick dead zones, pointer speed, snap distance,
+  F10 > Better Controls > Settings: reset, stick dead zones, pointer speed,
   the controls bar and the reticle.
 
 FOR TESTING

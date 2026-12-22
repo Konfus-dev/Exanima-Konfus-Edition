@@ -22,10 +22,8 @@ typedef struct {
     GcSource source;
     int hearthMenu;
     int reticle, rx, ry;   /* reticle on screen at client px */
-    int reticleShown;      /* drawn: the right stick was used lately, or it is on something usable */
-    int snapped;           /* the reticle was steered onto a usable object */
-    int canUse, useKind;   /* something usable is under the reticle (gold), and its kind */
-    int hand; float hx, hy;      /* mouse over something usable: the gold hand at client px, instead of the game's arrow */
+    int reticleShown;      /* drawn: the right stick aims (not while locked on) */
+    int useKind;           /* what is under the reticle (gc_game_pick) */
     int pointer; float px, py;   /* our drawn pointer (menus, controller): the game reads it instead of the OS cursor */
     int lock, lx, ly;            /* locked-on target marker at client px (combat) */
 } GcFrameView;

@@ -13,12 +13,13 @@
  * This file: the hooks and the frame (tick): timing, mode, reading the pad, who's driving.
  * Each job lives in its own file (shared state and calls are in bcint.h):
  *   menu.c       menus and inventory with the controller      world.c    sticks and buttons in Explore/Combat, the pad poll
- *   reticle.c    the right-stick pointer and the snap          lockon.c   lock-on
+ *   reticle.c    the right-stick pointer                       lockon.c   lock-on
  *   interact.c   clicks: one-click opening, talking            quickmove.c quick transfer / equip (and its probe)
  *   stance.c     crouch and combat stance (hold / toggle)      mouse.c    the mouse & keyboard frame
  *   out.c        keys and buttons pressed through SendInput    keymap.c   this mode's keys in the game's key table
  *   source.c     controller or mouse/keyboard driving          pointer.c  the menu pointer and pointer position
  *   cursor.c     hiding the Windows cursor                     hearthnav.c the controller in Hearth's F10 menu
+ *   spell.c      spells: pick (D-pad, keys 1-9) and cast       compare.c   a card with what you wear beside an item's description
  */
 #include "bcint.h"
 #include "camera.h"
@@ -88,7 +89,8 @@ void stop_driving(uint32_t heldNow)
 {
     release_all();
     gc_pad_reset(&g_pad); g_pad.blocked = heldNow;
-    g_view.reticle = 0; g_view.snapped = 0; g_view.canUse = 0;
+    g_onePad.was = g_onePad.on = 0;
+    g_view.reticle = 0;
     if (!g_steam) gc_game_write_pad(g_zero, g_zero, 0, 0);
 }
 
@@ -157,6 +159,7 @@ void tick(void)
     int was = g_view.source;
     track_source(have && !g_paused && (raw || lx || ly || rx || ry), dt);
     log_change(mode, hearth, g_view.source, win);
+    if (!hearth && hwnd && GetForegroundWindow() == hwnd) { spell_keys(mode); compare_frame(); }
     {   /* which game windows are up, when that changes - to find windows we don't know yet */
         static char last[256]; static int lines;
         char now[256];
@@ -171,11 +174,11 @@ void tick(void)
         if (g_view.active || was == GC_SRC_PAD) stop_driving(raw);
         g_view.active = 0;
         g_kbJab = g_kbOver = 0;                         /* set again by mouse_frame while the keys are held */
-        if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode, dt); else g_hand = 0;
+        if (!hearth && hwnd && GetForegroundWindow() == hwnd) mouse_frame(mode, dt); else mouse_away(1);
         prevBtn = btn; prevHearth = hearth;
         return;
     }
-    g_hand = 0;
+    mouse_away(0);
     g_view.active = 1;
 
     GcActions a;
@@ -183,8 +186,9 @@ void tick(void)
     gc_pad_step(&g_pad, &g_bind, mode, btn, &a);
 
     if (hearth) {
+        g_onePad.was = g_onePad.on = 0;
         for (int i = 0; i < OUT_N; i++) if (i != OUT_HEARTH) set_out(i, 0, 0);
-        g_world.valid = 0; g_view.reticle = 0; g_view.snapped = 0; g_view.canUse = 0;
+        g_world.valid = 0; g_view.reticle = 0;
         if (!g_steam) gc_game_write_pad(g_zero, g_zero, 0, 0);
         if (g_menuNav && !(g_captured && g_captured()))
             hearth_nav(btn & ~g_pad.blocked, prevBtn & ~g_pad.blocked, lx, ly, dt, !prevHearth);
@@ -232,13 +236,15 @@ void my_frame(void)
         }
     }
     /* the pointer Exanima draws itself (gameplay and its windows): gone while the controller drives */
-    /* the mouse over something usable: the gold hand (overlay.c) stands in for the game's arrow */
-    /* where Windows shows its cursor (the menus) the hand is that cursor; elsewhere the overlay draws it */
-    CURSORINFO ci; memset(&ci, 0, sizeof ci); ci.cbSize = sizeof ci;
-    int winCursor = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING);
-    g_view.hand = g_hand && !winCursor && g_view.source != GC_SRC_PAD && !g_view.hearthMenu;
-    g_view.hx = g_handX; g_view.hy = g_handY;
-    gc_game_hide_drawn_pointer((g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu) || g_view.hand);   /* our reticle, pointer or hand stands in */
+    /* our reticle or pointer stands in - but not while the game's pointer carries an item to use or drag:
+       the game draws that item with its pointer, and it's the only sign a key is ready */
+    {
+        int holding = gc_game_holding();
+        static int was = -1, lines;
+        if (holding != was && g_log && lines++ < 200) g_log(L"[BetterControls] the game's pointer %ls", holding ? L"holds an item: shown" : L"is empty");
+        was = holding;
+        gc_game_hide_drawn_pointer(g_view.active && g_view.source == GC_SRC_PAD && !g_view.hearthMenu && !holding);
+    }
     /* no game camera follow where it would chase the pointer (camera.h) */
     gc_game_camera_follow_off(gc_camera_follow_off(g_view.source == GC_SRC_PAD, g_view.active, g_view.hearthMenu, g_view.mode));
     if (gc_input_draw) gc_input_draw();

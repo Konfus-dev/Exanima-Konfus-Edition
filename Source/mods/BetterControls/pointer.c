@@ -44,7 +44,7 @@ void virt_sync(void)
     if (wrote) { gc_game_virtual_pointer(0, 0, 0); wrote = 0; }
 }
 
-/* ---- pointer placement and the hand ---- */
+/* ---- where the pointer is ---- */
 
 int pointer_client(int *x, int *y)
 {

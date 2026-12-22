@@ -92,9 +92,6 @@ int world_sticks(const GcTick *t, GcWorldFrame *wf)
         int ix = (int)ox; ox -= ix;
         if (ix) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_MOUSE; in.mi.dx = ix; in.mi.dwFlags = MOUSEEVENTF_MOVE; g_orbitSent = GetTickCount(); SendInput(1, &in, sizeof in); }
     }
-    static float still;                                 /* seconds since you last walked briskly */
-    float m = sqrtf(g_world.move[0] * g_world.move[0] + g_world.move[2] * g_world.move[2]);
-    still = m > 0.35f ? 0 : still + dt;
     /* The right stick moves a pointer like a mouse (reticle.c); we never aim with the controller, since the
        game fights stick aiming. The one exception is lock-on: you face the target. */
     g_world.aim[0] = g_world.aim[1] = g_world.aim[2] = 0;
@@ -116,7 +113,6 @@ int world_sticks(const GcTick *t, GcWorldFrame *wf)
     g_world.keys = (crouch ? 0x10u : 0) | (orbit ? 0x100u : 0) | (a.active[GC_ACT_CURSOR_LOOK] ? 0x200u : 0);
     move_log(crouch, g_world.jab, L"controller");
     g_world.valid = 1;
-    wf->still = still;
     return 1;
 }
 
@@ -128,10 +124,18 @@ void world_buttons(const GcTick *t)
     const GcActions a = t->a;
     /* interact: a real left click at the reticle, held as long as the button (tap / double / hold like the mouse).
        In combat the left button attacks, so there it is Exanima's interact key instead. */
-    if (a.pressed[GC_ACT_USE] && !one_busy()) interact_press(g_view.reticle ? g_view.useKind : 0, L"controller");
-    one_click(&g_onePad, a.active[GC_ACT_USE] && mode == GC_EXPLORE && !one_busy(), g_view.reticle ? g_view.useKind : 0);
+    /* Use / drag (RT in Explore) is the same click as A: one press does it (interact.c) */
+    static int swallow;                                /* a press that starts while our own click is under way: part of it */
+    int explore = mode == GC_EXPLORE;
+    int use = a.active[GC_ACT_USE] || (a.active[GC_ACT_USE_DRAG] && explore);
+    int pressed = a.pressed[GC_ACT_USE] || (a.pressed[GC_ACT_USE_DRAG] && explore), kind = g_view.reticle ? g_view.useKind : 0;
+    if (pressed && explore && one_busy()) swallow = 1;
+    if (!use) swallow = 0;
+    use = use && !swallow;
+    if (pressed && !swallow) interact_press(kind, L"controller");
+    one_click(&g_onePad, use && explore, 0, 0, kind, 0);   /* the click stays where it was pressed (reticle.c) */
     if (g_out[OUT_USE].down && (g_out[OUT_USE].sc == (0x8000 | VK_LBUTTON)) != (mode != GC_COMBAT)) set_out(OUT_USE, 0, 0);
-    set_out(OUT_USE, a.active[GC_ACT_USE] && (mode != GC_COMBAT || g_view.reticle) && (mode == GC_COMBAT || !one_busy() || g_out[OUT_USE].down),
+    set_out(OUT_USE, use && (mode != GC_COMBAT || g_view.reticle),
             mode == GC_COMBAT ? key_scan(GC_BIND_INTERACT) : 0x8000 | VK_LBUTTON);
     if (g_gcCfg.combatHold) {
         combat_hold(mode, btn);
@@ -143,6 +147,7 @@ void world_buttons(const GcTick *t)
     set_out(OUT_JOURNAL, a.active[GC_ACT_JOURNAL], key_scan(GC_BIND_JOURNAL));
     set_out(OUT_PAUSE, a.active[GC_ACT_PAUSE], SC_ESC);
     if (a.pressed[GC_ACT_CAMERA_SNAP]) gc_game_camera_snap();
+    spell_buttons(t);
     {   /* zoom: mouse wheel notches to the 3D view (it has the keyboard focus, so the wheel goes to it
            wherever the pointer is): one per press, then repeating while held */
         static GcRepeat zoom;

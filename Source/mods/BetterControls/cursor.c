@@ -3,8 +3,7 @@
 
 /* ---- the pointer: hidden by answering the window's WM_SETCURSOR ourselves ---- */
 WNDPROC g_prevProc; HWND g_subWnd;
-volatile int g_hideCursor, g_hand;
-volatile float g_handX, g_handY;   /* where the mouse is (client px) while g_hand */
+volatile int g_hideCursor;
 
 LRESULT CALLBACK cursor_proc(HWND h, UINT msg, WPARAM w, LPARAM l)
 {
@@ -31,5 +30,5 @@ void hide_cursor(int hide)
         if (g_log) g_log(L"[BetterControls] Mouse movement from raw input: %ls", g_rawOn ? L"yes" : L"no (pointer position instead)");
     }
     g_hideCursor = hide;
-    gc_game_cursor_look(hide ? 2 : g_hand ? 1 : 0);
+    gc_game_cursor_hide(hide);
 }

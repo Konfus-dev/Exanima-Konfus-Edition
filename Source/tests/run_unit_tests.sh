@@ -25,6 +25,7 @@ t test_derrin test_derrin.c ../mods/FemaleDerrin/derrin.c
 [ -f test_gc_snap.c ] && t test_gc_snap test_gc_snap.c ../mods/BetterControls/snap.c -lm
 [ -f test_gc_strike.c ] && t test_gc_strike test_gc_strike.c ../mods/BetterControls/strike.c
 [ -f test_gc_camera.c ] && t test_gc_camera test_gc_camera.c ../mods/BetterControls/camera.c
-[ -f test_gc_hand.c ] && t test_gc_hand test_gc_hand.c ../mods/BetterControls/hand.c -lm
+[ -f test_gc_gear.c ] && t test_gc_gear test_gc_gear.c ../mods/BetterControls/gear.c
+[ -f test_sb_core.c ] && t test_sb_core test_sb_core.c ../mods/SaveBackups/sbcore.c
 [ $rc -eq 0 ] && echo "unit tests: all passed" || echo "unit tests: FAILED"
 exit $rc

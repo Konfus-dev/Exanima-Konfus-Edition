@@ -83,6 +83,7 @@ done
 cmp -s "$T/bind" "$G/HearthLoader/Config/GoodController/Bindings.ini" && ok || bad "Bindings.ini changed"
 grep -q $'^DisabledMods=BloodGalore\r$' "$G/HearthLoader/HearthLoader.ini" && ok || bad "DisabledMods not cleaned: $(grep DisabledMods "$G/HearthLoader/HearthLoader.ini" | cat -A)"
 [ -f "$G/HearthLoader/Mods/BetterControls.dll" ] && ok || bad "BetterControls.dll not installed"
+[ -f "$G/HearthLoader/Mods/SaveBackups.dll" ] && ok || bad "SaveBackups.dll not installed"
 
 # (n) Blood Galore replaces our Cruor port: the old files moved aside, the new ones in
 CASE=n; H=$(newhome); S=$H/.local/share/Steam; mkgame "$S"; G=$S/steamapps/common/Exanima

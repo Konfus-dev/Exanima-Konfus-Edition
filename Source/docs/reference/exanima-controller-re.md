@@ -133,10 +133,14 @@ near a point".
   `bool filter(node*)`; the hover code passes 0x11A590. Pure query. High (layout),
   medium (safe to call from the frame hook: it reads scene data only).
 - `0x4FCB0(node)` - walks `+0x128` parents up to the object root. High.
-- `0x118F80(object)` - kind of use: 0 = nothing; 1 = item to pick up, 3 = usable part
-  (lever etc.), 4 = container, 8 = dead body (`[char+0xDF4] == 0xA00`), 0x10 =
+- `0x118F80(object)` - kind of use: 0 = nothing; 1 = item, 3 = item with a condition
+  (part 0x100000: weapons, armour; seen in game), 4 = door (swings; seen
+  in game), 8 = dead body (`[char+0xDF4] == 0xA00`), 0x10 =
   character, 0x20 = door, 0x30 = another part type, 0x40 = class 0x60. Medium (codes
-  clear, names inferred).
+  clear, names inferred). Chests, crates and sacks never reach
+  this: the double click in play (0x11DCB0) picks with filter 0x11A520 and opens the window (0x10E7C0)
+  of an object with part 0x20000. It does nothing while `[[0x4EFDD0]+0x14D]` is 1: each frame 0x11F610
+  sets that when the thing under the pointer is out of reach (0x11E6F0; seen in game).
 - The game's hover/use test is 0x11A690, installed as event 0x4001 of the 3D view by
   `TGameEditControls` (`[0x4EFDD0]`, 0x1191EA). It calls 0x8FB30 at the pointer
   (`0x11A799`), classifies, and leaves the result in `[[0x4EFDD0]+0x08]` (kind) /
@@ -288,3 +292,18 @@ High (trial).
   (world input is off then); verify in game.
 - **A Hearth per-frame callback for mods**: none in 0.9.32. Ruling: CALL hook on
   0x2699B (above).
+
+## Item description cards and what you wear (for the compare card)
+
+- Card: TPopUpDesc (VMT 0x3103B0, tag 0xCE1C2012), child of form [0x499790]. 0x10DE60(type,
+  flags) opens one, NULL if the type has no description. It closes only a card of the same
+  type, so several can be open; a card stays until it is right-clicked.
+- Card fields: +0x15C item type, +0x80 title (AnsiString), +0x20.. x, y, w, h, +0x11C fade
+  (1 in, 2 closing), +0x120 fade time set at opening. Close: vtable slot 0xC8 (form, 0).
+- What a character has on: record at char+0x10A0. +0x64 {type, flags}[2] in hand, then [2]
+  put away; +0x84 count and +0x88 array of {type, flags} worn.
+- 0x1041B0(type, what) finds a data block of an item type (data at +8): 0x1000 apparel, 0x4000
+  weapon, 0x8000 shield (0x10AB45 looks for it among the hands), 0x100000 description.
+- Apparel data +0x10: uint64[20], areas and layers covered per body part. Two pieces that share a
+  bit replace each other (0x115E90, which takes the old one off).
+- The reticle no longer snaps to objects (the snap ruling above is history).

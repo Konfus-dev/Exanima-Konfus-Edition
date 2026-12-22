@@ -131,6 +131,13 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *x = &out->b[GC_INVENTORY][GC_BTN_X];
         if (x->action == GC_ACT_RIGHT_CLICK && x->style == GC_HOLD) { x->action = GC_ACT_EQUIP; x->style = GC_TAP; if (upgraded) *upgraded = 1; }
     }
+    if (version < 12) {                                  /* Inventory: RT taps use and holds drag; RB scrolls again */
+        GcBinding *rt = &out->b[GC_INVENTORY][GC_BTN_RT], *rb = &out->b[GC_INVENTORY][GC_BTN_RB];
+        if (rt->action == GC_ACT_CLICK && rt->style == GC_HOLD) { rt->action = GC_ACT_USE_DRAG; if (upgraded) *upgraded = 1; }
+        GcBinding *ert = &out->b[GC_EXPLORE][GC_BTN_RT];
+        if (ert->action == GC_ACT_USE && ert->style == GC_HOLD) { ert->action = GC_ACT_USE_DRAG; if (upgraded) *upgraded = 1; }
+        if (version == 11 && rb->action == GC_ACT_DOUBLE_CLICK && rb->style == GC_TAP) { rb->action = GC_ACT_SCROLL_DOWN; rb->style = GC_HOLD; if (upgraded) *upgraded = 1; }
+    }
     if (version < 10) {                                  /* Select (Back) opens the mods menu, D-pad down the journal, left/right zoom */
         GcBindings d; gc_bindings_default(&d);
         for (int m = 0; m < GC_NMODES; m++) {
@@ -180,6 +187,26 @@ int gc_bindfile_parse(const char *text, GcBindings *out, int *newer, int *upgrad
         GcBinding *y = &out->b[GC_INVENTORY][GC_BTN_Y], *r3 = &out->b[GC_INVENTORY][GC_BTN_R3];
         if (y->action == GC_ACT_TRANSFER) { y->action = GC_ACT_INVENTORY; y->style = GC_TAP; if (upgraded) *upgraded = 1; }
         if (r3->action == GC_ACT_NONE) { r3->action = GC_ACT_TRANSFER; r3->style = GC_TAP; if (upgraded) *upgraded = 1; }
+    }
+    if (version < 13) {                                  /* spells on D-pad left/right and B, zoom on up/down, no journal button */
+        for (int m = GC_EXPLORE; m <= GC_COMBAT; m++) {
+            GcBinding *c = out->b[m];
+            static const struct { int btn; GcAction was; GcStyle wasStyle; GcAction now; GcStyle style; } mv[] = {
+                { GC_BTN_DUP, GC_ACT_NONE, GC_HOLD, GC_ACT_ZOOM_IN, GC_HOLD },
+                { GC_BTN_DDOWN, GC_ACT_JOURNAL, GC_TAP, GC_ACT_ZOOM_OUT, GC_HOLD },
+                { GC_BTN_DLEFT, GC_ACT_ZOOM_OUT, GC_HOLD, GC_ACT_PREV_SPELL, GC_TAP },
+                { GC_BTN_DRIGHT, GC_ACT_ZOOM_IN, GC_HOLD, GC_ACT_NEXT_SPELL, GC_TAP },
+                { GC_BTN_B, GC_ACT_NONE, GC_HOLD, GC_ACT_CAST_SPELL, GC_HOLD } };
+            for (unsigned i = 0; i < sizeof mv / sizeof mv[0]; i++) {
+                GcBinding *x = &c[mv[i].btn];
+                if (x->action == mv[i].was && (x->action == GC_ACT_NONE || x->style == mv[i].wasStyle)) {
+                    x->action = mv[i].now; x->style = mv[i].style;
+                    if (upgraded) *upgraded = 1;
+                }
+            }
+        }
+        GcBinding *dd = &out->b[GC_INVENTORY][GC_BTN_DDOWN];
+        if (dd->action == GC_ACT_JOURNAL && dd->style == GC_TAP) { dd->action = GC_ACT_NONE; dd->style = GC_HOLD; if (upgraded) *upgraded = 1; }
     }
     return bad;
 }

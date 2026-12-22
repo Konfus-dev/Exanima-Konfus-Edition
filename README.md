@@ -3,13 +3,15 @@
 A mod pack for **Exanima 0.9.5.2** (64-bit, Steam). It uses
 [Hearth Loader](https://www.nexusmods.com/exanima/mods/26).
 
-The pack contains three mods:
+The pack contains four mods:
 
 - **Better Controls:** controls for a controller and for mouse and keyboard.
 - **Blood Galore:** liquid blood.
 - **Darrinette:** Derrin is a woman.
+- **Save Backups:** copies of your saves, to go back after you die.
 
-The mods do not change your save files. Co-op is optional and comes from a different
+The mods do not change your save files. Save Backups puts back a copy only when you
+tell it to. Co-op is optional and comes from a different
 mod. See [Co-op](#co-op).
 
 To turn a mod on or off, push **F10** in the game and open **Mods**. The change
@@ -27,16 +29,21 @@ Controls for an Xbox-type controller and for mouse and keyboard.
   - **Menu:** all other screens. Examples: the pause menu, the main menu, dialogs,
     talk choices.
 - **Two devices.** The last device that you used has control.
-- **One interact button.** Click to use, pick up, open a door, open a chest or a
-  body, or talk. Hold to move, drag or throw an object.
-- **Gold means "use".** When the mouse is on an object that you can use and it is in
-  reach, the pointer changes to a gold gauntlet. It stays while you drag the object.
-  The gauntlet also shows on menu buttons, items, window buttons and the character
-  picture in the inventory.
-  With a controller, the target circle changes to gold. When you stand still, the target goes to the nearest object that you can
-  use.
+- **One click does it.** One click (left mouse button, A or RT) opens a chest or a
+  body, talks, or shows what an item is. You do not have to double-click. Stand close:
+  Exanima opens only what your character can reach. Hold the button to pull or push a
+  door, and to move, take (drag it into your bag) or throw an object.
+- **Use an item on something.** In a window, tap RT on the item (Exanima's double-click),
+  for example a key. Then click the door one time. While you hold the item, the game's
+  own pointer shows it.
+- **Compare items.** Click an item to open its description, as in Exanima. If it is a
+  weapon, a shield or clothing, a second card opens beside it. The second card shows the
+  item that you hold or wear in that place. Right-click a card to close it.
+- **Spells on a controller.** D-pad left and right pick the previous or next spell. B
+  casts it. On the keyboard, the keys 1-9 pick a spell, and Exanima's Use Power key (Q)
+  casts it. A note at the top of the screen says which spell is ready.
 - **Manual camera.** The right stick moves the pointer. It does not turn the camera.
-  R3 turns the camera to look toward your pointer.
+  R3 turns the camera to look toward your pointer. D-pad up and down zoom.
 - **Lock on.** In combat, R3 or a click of the mouse wheel locks on to the enemy in front of
   you. Enemies that attack you come first. The camera stays on the target. Move the
   right stick left or right to change the target.
@@ -55,9 +62,9 @@ Controls for an Xbox-type controller and for mouse and keyboard.
 |---|---|---|---|---|
 | Left stick | Walk (push fully to run) | Move | Walk | Pointer |
 | Right stick | Pointer | Pointer (you face it) | Pointer | Pointer |
-| A | Interact | Interact | Click | Click |
-| RT | Interact | Slash | Click | Click |
-| B | Nothing | Nothing | Close window | Back |
+| A | Interact (hold: drag, throw) | Interact | Click | Click |
+| RT | Interact (hold: drag, throw) | Slash | Tap: use (double-click). Hold: drag | Click |
+| B | Cast spell | Cast spell | Close window | Back |
 | X | Switch equipped | Sprint (hold) | Equip item | Right click |
 | Y | Inventory | Inventory | Your inventory (at a chest or body) | Nothing |
 | LB | Hold + right stick: orbit camera | Jab | Scroll up | Scroll up |
@@ -66,8 +73,11 @@ Controls for an Xbox-type controller and for mouse and keyboard.
 | L3 | Sprint on/off | Crouch on/off | Sprint on/off | Nothing |
 | R3 | Camera toward pointer | Lock on | Item to the other side | Nothing |
 | Start | Pause | Pause | Pause | Back |
-| Back | Journal | Journal | Journal | Back |
-| D-pad down | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
+| Back (Select / View) | F10 mod menu | F10 mod menu | F10 mod menu | F10 mod menu |
+| D-pad up / down | Zoom in / out | Zoom in / out | Nothing | Nothing |
+| D-pad left / right | Previous / next spell | Previous / next spell | Nothing | Nothing |
+
+The journal has no controller button: use the game's key (J).
 
 Push Back and Start together to stop the controller. Push them again to start it.
 
@@ -81,9 +91,12 @@ Push Back and Start together to stop the controller. Push them again to start it
 | Middle mouse | Orbit camera | Lock on | Nothing | Nothing |
 | Ctrl + click | Nothing | Nothing | Item to the other side | Nothing |
 | Shift + click | Nothing | Nothing | Equip item | Nothing |
+| 1-9 | Pick that spell | Pick that spell | Nothing | Nothing |
+| Q (Use Power) | Cast spell | Cast spell | Nothing | Nothing |
 
 All other keys are the keys of Exanima. Examples: WASD to walk, Tab for combat, I for
-the inventory, X to crouch. [Full guide](Guides/Better-Controls.md).
+the inventory, X to crouch. With Exanima's power bar (C) open, 1-9 do what they do in
+Exanima: cast that spell. [Full guide](Guides/Better-Controls.md).
 
 ## Blood Galore
 
@@ -109,6 +122,20 @@ Derrin, your companion, is a woman. It works with your current save in the norma
 game. The save file always keeps the original Derrin. When you turn the mod off,
 Derrin is a man again. Only the body changes. The face, skills, equipment and story
 do not change. [Full guide](Source/mods/FemaleDerrin/README.txt).
+
+## Save Backups
+
+Exanima keeps one save for each character. When you die, it deletes the save. Save
+Backups makes a copy of your save and your checkpoint each time the game writes them.
+
+- **F10 → Saves:** a list of your copies, newest first. Select one and push
+  **Restore this one**. Do it from the main menu, then push **Continue**. Your current
+  save is copied first, so you can undo a restore.
+- **Back up saves: on / off:** stops the copies. The copies that you have stay.
+- **Copies kept of each save:** 20 by default (3 to 100). The oldest copies are
+  deleted.
+
+The copies are in `%APPDATA%\Exanima\Backups`. [Full guide](Source/mods/SaveBackups/README.txt).
 
 ## Co-op
 
@@ -246,7 +273,6 @@ Build, Install and Release.
 
 ## Future work
 
-- **Better Tooltip:** compares an item with the item that you have equipped.
 - **Co-op on Linux**, when the co-op mod operates under Proton.
 
 ## License

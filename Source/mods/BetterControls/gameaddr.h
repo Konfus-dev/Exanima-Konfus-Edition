@@ -55,9 +55,40 @@
 #define GC_RVA_VMT_JOURNAL       0x3176C8
 #define GC_RVA_VMT_CHARLOOT      0x317A48  /* containers and bodies */
 #define GC_RVA_VMT_ITEMCONTAINER 0x310590  /* TGUIItemContainer: an item list (inventory, loot windows) */
+#define GC_RVA_VMT_POPUPDESC     0x3103B0  /* TPopUpDesc: an item's description */
+/* item descriptions (cards). A click on an item in a list, on the character picture or in the world shows one:
+   0x10EC00(type, flags) after a short timer, or 0x10DE60 at once. A card stays until it's right-clicked; opening
+   one closes only a card for the same type, so several can be open. */
+#define GC_RVA_DESC_NOW_FN       0x10DE60  /* TPopUpDesc*(int type, int flags): show it now; NULL if the type has none */
+#define GC_TAG_DESC              0xCE1C2012u /* their form tag */
+#define GC_OFF_DESC_TYPE         0x15C     /* int32 the item type it describes */
+#define GC_OFF_DESC_STAMP        0x120     /* int32 fade time, set when it opens (0x10E4BD) */
+#define GC_OFF_FORM_FADE         0x11C     /* uint8 0 shown, 1 fading in, 2 closing */
+#define GC_OFF_FORM_CAPTION      0x80      /* AnsiString title */
+#define GC_OFF_FORM_X            0x20      /* int32 x, y, width, height */
+#define GC_RVA_ANSISTR_ASSIGN_FN 0x80F0    /* void(AnsiString *dst, AnsiString src); count -1 = a constant, never freed */
+/* item types: 0x1041B0 finds one of a type's data blocks (its data at +8) */
+#define GC_RVA_ITEM_PART_FN      0x1041B0  /* void*(int type, uint32 what) */
+#define GC_PART_USE              0x10000   /* used by a double click (a key, a lever) */
+#define GC_PART_CONTAINER        0x20000   /* a double click opens its window (TPopUpContainer, 0x11DDF0) */
+#define GC_OFF_OBJ_FLAGS         0x8       /* world object: & 0x7000 == 0x4000: one that has an item type */
+#define GC_OFF_OBJ_TYPE          0x180     /* its item type, 0 = none */
+#define GC_PART_APPAREL          0x1000
+#define GC_PART_WEAPON           0x4000    /* data +0 & 0x1000000: the card shows no figures */
+#define GC_PART_SHIELD           0x8000    /* same flag */
+#define GC_OFF_APPAREL_COVER     0x10      /* uint64[20] areas and layers covered, per body part: a piece replaces what
+                                              shares a bit with it (0x115E90) */
+#define GC_OFF_CHAR_GEAR         0x10A0    /* character -> what it wears and holds: */
+#define GC_OFF_GEAR_HANDS        0x64      /* {int32 type, flags}[2] in hand (then [2] put away) */
+#define GC_OFF_GEAR_NWORN        0x84      /* int32 count */
+#define GC_OFF_GEAR_WORN         0x88      /* {int32 type, flags}* worn */
+#define GC_RVA_GUI_POPUPS        0x499790  /* form holding the descriptions (0x10DE60 looks for its own there) */
 #define GC_RVA_VMT_CHARVIEW      0x317308  /* TCharacterView: the character picture; a weapon dropped on its left/right half
                                               goes to that hand (0x136F60), apparel anywhere on it is worn */
 #define GC_RVA_VMT_SHOP          0x323270  /* trading */
+#define GC_RVA_VMT_ARSENAL       0x31EC00  /* TArsenalView (arena): the team's items */
+#define GC_RVA_VMT_MANAGE        0x31E0A8  /* TManageForm (arena) */
+#define GC_RVA_VMT_MATCHBOARD    0x31E838  /* TMatchBoard (arena) */
 #define GC_RVA_VMT_DIALOGUE      0x3276D0  /* TDialogueChoices */
 #define GC_RVA_VMT_MAINMENU      0x312ED0
 #define GC_RVA_VMT_ENDSESSION    0x313290  /* in-game Esc menu (TEndSessionMenu : TMainMenu) */
@@ -85,9 +116,16 @@
                                               (its own warp-lag fix, set by 0x227C0; the window proc counts it down / clears it on mouse moves) */
 #define GC_RVA_VPTR_X            0x4996C0  /* int32 client x */
 #define GC_RVA_VPTR_Y            0x4996C4  /* int32 client y */
+/* spells (the game's "powers"): the 3D view's key handler 0x120AA0 takes 1-9 (use that one), Next/Previous Power
+   only while the power bar shows (0x56A370, set at 0x1D7FE4, cleared at 0x1D7160); Use Power always */
+#define GC_RVA_POWER_SLOTS       0x2E8660  /* 9 x 0x14: +4 = the slot's power (0 = empty), bit 0x100000 = the one picked */
+#define GC_RVA_POWER_BAR_ON      0x56A370  /* byte: the power bar shows */
+#define GC_RVA_NUMBER_MENU_ON    0x569FE0  /* byte: another game menu has 1-9 (0x120AA0 sends them to 0x1BFCC0) */
+#define GC_RVA_POWER_CYCLE_FN    0x1D8070  /* void(int dir): pick the next (+1) / previous (-1) power there is; no wrap */
 #define GC_RVA_WORLD_TASK        0x4997A0  /* TGUITask * holding the windows over the world (inventory, loot...) */
 #define GC_TAG_LOOT              0xCE1C2040u /* form +0xB8 tag of a loot window (TCharLoot: chests, bodies); +0x160 = what it shows */
-#define GC_TAG_INVENTORY         0xCE1C2010u /* form +0xB8 tag of your own inventory */
+#define GC_TAG_INVENTORY         0xCE1C2010u /* form +0xB8 tag of an inventory (yours or a companion's) */
+#define GC_OFF_INVENTORY_CHAR    0x160     /* TInventory: the character it shows (set at 0x139B7A) */
 #define GC_OFF_FORM_TAG          0xB8
 #define GC_VSLOT_FORM_CLOSE      0xC8      /* form method (form, 0): how the game closes a loot window (0x138BC0, 0x13F2E0)
                                               and a container popup (0x10E6E1); each class's override ends in the base 0x2C410 */
@@ -157,6 +195,7 @@
 /* ---- picking usable objects ---- */
 #define GC_RVA_PICK_FN           0x8FB30   /* bool(T3DViewport*, float x, float y, GcHit *out, bool (*filter)(node*)): ray pick at client px */
 #define GC_RVA_PICK_FILTER_FN    0x11A590  /* the hover filter the game passes to GC_RVA_PICK_FN */
+#define GC_RVA_PICK_FILTER_DBL_FN 0x11A520 /* the same for a double click (0x11DD74) */
 #define GC_RVA_PICK_CLASSIFY_FN  0x118F80  /* int(object*): 0 = not usable, else kind (see doc) */
 #define GC_RVA_NODE_ROOT_FN      0x4FCB0   /* node* (node*): walk up to the object root */
 #define GC_RVA_HOVER_FN          0x11A690  /* the game's hover/use test (event 0x4001 of the 3D view) */
